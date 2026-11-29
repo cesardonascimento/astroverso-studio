@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from app.algorithms import get_algorithm
 from app.controllers.database import DatabaseSession
 from app.controllers.flash import redirect_with_flash
+from app.controllers.parameter_form import parameter_form
 from app.controllers.templates import templates
 from app.models import Generation, GenerationState
 from app.services.catalog import ListSubtitlePresets
@@ -61,8 +62,7 @@ async def parameters(request: Request, generation_id: int, session: DatabaseSess
     load(session, generation_id)
     form = await request.form()
     try:
-        changed = UpdateParameters(session).execute(generation_id, {
-            key.removeprefix("parameter."): str(value) for key, value in form.items() if key.startswith("parameter.")})
+        changed = UpdateParameters(session).execute(generation_id, parameter_form(form))
     except InvalidRequest as error:
         return redirect_with_flash(request, f"/generations/{generation_id}", str(error), "danger")
     message = "Parâmetros salvos. Valem para os próximos renders." if changed else "Nenhum parâmetro mudou."

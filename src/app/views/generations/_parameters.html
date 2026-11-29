@@ -1,4 +1,4 @@
-{% macro parameter_inputs(parameters, current) %}
+{% macro parameter_inputs(parameters, current, prefix="parameter") %}
 {% for parameter in parameters %}
   {% set raw = current.get(parameter.name, parameter.default) %}
   {% set choice_values = parameter.choices | map(attribute="value") | list %}
@@ -10,9 +10,9 @@
     {% set selected, custom_value = "%g" | format(raw | float), "" %}
   {% endif %}
   <div class="mb-3" x-data="{ choice: '{{ selected }}' }">
-    <label class="form-label" for="parameter-{{ parameter.name }}">{{ parameter.label }}</label>
+    <label class="form-label" for="{{ prefix }}-{{ parameter.name }}">{{ parameter.label }}</label>
     {% if parameter.kind == "choice" %}
-      <select class="form-select" id="parameter-{{ parameter.name }}" name="parameter.{{ parameter.name }}" x-model="choice">
+      <select class="form-select" id="{{ prefix }}-{{ parameter.name }}" name="parameter.{{ parameter.name }}" x-model="choice">
         {% for item in parameter.choices %}<option value="{{ '%g' | format(item.value) }}">{{ item.label }}</option>{% endfor %}
         {% if parameter.custom %}<option value="custom">Personalizado</option>{% endif %}
       </select>
@@ -25,7 +25,7 @@
       {% endif %}
     {% else %}
       <div class="input-group">
-        <input class="form-control" type="number" id="parameter-{{ parameter.name }}" name="parameter.{{ parameter.name }}"
+        <input class="form-control" type="number" id="{{ prefix }}-{{ parameter.name }}" name="parameter.{{ parameter.name }}"
                value="{{ selected }}" min="{{ parameter.minimum }}" max="{{ parameter.maximum }}" step="{{ parameter.step }}">
         {% if parameter.unit %}<span class="input-group-text">{{ parameter.unit }}</span>{% endif %}
       </div>

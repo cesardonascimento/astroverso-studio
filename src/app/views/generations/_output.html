@@ -1,5 +1,6 @@
 {% from "macros.html" import icon, state_badge %}
 {% from "macros_progress.html" import steps %}
+{% from "generations/_parameters.html" import parameter_inputs %}
 {% set busy = output.state in ("WAITING", "PLANNING", "RENDERING") %}
 {% set version = output.versions[-1] if output.versions else None %}
 <div class="card mb-3" id="output-{{ output.id }}"
@@ -27,6 +28,12 @@
     {% if output.state == "AWAITING_APPROVAL" and version %}
     <form method="post" action="/outputs/{{ output.id }}/approve" class="mt-3">
       {% with plan = version.plan, editable = True %}{% include algorithm.plan_template %}{% endwith %}
+      {% if algorithm.parameters %}
+      <details class="mt-3">
+        <summary class="text-secondary">{{ icon("adjustments", "icon me-1") }}Parâmetros (valem para a geração inteira)</summary>
+        <div class="mt-2">{{ parameter_inputs(algorithm.parameters, algorithm.parameter_values(generation.parameters), "approve-" ~ output.id) }}</div>
+      </details>
+      {% endif %}
       <div class="d-flex flex-wrap gap-2 mt-3">
         <button class="btn btn-primary">{{ icon("check", "icon me-1") }}Aprovar e renderizar</button>
         <button type="button" class="btn" data-bs-toggle="collapse" data-bs-target="#replan-{{ output.id }}">{{ icon("refresh", "icon me-1") }}Pedir outro roteiro</button>

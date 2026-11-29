@@ -1,4 +1,5 @@
 {% from "macros.html" import icon %}
+{% from "generations/_parameters.html" import parameter_inputs %}
 <div class="row g-3 mt-1">
   <div class="col-md-5 text-center">
     <video class="vertical w-100 rounded" controls preload="metadata" src="/outputs/{{ output.id }}/videos/{{ version.version }}"></video>
@@ -14,7 +15,7 @@
       {% else %}<span class="spinner-border spinner-border-sm me-1"></span>Enviando para o WebDAV…{% endif %}
     </div>
     {% endif %}
-    <div class="text-secondary small mt-2">{{ (version.duration_s or 0) | float | round | int }} s · {{ version.render_report.get("layout") }} · legenda {{ version.render_report.get("subtitle_preset") }}{% for parameter in algorithm.parameters %}{% set used = (version.render_report.get("parameters") or {}).get(parameter.name, parameter.default) %}{% if used != parameter.default %} · {{ parameter.label | lower }} {{ describe_parameter.execute(parameter, used) }}{% endif %}{% endfor %}</div>
+    <div class="text-secondary small mt-2">{{ (version.duration_s or 0) | float | round | int }} s · {{ version.render_report.get("layout") }} · legenda {{ version.render_report.get("subtitle_preset") }}{% for parameter in algorithm.parameters %}{% set used = (version.render_report.get("parameters") or {}).get(parameter.name, parameter.default) %}{% if used != parameter.default %} · {{ parameter.label | lower }} {{ describe_parameter.execute(parameter, used) }}{% endif %}{% endfor %}{% if version.render_report.get("silence_removed_s") %} · {{ "%.1f" | format(version.render_report.silence_removed_s) }} s de silêncio cortados{% endif %}</div>
     {% set warnings = (version.render_report.get("quality") or {}).get("checks", []) | rejectattr("ok") | list %}
     {% if warnings %}<div class="text-warning small mt-1">{{ icon("alert-triangle", "icon me-1") }}{% for check in warnings %}{{ check.name }} ({{ check.detail }}){% if not loop.last %}, {% endif %}{% endfor %}</div>{% endif %}
   </div>
@@ -33,7 +34,7 @@
     </form>
 
     <details class="mb-3">
-      <summary class="text-secondary">{{ icon("refresh", "icon me-1") }}Renderizar de novo com outro visual</summary>
+      <summary class="text-secondary">{{ icon("refresh", "icon me-1") }}Renderizar de novo com outro visual ou parâmetros</summary>
       <form method="post" action="/outputs/{{ output.id }}/rerender" class="row g-2 mt-1">
         <div class="col-sm-6">
           <select class="form-select" name="layout">
@@ -47,7 +48,10 @@
             {% for preset in presets %}<option value="{{ preset.name }}" {% if preset.name == version.render_report.get("subtitle_preset") %}selected{% endif %}>{{ preset.name }}</option>{% endfor %}
           </select>
         </div>
-        <div class="col-12"><button class="btn btn-sm">Renderizar</button>{% if algorithm.parameters %}<span class="form-hint d-inline ms-2">Usa os parâmetros atuais da geração.</span>{% endif %}</div>
+        {% if algorithm.parameters %}
+        <div class="col-12">{{ parameter_inputs(algorithm.parameters, algorithm.parameter_values(generation.parameters), "rerender-" ~ output.id) }}<div class="form-hint">Os parâmetros valem para a geração inteira.</div></div>
+        {% endif %}
+        <div class="col-12"><button class="btn btn-sm">Renderizar</button></div>
       </form>
     </details>
 

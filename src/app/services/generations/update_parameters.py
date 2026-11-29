@@ -15,7 +15,8 @@ class UpdateParameters:
         generation = GetGeneration(self.session).execute(generation_id)
         algorithm = get_algorithm(generation.algorithm)
         before = algorithm.parameter_values(generation.parameters)
-        after = ReadParameters().execute(algorithm, form)
+        sent = {name: value for name, value in ReadParameters().execute(algorithm, form).items() if name in form}
+        after = {**before, **sent}
         changes = [f"{parameter.label} {DescribeParameter().execute(parameter, before[parameter.name])} → "
                    f"{DescribeParameter().execute(parameter, after[parameter.name])}"
                    for parameter in algorithm.parameters if before[parameter.name] != after[parameter.name]]

@@ -8,11 +8,12 @@ from app.algorithms import get_algorithm
 from app.config import settings
 from app.controllers.database import DatabaseSession
 from app.controllers.flash import redirect_with_flash
+from app.controllers.parameter_form import parameter_form
 from app.controllers.templates import templates
 from app.models import Output, VersionKind
 from app.services.catalog import ListSubtitlePresets
 from app.services.exports import RequestExport
-from app.services.generations import DescribeParameter, DescribeProgress
+from app.services.generations import DescribeParameter, DescribeProgress, InvalidRequest, UpdateParameters
 from app.services.outputs import (ActionNotAllowed, ApproveOutput, BuildVideoName, CancelOutput, OpenVideo, ReplanOutput,
                                  RerenderOutput, RetryOutput)
 
@@ -44,8 +45,9 @@ async def approve(request: Request, output_id: int, session: DatabaseSession):
     output = load(session, output_id)
     form = await request.form()
     try:
+        UpdateParameters(session).execute(output.generation_id, parameter_form(form))
         ApproveOutput(session).execute(output_id, {key: form.getlist(key) for key in form.keys()})
-    except ActionNotAllowed as error:
+    except (ActionNotAllowed, InvalidRequest) as error:
         session.rollback()
         return back(request, output, str(error), "danger")
     return back(request, output, "Roteiro aprovado. Renderizando.")
@@ -89,12 +91,14 @@ def revise(request: Request, session: DatabaseSession, output_id: int, text: str
 
 
 @router.post("/outputs/{output_id}/rerender")
-def rerender(request: Request, session: DatabaseSession, output_id: int, layout: str = Form("auto"),
-             subtitle_preset: str = Form("")):
+async def rerender(request: Request, session: DatabaseSession, output_id: int, layout: str = Form("auto"),
+                   subtitle_preset: str = Form("")):
     output = load(session, output_id)
     try:
+        UpdateParameters(session).execute(output.generation_id, parameter_form(await request.form()))
         RerenderOutput(session).execute(output_id, layout, subtitle_preset)
-    except ActionNotAllowed as error:
+    except (ActionNotAllowed, InvalidRequest) as error:
+        session.rollback()
         return back(request, output, str(error), "danger")
     return back(request, output, "Renderizando de novo.")
 

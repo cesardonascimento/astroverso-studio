@@ -20,9 +20,9 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
 
 - **Nova geração em três passos:** escolha o algoritmo, preencha o pedido (os campos e os parâmetros vêm do
   algoritmo) e marque as redes, com estratégia, enquadramento, legenda e a opção de renderizar sem esperar a aprovação.
-- **Parâmetros do algoritmo:** ajustes de montagem que valem para a geração inteira e não chamam a IA. Mudam pela
-  página da geração a qualquer momento e valem para os próximos renders; um vídeo pronto é refeito com
-  **Renderizar de novo**. O histórico registra cada mudança e o resultado mostra os valores usados em cada versão.
+- **Parâmetros do algoritmo:** ajustes de montagem que valem para a geração inteira e não chamam a IA. Mudam na
+  criação, no cartão da página da geração, na aprovação do roteiro e no **Renderizar de novo**, e valem para os
+  próximos renders. O histórico registra cada mudança e o resultado mostra os valores usados em cada versão.
 - **Acompanhar e aprovar:** a página da geração mostra as etapas ao vivo (atualiza sozinha enquanto há algo em
   andamento) e o histórico. O roteiro de cada rede pode ser editado antes de aprovar: título, texto da tela, legenda,
   hashtags e o início e o fim de cada trecho (ajustados às palavras). Também dá para pedir outro roteiro com
@@ -53,6 +53,10 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
   copiados da versão anterior, para as bordas não "andarem".
   - **Acelerar:** de 1x a 2x, sem afinar a voz. As legendas acompanham, e o Claude escolhe mais conteúdo do original
     para o vídeo acelerado caber na duração da rede.
+  - **Limpar silêncios:** corta as pausas longas entre as falas, pelo tempo de cada palavra da transcrição, com uma
+    folga curta nas bordas. Níveis Leve (pausas acima de 1 s), Médio (0,6 s), Forte (0,35 s) ou Personalizado. Com a
+    legenda automática do YouTube, o tempo das palavras é menos preciso que o do Whisper. O silêncio sai antes da
+    aceleração.
 
 ## Como usar
 

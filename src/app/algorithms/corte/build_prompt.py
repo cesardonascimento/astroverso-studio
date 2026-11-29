@@ -22,8 +22,8 @@ class BuildCutPrompt:
                 request: str | None, current_plan: dict | None) -> CutPrompt:
         prompt = ReadMarkdown().execute(CONTENT_DIR / "algorithms" / "corte" /
                                         ("revise.md" if kind == VersionKind.REVISION else "plan.md"))
-        speed = cut_parameters(generation.parameters)["speed"]
-        system = "\n\n".join([prompt.body, self._network_block(network, speed),
+        parameters = cut_parameters(generation.parameters)
+        system = "\n\n".join([prompt.body, self._network_block(network, parameters),
                               self._strategy_block(network, strategy)])
         parts = [self._context_block(generation, network)]
         if kind == VersionKind.REVISION:
@@ -39,10 +39,11 @@ class BuildCutPrompt:
         parts.append(self._transcript_block(words))
         return CutPrompt(system=system, user="\n\n".join(parts), version=str(prompt.meta.get("version", "0")))
 
-    def _network_block(self, network: Network, speed: float) -> str:
+    def _network_block(self, network: Network, parameters: dict) -> str:
         return (f"REDE DE DESTINO: {network.name}\n{network.guidance}\n"
                 f"Duração do corte: de {network.min_duration_s} a {network.max_duration_s} segundos.\n"
-                f"{self._speed_block(network, speed)}"
+                f"{self._speed_block(network, parameters['speed'])}"
+                f"{self._silence_block(parameters['remove_silences'])}"
                 f"Legenda do post: {network.caption}. Hashtags: {network.hashtags}.\n"
                 f"Escreva no idioma {settings().content_language}.")
 
@@ -52,6 +53,12 @@ class BuildCutPrompt:
         return (f"O vídeo será acelerado {speed:g}x na montagem: a duração final é a soma dos trechos dividida por "
                 f"{speed:g}. Escolha trechos do original que somem de {network.min_duration_s * speed:.0f} a "
                 f"{network.max_duration_s * speed:.0f} segundos.\n")
+
+    def _silence_block(self, min_pause: float) -> str:
+        if min_pause <= 0:
+            return ""
+        return (f"Na montagem, as pausas acima de {min_pause:g} s entre as falas são cortadas: o vídeo final fica mais "
+                "curto que a soma dos trechos, então pode escolher um pouco mais de conteúdo.\n")
 
     def _strategy_block(self, network: Network, strategy: str) -> str:
         chosen = [item for item in network.strategies if strategy == AUTO_STRATEGY or item.name == strategy]
