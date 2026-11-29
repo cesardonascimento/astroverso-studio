@@ -87,8 +87,10 @@ antiga (módulo `cortes`, ponte com o Discord, n8n) fica no histórico do git; `
 
 ## Regras de segurança ao testar
 
-- A máquina atual também roda o Astroverso: **nunca mexer em containers, redes, unidades ou pastas `astroverso-*`
-  nem em `~/.astroverso`**. Testes usam nomes `claude-teste-*`, outra rede e outras portas, e removem tudo no fim.
+- A máquina atual também roda o Astroverso: **nunca mexer em containers, redes, unidades ou pastas
+  `astroverso-server*`, `astroverso-dotfiles*` e `astroverso-devenv`, nem em `~/.astroverso`**. O studio é
+  `astroverso-studio*` (nome da pasta, usado pelo compose). Testes usam nomes `claude-teste-*`, outra rede e outras
+  portas, e removem tudo no fim.
 - `sudo` não funciona na sessão do Claude (sem TTY): comandos com `sudo` o usuário roda num terminal (`! <comando>`).
 - Não pedir nem aceitar segredos (tokens, senhas, chave da API) no chat: eles entram pelo `.env`.
 
