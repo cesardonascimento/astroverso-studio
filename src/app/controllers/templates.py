@@ -1,7 +1,10 @@
+import hashlib
 from datetime import datetime
+from functools import lru_cache
 from zoneinfo import ZoneInfo
 
 from fastapi.templating import Jinja2Templates
+from markupsafe import Markup, escape
 
 from app.config import APP_DIR, settings
 
@@ -34,3 +37,21 @@ def clock(seconds: float | None) -> str:
 
 
 templates.env.filters["clock"] = clock
+
+
+@lru_cache
+def icon_svg(name: str, css_class: str) -> Markup:
+    svg = (APP_DIR / "views" / "icons" / f"{name}.svg").read_text(encoding="utf-8")
+    return Markup(svg.replace("<svg", f'<svg class="{escape(css_class)}"', 1))
+
+
+templates.env.globals["icon_svg"] = icon_svg
+
+
+@lru_cache
+def static_url(path: str) -> str:
+    version = hashlib.md5((APP_DIR / "static" / path).read_bytes()).hexdigest()[:10]
+    return f"/static/{path}?v={version}"
+
+
+templates.env.globals["static_url"] = static_url

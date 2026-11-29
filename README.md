@@ -189,9 +189,11 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
 - **`app/controllers/`:** rotas por área. Recebem a requisição, chamam um service e renderizam uma view. Sem regra de
   negócio. `require_login.py` protege tudo, menos `/login`, `/static` e `/health` (pedidos do htmx recebem
   `HX-Redirect`).
-- **`app/views/`:** templates Jinja2. `layout.html` tem o menu; `macros.html` tem `icon()` e `state_badge()`;
-  `icons/` guarda só os SVGs usados (Tabler Icons).
-- **`app/static/`:** `css/studio.css` e `vendor/` com Tabler, htmx e Alpine.js versionados, sem build.
+- **`app/views/`:** templates Jinja2. `layout.html` tem o menu; `macros.html` tem `icon()` (põe a classe direto no
+  SVG, como o Tabler espera) e `state_badge()`; `icons/` guarda só os SVGs usados (Tabler Icons), sem classe.
+- **`app/static/`:** `css/studio.css`, `img/brand/` (logo) e `vendor/` com Tabler, htmx e Alpine.js versionados, sem
+  build. Os templates apontam para eles com `static_url()`, que põe um hash do arquivo no endereço: um arquivo
+  alterado chega ao navegador sem precisar limpar o cache.
 - **`app/dependencies.py`:** monta as peças de `lib/` e `ai/` com as configurações (cliente do S3, Claude, Whisper,
   YouTube). Nos testes, é aqui que se troca uma peça por uma falsa.
 - **`app/services/<domínio>/`:** as regras do studio, uma classe por feature com um método `execute`.

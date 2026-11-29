@@ -1,11 +1,11 @@
 {% macro icon(name, cls="icon") -%}
-<span class="{{ cls }} d-inline-flex">{% include "icons/" ~ name ~ ".svg" %}</span>
+{{ icon_svg(name, cls) }}
 {%- endmacro %}
 
 {% macro brand_lockup(size="") -%}
 <span class="brand-lockup {{ "brand-lockup-lg" if size == "lg" else "" }}">
-  <img src="/static/img/brand/horizontal.png" class="brand-mark brand-mark-dark" alt="Astroverso">
-  <img src="/static/img/brand/horizontal-alt.png" class="brand-mark brand-mark-light" alt="Astroverso">
+  <img src="{{ static_url('img/brand/horizontal.png') }}" class="brand-mark brand-mark-dark" alt="Astroverso">
+  <img src="{{ static_url('img/brand/horizontal-alt.png') }}" class="brand-mark brand-mark-light" alt="Astroverso">
   <span class="brand-sub">studio</span>
 </span>
 {%- endmacro %}
