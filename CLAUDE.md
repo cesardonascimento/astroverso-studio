@@ -115,3 +115,6 @@ antiga (módulo `cortes`, ponte com o Discord, n8n) fica no histórico do git; `
   `--force-recreate` para pegar a imagem nova.
 - O faster-whisper 1.2.1 quebra com o PyAV 19 (`metadata_errors`): o `av` fica fixado abaixo da 19 até sair uma
   versão nova do faster-whisper.
+- No FastAPI, o código depois do `yield` de uma dependência roda, por padrão, depois que a resposta já saiu. A sessão
+  do banco usa `DatabaseSession` (`scope="function"`) para gravar antes do redirecionamento; sem isso, a página
+  seguinte não acha o que acabou de ser criado.

@@ -1,9 +1,9 @@
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlalchemy.orm import Session
 
 from app.algorithms import get_algorithm
-from app.controllers.database import database
+from app.controllers.database import DatabaseSession
 from app.controllers.flash import redirect_with_flash
 from app.controllers.templates import templates
 from app.models import Generation, GenerationState
@@ -28,13 +28,13 @@ def home():
 
 
 @router.get("/generations", response_class=HTMLResponse)
-def index(request: Request, state: str = "", instance: str = "", session: Session = Depends(database)):
+def index(request: Request, session: DatabaseSession, state: str = "", instance: str = ""):
     return templates.TemplateResponse(request, "generations/index.html", {
         "generations": ListGenerations(session).execute(state, instance), "state": state, "instance": instance})
 
 
 @router.get("/generations/{generation_id}", response_class=HTMLResponse)
-def show(request: Request, generation_id: int, session: Session = Depends(database)):
+def show(request: Request, generation_id: int, session: DatabaseSession):
     generation = load(session, generation_id)
     return templates.TemplateResponse(request, "generations/show.html", {
         "generation": generation, "algorithm": get_algorithm(generation.algorithm), "progress": DescribeProgress(),
@@ -42,7 +42,7 @@ def show(request: Request, generation_id: int, session: Session = Depends(databa
 
 
 @router.get("/generations/{generation_id}/preparation", response_class=HTMLResponse)
-def preparation(request: Request, generation_id: int, session: Session = Depends(database)):
+def preparation(request: Request, generation_id: int, session: DatabaseSession):
     generation = load(session, generation_id)
     if generation.state != GenerationState.PREPARING:
         return Response(headers={"HX-Refresh": "true"})
@@ -51,18 +51,18 @@ def preparation(request: Request, generation_id: int, session: Session = Depends
 
 
 @router.get("/generations/{generation_id}/events", response_class=HTMLResponse)
-def events(request: Request, generation_id: int, session: Session = Depends(database)):
+def events(request: Request, generation_id: int, session: DatabaseSession):
     return templates.TemplateResponse(request, "generations/_events.html", {"generation": load(session, generation_id)})
 
 
 @router.post("/generations/{generation_id}/cancel")
-def cancel(request: Request, generation_id: int, session: Session = Depends(database)):
+def cancel(request: Request, generation_id: int, session: DatabaseSession):
     CancelGeneration(session).execute(generation_id)
     return redirect_with_flash(request, f"/generations/{generation_id}", "Geração cancelada.")
 
 
 @router.post("/generations/{generation_id}/retry")
-def retry(request: Request, generation_id: int, session: Session = Depends(database)):
+def retry(request: Request, generation_id: int, session: DatabaseSession):
     try:
         RetryGeneration(session).execute(generation_id)
     except ActionNotAllowed as error:
@@ -71,7 +71,7 @@ def retry(request: Request, generation_id: int, session: Session = Depends(datab
 
 
 @router.post("/generations/{generation_id}/delete-original")
-def delete_original(request: Request, generation_id: int, session: Session = Depends(database)):
+def delete_original(request: Request, generation_id: int, session: DatabaseSession):
     try:
         DeleteOriginal(session).execute(generation_id)
     except ActionNotAllowed as error:

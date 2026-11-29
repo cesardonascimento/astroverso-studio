@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Form, HTTPException, Request
+from fastapi import APIRouter, Form, HTTPException, Request
 from urllib.parse import quote
 
 from fastapi.responses import HTMLResponse, StreamingResponse
@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.algorithms import get_algorithm
 from app.config import settings
-from app.controllers.database import database
+from app.controllers.database import DatabaseSession
 from app.controllers.flash import redirect_with_flash
 from app.controllers.templates import templates
 from app.models import Output, VersionKind
@@ -31,7 +31,7 @@ def back(request: Request, output: Output, message: str, kind: str = "success"):
 
 
 @router.get("/outputs/{output_id}/card", response_class=HTMLResponse)
-def card(request: Request, output_id: int, session: Session = Depends(database)):
+def card(request: Request, output_id: int, session: DatabaseSession):
     output = load(session, output_id)
     return templates.TemplateResponse(request, "generations/_output.html", {
         "output": output, "generation": output.generation,
@@ -40,7 +40,7 @@ def card(request: Request, output_id: int, session: Session = Depends(database))
 
 
 @router.post("/outputs/{output_id}/approve")
-async def approve(request: Request, output_id: int, session: Session = Depends(database)):
+async def approve(request: Request, output_id: int, session: DatabaseSession):
     output = load(session, output_id)
     form = await request.form()
     try:
@@ -52,7 +52,7 @@ async def approve(request: Request, output_id: int, session: Session = Depends(d
 
 
 @router.post("/outputs/{output_id}/replan")
-def replan(request: Request, output_id: int, text: str = Form(""), session: Session = Depends(database)):
+def replan(request: Request, session: DatabaseSession, output_id: int, text: str = Form("")):
     output = load(session, output_id)
     try:
         ReplanOutput(session).execute(output_id, text)
@@ -62,14 +62,14 @@ def replan(request: Request, output_id: int, text: str = Form(""), session: Sess
 
 
 @router.post("/outputs/{output_id}/cancel")
-def cancel(request: Request, output_id: int, session: Session = Depends(database)):
+def cancel(request: Request, output_id: int, session: DatabaseSession):
     output = load(session, output_id)
     CancelOutput(session).execute(output_id)
     return back(request, output, "Saída cancelada.")
 
 
 @router.post("/outputs/{output_id}/retry")
-def retry(request: Request, output_id: int, session: Session = Depends(database)):
+def retry(request: Request, output_id: int, session: DatabaseSession):
     output = load(session, output_id)
     try:
         RetryOutput(session).execute(output_id)
@@ -79,7 +79,7 @@ def retry(request: Request, output_id: int, session: Session = Depends(database)
 
 
 @router.post("/outputs/{output_id}/revise")
-def revise(request: Request, output_id: int, text: str = Form(""), session: Session = Depends(database)):
+def revise(request: Request, session: DatabaseSession, output_id: int, text: str = Form("")):
     output = load(session, output_id)
     try:
         ReplanOutput(session).execute(output_id, text, VersionKind.REVISION)
@@ -89,8 +89,8 @@ def revise(request: Request, output_id: int, text: str = Form(""), session: Sess
 
 
 @router.post("/outputs/{output_id}/rerender")
-def rerender(request: Request, output_id: int, layout: str = Form("auto"), subtitle_preset: str = Form(""),
-             session: Session = Depends(database)):
+def rerender(request: Request, session: DatabaseSession, output_id: int, layout: str = Form("auto"),
+             subtitle_preset: str = Form("")):
     output = load(session, output_id)
     try:
         RerenderOutput(session).execute(output_id, layout, subtitle_preset)
@@ -100,8 +100,7 @@ def rerender(request: Request, output_id: int, layout: str = Form("auto"), subti
 
 
 @router.get("/outputs/{output_id}/videos/{version}")
-def video(request: Request, output_id: int, version: int, download: bool = False,
-          session: Session = Depends(database)):
+def video(request: Request, session: DatabaseSession, output_id: int, version: int, download: bool = False):
     try:
         opened = OpenVideo(session).execute(output_id, version, request.headers.get("range"))
     except LookupError as error:
@@ -118,7 +117,7 @@ def video(request: Request, output_id: int, version: int, download: bool = False
 
 
 @router.post("/outputs/{output_id}/export")
-def export(request: Request, output_id: int, session: Session = Depends(database)):
+def export(request: Request, output_id: int, session: DatabaseSession):
     output = load(session, output_id)
     try:
         requested = RequestExport(session).execute(output)

@@ -1,10 +1,9 @@
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
-from sqlalchemy.orm import Session
 
 from app.algorithms import ALGORITHMS
 from app.config import settings
-from app.controllers.database import database
+from app.controllers.database import DatabaseSession
 from app.controllers.templates import templates
 from app.services.catalog import ListNetworks, ListSubtitlePresets
 from app.services.generations import BuildTargets, CreateGeneration, InvalidRequest
@@ -24,7 +23,7 @@ def new(request: Request):
 
 
 @router.post("/generations")
-async def create(request: Request, session: Session = Depends(database)):
+async def create(request: Request, session: DatabaseSession):
     form = await request.form()
     data = {key: form.getlist(key) for key in form.keys()}
     algorithm = (data.get("algorithm") or [""])[0]
