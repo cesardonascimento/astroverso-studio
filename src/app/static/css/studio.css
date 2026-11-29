@@ -3,11 +3,11 @@ video.vertical { max-height: 70vh; aspect-ratio: 9 / 16; background: #000; }
 [x-cloak] { display: none !important; }
 
 :root {
-  --tblr-primary: #f0479b;
-  --tblr-primary-rgb: 240, 71, 155;
+  --tblr-primary: #8a4dff;
+  --tblr-primary-rgb: 138, 77, 255;
 }
 
-.brand-lockup { display: inline-flex; align-items: flex-end; gap: .5rem; vertical-align: middle; }
+.brand-lockup { display: inline-flex; align-items: center; gap: .5rem; vertical-align: middle; }
 .brand-mark { height: 2rem; width: auto; display: block; }
 .brand-lockup-lg .brand-mark { height: 3.5rem; }
 .brand-mark-light { display: none; }
@@ -18,7 +18,7 @@ html[data-bs-theme="light"] .brand-mark-light { display: inline; }
   font-weight: 600;
   letter-spacing: .08em;
   text-transform: lowercase;
-  color: var(--tblr-secondary);
-  padding-bottom: .3rem;
+  line-height: 1;
+  color: var(--tblr-primary);
 }
-.brand-lockup-lg .brand-sub { font-size: 1.125rem; padding-bottom: .55rem; }
+.brand-lockup-lg .brand-sub { font-size: 1.125rem; }
