@@ -6,11 +6,11 @@ Regras para desenvolver o Astroverso Studio. O contexto da instalação atual (m
 ## Situação
 
 O studio é um projeto próprio, independente do Astroverso, que roda em qualquer máquina com GPU. A prova de conceito
-antiga (módulo `cortes`, ponte com o Discord, n8n) fica no histórico do git; `archive/tendencias` é só histórico.
+antiga (módulo `cortes`, ponte com o Discord, n8n) fica no histórico do git.
 
 ## Arquitetura decidida
 
-- **Guarda-chuva:** um repositório com três peças e um `compose.yaml` com perfis. `studio/` é o app (perfil
+- **Guarda-chuva:** um repositório com três peças e um `compose.yaml` com perfis. `src/` é o app (perfil
   `studio`); `s3/` (versitygw gravando numa pasta do disco) e `db/` (Postgres) formam o perfil `storage`. Numa máquina
   só, sobem os dois perfis; num PC-NAS, só `storage`, e as instâncias do app apontam para ele.
 - **Monolito:** FastAPI com views Jinja2 renderizadas no servidor, Tabler + htmx + Alpine.js versionados em
@@ -20,7 +20,7 @@ antiga (módulo `cortes`, ponte com o Discord, n8n) fica no histórico do git; `
   cada instância só processa as próprias gerações. Aprovar ou pedir alteração funciona de qualquer instância.
 - **Arquivos:** o trabalho (download, transcrição, render) acontece em `WORK_DIR`, local; os resultados sobem para o
   S3. Player e download passam pelo app, que lê do S3.
-- **Conteúdo em `.md`, versionado:** prompts, redes, estratégias e presets de legenda ficam em `studio/content/`. O
+- **Conteúdo em `.md`, versionado:** prompts, redes, estratégias e presets de legenda ficam em `src/content/`. O
   banco guarda só o estado das gerações, versões de roteiro, eventos, envios e custos.
 - **Fluxo:** algoritmo (hoje só o corte de vídeo do YouTube) → redes de destino, cada uma com uma estratégia (ou
   Auto) → geração → aprovação/edição do roteiro → resultado → envio por WebDAV (`yyyyMMddHHmm - título.mp4` + `.txt`
@@ -55,7 +55,7 @@ antiga (módulo `cortes`, ponte com o Discord, n8n) fica no histórico do git; `
 
 ## Variáveis de ambiente
 
-- `studio/app/config.py` é o único lugar que lê o ambiente.
+- `src/app/config.py` é o único lugar que lê o ambiente.
 - O `.env.example` lista **todas** as variáveis usadas (app, banco e S3). Um teste quebra se faltar alguma.
 - Valores padrão não sensíveis ficam preenchidos; senhas, tokens e chaves usam `toBeModified`.
 
@@ -109,7 +109,7 @@ antiga (módulo `cortes`, ponte com o Discord, n8n) fica no histórico do git; `
   `Containerfile`. Trocar a versão do Python da imagem exige atualizar esse caminho.
 - SELinux: pastas do repositório montadas em containers usam `:z` (compartilhado). `:Z` dá um rótulo exclusivo e tira
   o acesso dos outros containers que montam a mesma pasta (aconteceu com o banco de teste).
-- Estratégias editadas pelo site gravam em `studio/content/`: a mudança só fica salva de verdade depois do commit. Cada
+- Estratégias editadas pelo site gravam em `src/content/`: a mudança só fica salva de verdade depois do commit. Cada
   instância tem o próprio checkout, então a outra só recebe depois de um pull.
 - O Postgres e o versitygw escutam na mesma porta dentro e fora do container (`DATABASE_PORT`, `S3_PORT`), para o
   mesmo `.env` servir ao app na rede do compose e às instâncias de fora.
