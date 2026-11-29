@@ -8,6 +8,7 @@ from app.dependencies import webdav_connection
 from app.lib.webdav import CheckWebdavConnection, EnsureFolder, FileExists, UploadToWebdav, WebdavConnection
 from app.models import Export, ExportState, Job
 from app.worker import ClaimJob, RunJob
+from tests.markers import needs_webdav
 from tests.test_web_result import done_output
 
 
@@ -18,6 +19,7 @@ def folder(monkeypatch):
     return f"Studio/{name}"
 
 
+@needs_webdav
 def test_lib_creates_folders_uploads_and_checks(folder):
     connection = webdav_connection()
     EnsureFolder(connection).execute(f"{folder}/a/b")
@@ -29,6 +31,7 @@ def test_lib_creates_folders_uploads_and_checks(folder):
     assert CheckWebdavConnection(wrong).execute() == "usuário ou senha recusados"
 
 
+@needs_webdav
 def test_export_sends_video_and_caption_without_overwriting(client, session, database_url, test_bucket, folder,
                                                            tmp_path):
     output = done_output(session, tmp_path)
@@ -50,6 +53,7 @@ def test_export_sends_video_and_caption_without_overwriting(client, session, dat
     assert "Enviado:" in page
 
 
+@needs_webdav
 def test_export_failure_keeps_video_done(client, session, database_url, test_bucket, folder, tmp_path, monkeypatch):
     output = done_output(session, tmp_path)
     monkeypatch.setattr(settings(), "webdav_password", "errada")
@@ -71,5 +75,6 @@ def test_settings_page_masks_secrets(client):
     assert "Modelo do Claude" in page and settings().webdav_password not in page and "••••" in page
 
 
+@needs_webdav
 def test_settings_webdav_check(client):
     assert "Conectado" in client.post("/settings/webdav-test").text

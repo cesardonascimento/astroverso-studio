@@ -210,5 +210,6 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
 sh scripts/test.sh            # usa o .env; precisa do perfil storage rodando
 ```
 
-Os testes usam um banco separado (`<DATABASE_NAME>_test`), recriado a cada rodada. Eles conferem, entre outras coisas, que o `.env.example` lista todas as variáveis usadas pelo app e pelo
+Os testes usam um banco separado (`<DATABASE_NAME>_test`), recriado a cada rodada. Os testes do WebDAV enviam
+arquivos de verdade para `WEBDAV_URL` (numa subpasta de teste) e são pulados quando ele está vazio. Eles conferem, entre outras coisas, que o `.env.example` lista todas as variáveis usadas pelo app e pelo
 `compose.yaml`.

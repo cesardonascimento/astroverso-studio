@@ -13,6 +13,7 @@ from app.lib.youtube import Captions, VideoInfo
 from app.models import Event, Generation, Job, JobState, LlmCall, Output, OutputState
 from app.services.generations import CreateGeneration, InvalidRequest, Target
 from app.worker import ClaimJob, RunJob
+from tests.markers import needs_webdav
 from tests.test_ffmpeg import make_source
 
 PLAN = {"strategy": "viral", "title": "Teste", "hook_text": "olha isso",
@@ -64,14 +65,17 @@ def run_all(session, database_url, workspace, instance):
         session.expire_all()
 
 
-def test_auto_approved_cut_goes_from_link_to_video(session, database_url, fakes, tmp_path):
+def run_auto_approved_cut(session, database_url, tmp_path):
     generation = CreateGeneration(session).execute("a", "corte", {"url": "https://youtu.be/x"},
                                                    [Target("tiktok", "auto", {"auto_approve": True})])
     session.commit()
-
     run_all(session, database_url, tmp_path / "work", "a")
+    return session.get(Generation, generation.id)
 
-    generation = session.get(Generation, generation.id)
+
+def test_auto_approved_cut_goes_from_link_to_video(session, database_url, fakes, tmp_path, monkeypatch):
+    monkeypatch.setattr(settings(), "webdav_url", "")
+    generation = run_auto_approved_cut(session, database_url, tmp_path)
     output = generation.outputs[0]
     assert generation.state == "READY" and generation.title == "Vídeo de teste"
     assert output.state == OutputState.DONE, [event.message for event in generation.events]
@@ -81,8 +85,14 @@ def test_auto_approved_cut_goes_from_link_to_video(session, database_url, fakes,
     stream = ReadObject(storage_client(), settings().s3_bucket).execute(version.video_key, "bytes=0-3")
     assert stream.total_size > 10000
     assert session.scalars(select(LlmCall)).one().cost_usd > 0
-    assert version.exports[0].state == "DONE" and version.exports[0].remote_path.startswith("Studio/fluxo/")
+    assert version.exports == []
     assert [event.step for event in generation.events][:3] == ["pedido", "Download", "Transcrição"]
+
+
+@needs_webdav
+def test_finished_cut_is_sent_to_webdav(session, database_url, fakes, tmp_path):
+    version = run_auto_approved_cut(session, database_url, tmp_path).outputs[0].versions[0]
+    assert version.exports[0].state == "DONE" and version.exports[0].remote_path.startswith("Studio/fluxo/")
 
 
 def test_plan_waits_for_approval_by_default(session, database_url, fakes, tmp_path):
