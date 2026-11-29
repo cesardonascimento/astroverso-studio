@@ -1,4 +1,4 @@
-{% from "macros.html" import icon %}
+{% from "macros.html" import icon, brand_lockup %}
 <!doctype html>
 <html lang="pt-BR">
 <head>
@@ -16,7 +16,7 @@
 <div class="page">
   <header class="navbar navbar-expand-md d-print-none">
     <div class="container-xl">
-      <a href="/" class="navbar-brand navbar-brand-autodark pe-3">{{ icon("movie", "icon text-primary me-2") }}Studio</a>
+      <a href="/" class="navbar-brand pe-3">{{ brand_lockup() }}</a>
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu">
         <span class="navbar-toggler-icon"></span>
       </button>

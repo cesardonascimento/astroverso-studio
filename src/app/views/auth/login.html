@@ -1,4 +1,4 @@
-{% from "macros.html" import icon %}
+{% from "macros.html" import icon, brand_lockup %}
 <!doctype html>
 <html lang="pt-BR">
 <head>
@@ -6,12 +6,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Entrar · Astroverso Studio</title>
   <link rel="stylesheet" href="/static/vendor/tabler/tabler.min.css">
+  <link rel="stylesheet" href="/static/css/studio.css">
   <script>document.documentElement.dataset.bsTheme = localStorage.getItem("theme") || "dark";</script>
 </head>
 <body class="d-flex flex-column">
 <div class="page page-center">
   <div class="container container-tight py-4">
-    <div class="text-center mb-4 h1">{{ icon("movie", "icon icon-lg text-primary me-2") }}Studio</div>
+    <div class="text-center mb-4">{{ brand_lockup("lg") }}</div>
     <form class="card card-md" method="post" action="/login">
       <div class="card-body">
         <h2 class="h2 text-center mb-4">Entrar</h2>
