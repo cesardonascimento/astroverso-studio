@@ -14,7 +14,7 @@
       {% else %}<span class="spinner-border spinner-border-sm me-1"></span>Enviando para o WebDAV…{% endif %}
     </div>
     {% endif %}
-    <div class="text-secondary small mt-2">{{ (version.duration_s or 0) | float | round | int }} s · {{ version.render_report.get("layout") }} · legenda {{ version.render_report.get("subtitle_preset") }}</div>
+    <div class="text-secondary small mt-2">{{ (version.duration_s or 0) | float | round | int }} s · {{ version.render_report.get("layout") }} · legenda {{ version.render_report.get("subtitle_preset") }}{% for parameter in algorithm.parameters %}{% set used = (version.render_report.get("parameters") or {}).get(parameter.name, parameter.default) %}{% if used != parameter.default %} · {{ parameter.label | lower }} {{ describe_parameter.execute(parameter, used) }}{% endif %}{% endfor %}</div>
     {% set warnings = (version.render_report.get("quality") or {}).get("checks", []) | rejectattr("ok") | list %}
     {% if warnings %}<div class="text-warning small mt-1">{{ icon("alert-triangle", "icon me-1") }}{% for check in warnings %}{{ check.name }} ({{ check.detail }}){% if not loop.last %}, {% endif %}{% endfor %}</div>{% endif %}
   </div>
@@ -47,7 +47,7 @@
             {% for preset in presets %}<option value="{{ preset.name }}" {% if preset.name == version.render_report.get("subtitle_preset") %}selected{% endif %}>{{ preset.name }}</option>{% endfor %}
           </select>
         </div>
-        <div class="col-12"><button class="btn btn-sm">Renderizar</button></div>
+        <div class="col-12"><button class="btn btn-sm">Renderizar</button>{% if algorithm.parameters %}<span class="form-hint d-inline ms-2">Usa os parâmetros atuais da geração.</span>{% endif %}</div>
       </form>
     </details>
 

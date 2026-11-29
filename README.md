@@ -18,8 +18,11 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
 - **Vídeos como arquivos comuns:** o S3 (versitygw) grava cada objeto como arquivo numa pasta do disco, fácil de
   navegar e de copiar para backup.
 
-- **Nova geração em três passos:** escolha o algoritmo, preencha o pedido (os campos vêm do algoritmo) e marque as
-  redes, com estratégia, enquadramento, legenda e a opção de renderizar sem esperar a aprovação.
+- **Nova geração em três passos:** escolha o algoritmo, preencha o pedido (os campos e os parâmetros vêm do
+  algoritmo) e marque as redes, com estratégia, enquadramento, legenda e a opção de renderizar sem esperar a aprovação.
+- **Parâmetros do algoritmo:** ajustes de montagem que valem para a geração inteira e não chamam a IA. Mudam pela
+  página da geração a qualquer momento e valem para os próximos renders; um vídeo pronto é refeito com
+  **Renderizar de novo**. O histórico registra cada mudança e o resultado mostra os valores usados em cada versão.
 - **Acompanhar e aprovar:** a página da geração mostra as etapas ao vivo (atualiza sozinha enquanto há algo em
   andamento) e o histórico. O roteiro de cada rede pode ser editado antes de aprovar: título, texto da tela, legenda,
   hashtags e o início e o fim de cada trecho (ajustados às palavras). Também dá para pedir outro roteiro com
@@ -48,6 +51,8 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
   ajustadas às palavras reais. Depois da aprovação, monta o vídeo vertical 1080x1920 com legendas palavra por
   palavra, volume normalizado (-14 LUFS) e controle de qualidade. Numa revisão, os trechos que não mudaram são
   copiados da versão anterior, para as bordas não "andarem".
+  - **Acelerar:** de 1x a 2x, sem afinar a voz. As legendas acompanham, e o Claude escolhe mais conteúdo do original
+    para o vídeo acelerado caber na duração da rede.
 
 ## Como usar
 
@@ -186,7 +191,8 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
 - **`app/services/<domínio>/`:** as regras do studio, uma classe por feature com um método `execute`.
   - **`catalog`:** lê redes, estratégias e presets de legenda de `content/`.
   - **`generations`:** cria uma geração (valida os campos do algoritmo e as estratégias e põe a primeira etapa na fila),
-    transforma o formulário em destinos (`BuildTargets`), lista com filtros e apaga o original.
+    transforma o formulário em destinos (`BuildTargets`), lê e atualiza os parâmetros do algoritmo
+    (`ReadParameters`, `UpdateParameters`), lista com filtros e apaga o original.
   - **`outputs`:** aprovar (com edição, que vira uma nova versão), pedir outro roteiro ou uma alteração, renderizar de
     novo, cancelar, tentar de novo, abrir o vídeo e montar o nome do arquivo.
   - **`strategies`:** salva, apaga, importa e exporta estratégias como `.md` e gera a prévia do markdown (HTML do
@@ -196,7 +202,9 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
   - **`jobs`**, **`events`**, **`costs`:** fila, histórico e custo das chamadas à IA.
 - **`app/algorithms/`:** os algoritmos de geração. `base.py` define o contrato: campos do formulário, etapas de
   preparação (uma vez por geração), a etapa de roteiro, as etapas de render (uma vez por rede), o template que mostra
-  o roteiro (`views/algorithms/<nome>/plan.html`) e o editor que aplica as edições da página. Cada etapa é uma
+  o roteiro (`views/algorithms/<nome>/plan.html`), o editor que aplica as edições da página e os parâmetros
+  (`Parameter`: `number`, ou `choice` com a opção `Personalizado`), que a interface monta sozinha
+  (`views/generations/_parameters.html`) e as etapas leem de `generation.parameters`. Cada etapa é uma
   classe com `name`, `label` e `execute(context)`, que devolve a mensagem do histórico; `StepFailed` encerra sem novas
   tentativas.
 - **`app/worker/`:** reserva o próximo job da instância (`FOR UPDATE SKIP LOCKED`), roda a etapa e decide a próxima:
@@ -205,8 +213,8 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
 
 ### Como criar um algoritmo
 
-1. Criar `app/algorithms/<nome>/` com as etapas, o editor do roteiro e um `Algorithm` em `algorithm.py`, e o
-   template `app/views/algorithms/<nome>/plan.html`.
+1. Criar `app/algorithms/<nome>/` com as etapas, o editor do roteiro, os parâmetros (se houver) e um `Algorithm` em
+   `algorithm.py`, e o template `app/views/algorithms/<nome>/plan.html`.
 2. Registrar em `app/algorithms/__init__.py`.
 3. Colocar os prompts em `content/algorithms/<nome>/`.
 4. Descrever o algoritmo na seção **Algoritmos** deste README.

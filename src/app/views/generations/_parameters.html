@@ -1,0 +1,36 @@
+{% macro parameter_inputs(parameters, current) %}
+{% for parameter in parameters %}
+  {% set raw = current.get(parameter.name, parameter.default) %}
+  {% set choice_values = parameter.choices | map(attribute="value") | list %}
+  {% if raw == "custom" %}
+    {% set selected, custom_value = "custom", current.get(parameter.name ~ ".custom", "") %}
+  {% elif parameter.kind == "choice" and (raw | float) not in choice_values %}
+    {% set selected, custom_value = "custom", "%g" | format(raw | float) %}
+  {% else %}
+    {% set selected, custom_value = "%g" | format(raw | float), "" %}
+  {% endif %}
+  <div class="mb-3" x-data="{ choice: '{{ selected }}' }">
+    <label class="form-label" for="parameter-{{ parameter.name }}">{{ parameter.label }}</label>
+    {% if parameter.kind == "choice" %}
+      <select class="form-select" id="parameter-{{ parameter.name }}" name="parameter.{{ parameter.name }}" x-model="choice">
+        {% for item in parameter.choices %}<option value="{{ '%g' | format(item.value) }}">{{ item.label }}</option>{% endfor %}
+        {% if parameter.custom %}<option value="custom">Personalizado</option>{% endif %}
+      </select>
+      {% if parameter.custom %}
+      <div class="input-group mt-2" x-show="choice === 'custom'" x-cloak>
+        <input class="form-control" type="number" name="parameter.{{ parameter.name }}.custom" value="{{ custom_value }}"
+               min="{{ parameter.minimum }}" max="{{ parameter.maximum }}" step="{{ parameter.step }}">
+        {% if parameter.unit %}<span class="input-group-text">{{ parameter.unit }}</span>{% endif %}
+      </div>
+      {% endif %}
+    {% else %}
+      <div class="input-group">
+        <input class="form-control" type="number" id="parameter-{{ parameter.name }}" name="parameter.{{ parameter.name }}"
+               value="{{ selected }}" min="{{ parameter.minimum }}" max="{{ parameter.maximum }}" step="{{ parameter.step }}">
+        {% if parameter.unit %}<span class="input-group-text">{{ parameter.unit }}</span>{% endif %}
+      </div>
+    {% endif %}
+    {% if parameter.help %}<div class="form-hint">{{ parameter.help }}</div>{% endif %}
+  </div>
+{% endfor %}
+{% endmacro %}

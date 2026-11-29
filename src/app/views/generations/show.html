@@ -1,5 +1,6 @@
 {% extends "layout.html" %}
 {% from "macros.html" import icon, state_badge %}
+{% from "generations/_parameters.html" import parameter_inputs %}
 {% block title %}{{ generation.title or "Geração #" ~ generation.id }}{% endblock %}
 {% block pretitle %}<div class="page-pretitle">{{ algorithm.name }} · #{{ generation.id }} · {{ generation.instance }} · {{ generation.created_at | local_time }}</div>{% endblock %}
 {% block heading %}{{ generation.title or generation.inputs.get("url") }}{% endblock %}
@@ -30,6 +31,18 @@
       {% for output in generation.outputs %}{% include "generations/_output.html" %}{% endfor %}
     {% endif %}
   </div>
-  <div class="col-lg-4">{% include "generations/_events.html" %}</div>
+  <div class="col-lg-4">
+    {% if algorithm.parameters %}
+    <form class="card mb-3" method="post" action="/generations/{{ generation.id }}/parameters">
+      <div class="card-header"><h3 class="card-title">{{ icon("adjustments", "icon me-1") }}Parâmetros</h3></div>
+      <div class="card-body">
+        {{ parameter_inputs(algorithm.parameters, algorithm.parameter_values(generation.parameters)) }}
+        <div class="form-hint mb-3">Valem para os próximos renders. Para refazer um vídeo pronto, use Renderizar de novo.</div>
+        <button class="btn btn-primary w-100">Salvar parâmetros</button>
+      </div>
+    </form>
+    {% endif %}
+    {% include "generations/_events.html" %}
+  </div>
 </div>
 {% endblock %}

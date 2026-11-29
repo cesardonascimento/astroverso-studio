@@ -2,6 +2,7 @@ import json
 import re
 from dataclasses import dataclass
 
+from app.algorithms.corte.parameters import cut_parameters
 from app.config import CONTENT_DIR, settings
 from app.lib.content import ReadMarkdown
 from app.lib.media import Word
@@ -21,7 +22,9 @@ class BuildCutPrompt:
                 request: str | None, current_plan: dict | None) -> CutPrompt:
         prompt = ReadMarkdown().execute(CONTENT_DIR / "algorithms" / "corte" /
                                         ("revise.md" if kind == VersionKind.REVISION else "plan.md"))
-        system = "\n\n".join([prompt.body, self._network_block(network), self._strategy_block(network, strategy)])
+        speed = cut_parameters(generation.parameters)["speed"]
+        system = "\n\n".join([prompt.body, self._network_block(network, speed),
+                              self._strategy_block(network, strategy)])
         parts = [self._context_block(generation, network)]
         if kind == VersionKind.REVISION:
             parts.append(f"PLANO ATUAL:\n{json.dumps(self._current_for_revision(current_plan), ensure_ascii=False)}")
@@ -36,11 +39,19 @@ class BuildCutPrompt:
         parts.append(self._transcript_block(words))
         return CutPrompt(system=system, user="\n\n".join(parts), version=str(prompt.meta.get("version", "0")))
 
-    def _network_block(self, network: Network) -> str:
+    def _network_block(self, network: Network, speed: float) -> str:
         return (f"REDE DE DESTINO: {network.name}\n{network.guidance}\n"
                 f"Duração do corte: de {network.min_duration_s} a {network.max_duration_s} segundos.\n"
+                f"{self._speed_block(network, speed)}"
                 f"Legenda do post: {network.caption}. Hashtags: {network.hashtags}.\n"
                 f"Escreva no idioma {settings().content_language}.")
+
+    def _speed_block(self, network: Network, speed: float) -> str:
+        if speed == 1:
+            return ""
+        return (f"O vídeo será acelerado {speed:g}x na montagem: a duração final é a soma dos trechos dividida por "
+                f"{speed:g}. Escolha trechos do original que somem de {network.min_duration_s * speed:.0f} a "
+                f"{network.max_duration_s * speed:.0f} segundos.\n")
 
     def _strategy_block(self, network: Network, strategy: str) -> str:
         chosen = [item for item in network.strategies if strategy == AUTO_STRATEGY or item.name == strategy]

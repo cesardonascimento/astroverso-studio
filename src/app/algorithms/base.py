@@ -20,6 +20,31 @@ class InputField:
 
 
 @dataclass
+class ParameterChoice:
+    value: float
+    label: str
+
+
+@dataclass
+class Parameter:
+    name: str
+    label: str
+    default: float
+    kind: str = "number"
+    minimum: float = 0
+    maximum: float = 0
+    step: float = 0
+    unit: str = ""
+    choices: list[ParameterChoice] = field(default_factory=list)
+    custom: bool = False
+    help: str = ""
+
+
+def resolve_parameters(parameters: list[Parameter], saved: dict) -> dict:
+    return {parameter.name: saved.get(parameter.name, parameter.default) for parameter in parameters}
+
+
+@dataclass
 class StepContext:
     session: Session
     generation: Generation
@@ -51,6 +76,10 @@ class Algorithm:
     rendering: list[type[Step]] = field(default_factory=list)
     plan_template: str = ""
     plan_editor: type[PlanEditor] | None = None
+    parameters: list[Parameter] = field(default_factory=list)
+
+    def parameter_values(self, saved: dict) -> dict:
+        return resolve_parameters(self.parameters, saved)
 
     def step_named(self, name: str) -> type[Step]:
         for step in [*self.preparation, self.planning, *self.rendering]:

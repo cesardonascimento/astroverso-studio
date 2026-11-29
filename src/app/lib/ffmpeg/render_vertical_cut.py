@@ -21,15 +21,15 @@ class RenderVerticalCut:
         self.style = style
 
     def execute(self, source: Path, segments: list[Segment], words: list[Word], directory: Path, hook_text: str,
-                layout: str, layout_options: dict) -> RenderedCut:
+                layout: str, layout_options: dict, speed: float = 1.0) -> RenderedCut:
         directory.mkdir(parents=True, exist_ok=True)
         probe = ProbeVideo().execute(source)
         frame = BuildFrameLayout().execute(layout, layout_options, (probe.width, probe.height))
         parts, cut_words, cursor = [], [], 0.0
         for index, segment in enumerate(segments):
             part = directory / f"part_{index:02d}.mp4"
-            self._render_part(source, segment, frame.video_filter, part)
-            cut_words.extend(self._shift_words(words, segment, cursor))
+            self._render_part(source, segment, frame.video_filter, part, speed)
+            cut_words.extend(self._shift_words(words, segment, cursor, speed))
             parts.append(part)
             cursor += ProbeVideo().execute(part).duration
         self._join(parts, directory)
@@ -43,16 +43,19 @@ class RenderVerticalCut:
         return RenderedCut(path=final, duration=ProbeVideo().execute(final).duration, layout=frame.name,
                            subtitle_events=events)
 
-    def _render_part(self, source: Path, segment: Segment, video_filter: str, part: Path) -> None:
+    def _render_part(self, source: Path, segment: Segment, video_filter: str, part: Path, speed: float) -> None:
         fade_out = max(segment.duration - 0.06, 0)
-        run_command(["ffmpeg", "-y", "-ss", f"{segment.start:.3f}", "-i", str(source), "-t", f"{segment.duration:.3f}",
-                     "-filter_complex", video_filter, "-map", "[v]", "-map", "0:a:0",
-                     "-af", f"afade=t=in:d=0.03,afade=t=out:st={fade_out:.3f}:d=0.06,aresample=48000",
+        tempo = f"setpts=PTS/{speed:g},fps={FPS}" if speed != 1 else "null"
+        audio_tempo = f",atempo={speed:g}" if speed != 1 else ""
+        run_command(["ffmpeg", "-y", "-ss", f"{segment.start:.3f}", "-t", f"{segment.duration:.3f}", "-i", str(source),
+                     "-filter_complex", f"{video_filter};[v]{tempo}[out]", "-map", "[out]", "-map", "0:a:0",
+                     "-af", f"afade=t=in:d=0.03,afade=t=out:st={fade_out:.3f}:d=0.06{audio_tempo},aresample=48000",
                      "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-c:a", "aac", "-b:a", "256k",
                      "-ac", "2", str(part)])
 
-    def _shift_words(self, words: list[Word], segment: Segment, offset: float) -> list[Word]:
-        return [Word(word.text, offset + word.start - segment.start, offset + min(word.end, segment.end) - segment.start)
+    def _shift_words(self, words: list[Word], segment: Segment, offset: float, speed: float) -> list[Word]:
+        return [Word(word.text, offset + (word.start - segment.start) / speed,
+                     offset + (min(word.end, segment.end) - segment.start) / speed)
                 for word in words
                 if segment.start <= word.start < segment.end and any(char.isalnum() for char in word.text)]
 

@@ -1,5 +1,6 @@
 from app.algorithms.base import Algorithm, InputField
 from app.algorithms.corte.apply_plan_edits import ApplyCutPlanEdits
+from app.algorithms.corte.parameters import PARAMETERS
 from app.algorithms.corte.steps.check_cut import CheckCut
 from app.algorithms.corte.steps.download_source import DownloadSource
 from app.algorithms.corte.steps.plan_cut import PlanCut
@@ -19,4 +20,5 @@ CORTE = Algorithm(
     rendering=[RenderCut, CheckCut],
     plan_template="algorithms/corte/plan.html",
     plan_editor=ApplyCutPlanEdits,
+    parameters=PARAMETERS,
 )

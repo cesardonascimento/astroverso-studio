@@ -6,11 +6,9 @@ from app.algorithms import get_algorithm
 from app.models import Generation, Output
 from app.services.catalog import AUTO_STRATEGY, GetNetwork
 from app.services.events import RecordEvent
+from app.services.generations.invalid_request import InvalidRequest
+from app.services.generations.read_parameters import ReadParameters
 from app.services.jobs import EnqueueJob
-
-
-class InvalidRequest(ValueError):
-    pass
 
 
 @dataclass
@@ -24,7 +22,9 @@ class CreateGeneration:
     def __init__(self, session: Session):
         self.session = session
 
-    def execute(self, instance: str, algorithm_id: str, inputs: dict, targets: list[Target]) -> Generation:
+    def execute(self, instance: str, algorithm_id: str, inputs: dict, targets: list[Target],
+                parameters: dict[str, str] | None = None) -> Generation:
+
         algorithm = get_algorithm(algorithm_id)
         clean_inputs = {key: str(value).strip() for key, value in inputs.items() if str(value or "").strip()}
         missing = [item.label for item in algorithm.fields if item.required and item.name not in clean_inputs]
@@ -32,7 +32,8 @@ class CreateGeneration:
             raise InvalidRequest("preencha: " + ", ".join(missing))
         if not targets:
             raise InvalidRequest("escolha pelo menos uma rede")
-        generation = Generation(instance=instance, algorithm=algorithm.id, inputs=clean_inputs)
+        generation = Generation(instance=instance, algorithm=algorithm.id, inputs=clean_inputs,
+                                parameters=ReadParameters().execute(algorithm, parameters or {}))
         for target in targets:
             self._validate(target)
             generation.outputs.append(Output(network=target.network, strategy=target.strategy,

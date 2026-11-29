@@ -22,6 +22,7 @@ class Generation(Timestamps, Base):
     instance: Mapped[str] = mapped_column(String(64), index=True)
     algorithm: Mapped[str] = mapped_column(String(64))
     inputs: Mapped[dict] = mapped_column(JSONB, default=dict)
+    parameters: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")
     state: Mapped[str] = mapped_column(String(32), default=GenerationState.PREPARING)
     title: Mapped[str | None] = mapped_column(Text)
     source: Mapped[dict] = mapped_column(JSONB, default=dict)

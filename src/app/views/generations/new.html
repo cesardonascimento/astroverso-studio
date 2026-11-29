@@ -1,5 +1,6 @@
 {% extends "layout.html" %}
 {% from "macros.html" import icon %}
+{% from "generations/_parameters.html" import parameter_inputs %}
 {% block title %}Nova geração{% endblock %}
 {% block heading %}Nova geração{% endblock %}
 {% block content %}
@@ -44,6 +45,10 @@
             {% if field.help %}<div class="form-hint">{{ field.help }}</div>{% endif %}
           </div>
           {% endfor %}
+          {% if algorithm.parameters %}
+          <h3 class="card-title mt-4">Parâmetros</h3>
+          {{ parameter_inputs(algorithm.parameters, parameter_values) }}
+          {% endif %}
         </div>
       </template>
       {% endfor %}

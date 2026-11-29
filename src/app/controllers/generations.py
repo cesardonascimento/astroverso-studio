@@ -8,8 +8,9 @@ from app.controllers.flash import redirect_with_flash
 from app.controllers.templates import templates
 from app.models import Generation, GenerationState
 from app.services.catalog import ListSubtitlePresets
-from app.services.generations import (CancelGeneration, DeleteOriginal, DescribeProgress, GetGeneration,
-                                      ListGenerations, RetryGeneration)
+from app.services.generations import (CancelGeneration, DeleteOriginal, DescribeParameter, DescribeProgress,
+                                      GetGeneration, InvalidRequest, ListGenerations, RetryGeneration,
+                                      UpdateParameters)
 from app.services.outputs import ActionNotAllowed
 
 router = APIRouter()
@@ -38,7 +39,7 @@ def show(request: Request, generation_id: int, session: DatabaseSession):
     generation = load(session, generation_id)
     return templates.TemplateResponse(request, "generations/show.html", {
         "generation": generation, "algorithm": get_algorithm(generation.algorithm), "progress": DescribeProgress(),
-        "presets": ListSubtitlePresets().execute()})
+        "presets": ListSubtitlePresets().execute(), "describe_parameter": DescribeParameter()})
 
 
 @router.get("/generations/{generation_id}/preparation", response_class=HTMLResponse)
@@ -53,6 +54,19 @@ def preparation(request: Request, generation_id: int, session: DatabaseSession):
 @router.get("/generations/{generation_id}/events", response_class=HTMLResponse)
 def events(request: Request, generation_id: int, session: DatabaseSession):
     return templates.TemplateResponse(request, "generations/_events.html", {"generation": load(session, generation_id)})
+
+
+@router.post("/generations/{generation_id}/parameters")
+async def parameters(request: Request, generation_id: int, session: DatabaseSession):
+    load(session, generation_id)
+    form = await request.form()
+    try:
+        changed = UpdateParameters(session).execute(generation_id, {
+            key.removeprefix("parameter."): str(value) for key, value in form.items() if key.startswith("parameter.")})
+    except InvalidRequest as error:
+        return redirect_with_flash(request, f"/generations/{generation_id}", str(error), "danger")
+    message = "Parâmetros salvos. Valem para os próximos renders." if changed else "Nenhum parâmetro mudou."
+    return redirect_with_flash(request, f"/generations/{generation_id}", message)
 
 
 @router.post("/generations/{generation_id}/cancel")

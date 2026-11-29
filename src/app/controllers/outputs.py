@@ -12,7 +12,7 @@ from app.controllers.templates import templates
 from app.models import Output, VersionKind
 from app.services.catalog import ListSubtitlePresets
 from app.services.exports import RequestExport
-from app.services.generations import DescribeProgress
+from app.services.generations import DescribeParameter, DescribeProgress
 from app.services.outputs import (ActionNotAllowed, ApproveOutput, BuildVideoName, CancelOutput, OpenVideo, ReplanOutput,
                                  RerenderOutput, RetryOutput)
 
@@ -36,7 +36,7 @@ def card(request: Request, output_id: int, session: DatabaseSession):
     return templates.TemplateResponse(request, "generations/_output.html", {
         "output": output, "generation": output.generation,
         "algorithm": get_algorithm(output.generation.algorithm), "progress": DescribeProgress(),
-        "presets": ListSubtitlePresets().execute()})
+        "presets": ListSubtitlePresets().execute(), "describe_parameter": DescribeParameter()})
 
 
 @router.post("/outputs/{output_id}/approve")
