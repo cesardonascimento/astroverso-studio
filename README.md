@@ -60,10 +60,25 @@ Linux com Podman e `podman-compose`.
 ```bash
 cp .env.example .env                       # troque todos os toBeModified
 mkdir -p data/db data/s3 data/work
-podman-compose --profile storage --profile studio up -d --build
+./studio.sh start
 ```
 
 A página fica em `http://<ip>:<STUDIO_PORT>`.
+
+### Comandos do dia a dia
+
+`./studio.sh` sem argumento lista os comandos. Ele inclui o `compose.gpu.yaml` sozinho quando existe
+`/etc/cdi/nvidia.yaml` e sobe só o app quando `DATABASE_HOST` aponta para fora (`db` sobe o banco e o S3 juntos).
+
+| Comando | O que faz |
+|---|---|
+| `./studio.sh start` | Sobe tudo (banco, S3 e app) |
+| `./studio.sh stop` | Para tudo; os dados ficam em `./data/` |
+| `./studio.sh restart` | Recria o app, relendo o `.env` |
+| `./studio.sh update` | `git pull`, refaz a imagem e recria o app |
+| `./studio.sh logs` | Acompanha os logs do app |
+| `./studio.sh status` | Mostra os containers e o `/health` |
+| `./studio.sh test` | Roda os testes; aceita argumentos do pytest |
 
 ### GPU NVIDIA para o Whisper
 
@@ -76,11 +91,7 @@ sudo nvidia-ctk cdi generate --output=/etc/cdi/nvidia.yaml
 podman run --rm --device nvidia.com/gpu=all docker.io/library/ubuntu nvidia-smi   # deve listar a GPU
 ```
 
-Depois, suba o app com o arquivo extra da GPU:
-
-```bash
-podman-compose -f compose.yaml -f compose.gpu.yaml --profile storage --profile studio up -d --build
-```
+Depois, `./studio.sh start` sobe o app com a GPU (o `compose.gpu.yaml` entra sozinho).
 
 A página **Configurações** mostra se o Whisper está em `CUDA` ou `CPU`. Com 4 GB de VRAM, use `WHISPER_MODEL=medium`
 ou `large-v3` (o tipo automático na GPU é `int8_float16`). Se a GPU falhar no meio, a transcrição continua na CPU.
@@ -129,6 +140,8 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
 - **`compose.yaml`:** perfil `storage` com `db` (Postgres) e `s3` (versitygw no modo `posix`); perfil `studio` com o
   app.
 - **`compose.gpu.yaml`:** acrescenta a GPU (`nvidia.com/gpu=all`, por CDI) ao serviço `studio`.
+- **`studio.sh`:** os comandos do projeto, como os scripts do `package.json`. Um comando novo é um caso a mais no
+  `case` e uma linha na ajuda e na tabela de **Comandos do dia a dia**.
 - **`studio/`:** o app (FastAPI). `Containerfile` com Python, FFmpeg, a fonte das legendas, o Deno que o yt-dlp usa e
   as bibliotecas CUDA (cuBLAS e cuDNN) do faster-whisper.
 - **`studio/content/`:** o conteúdo editável, versionado no git:
@@ -207,9 +220,10 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
 ### Testes
 
 ```bash
-sh scripts/test.sh            # usa o .env; precisa do perfil storage rodando
+./studio.sh test              # usa o .env; precisa do banco e do S3 rodando
+./studio.sh test tests/test_s3.py
 ```
 
 Os testes usam um banco separado (`<DATABASE_NAME>_test`), recriado a cada rodada. Os testes do WebDAV enviam
-arquivos de verdade para `WEBDAV_URL` (numa subpasta de teste) e são pulados quando ele está vazio. Eles conferem, entre outras coisas, que o `.env.example` lista todas as variáveis usadas pelo app e pelo
-`compose.yaml`.
+arquivos de verdade para `WEBDAV_URL` (numa subpasta de teste) e são pulados quando ele está vazio. Eles conferem, entre outras coisas, que o `.env.example` lista todas as
+variáveis usadas pelo app e pelo `compose.yaml`.
