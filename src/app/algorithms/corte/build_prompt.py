@@ -9,6 +9,8 @@ from app.lib.media import Word
 from app.models import Generation, VersionKind
 from app.services.catalog import AUTO_STRATEGY, ListSubtitlePresets, Network
 
+DURATION_TOLERANCE = 0.15
+
 
 @dataclass
 class CutPrompt:
@@ -41,18 +43,24 @@ class BuildCutPrompt:
 
     def _network_block(self, network: Network, parameters: dict) -> str:
         return (f"REDE DE DESTINO: {network.name}\n{network.guidance}\n"
-                f"Duração do corte: de {network.min_duration_s} a {network.max_duration_s} segundos.\n"
+                f"{self._duration_block(network)}"
                 f"{self._speed_block(network, parameters['speed'])}"
                 f"{self._silence_block(parameters['remove_silences'])}"
                 f"Legenda do post: {network.caption}. Hashtags: {network.hashtags}.\n"
                 f"Escreva no idioma {settings().content_language}.")
 
+    def _duration_block(self, network: Network) -> str:
+        low = network.min_duration_s * (1 - DURATION_TOLERANCE)
+        high = network.max_duration_s * (1 + DURATION_TOLERANCE)
+        return (f"Duração alvo do corte: de {network.min_duration_s} a {network.max_duration_s} segundos. Para fechar "
+                f"a frase e a ideia, pode ficar entre {low:.0f} e {high:.0f} segundos.\n")
+
     def _speed_block(self, network: Network, speed: float) -> str:
         if speed == 1:
             return ""
         return (f"O vídeo será acelerado {speed:g}x na montagem: a duração final é a soma dos trechos dividida por "
-                f"{speed:g}. Escolha trechos do original que somem de {network.min_duration_s * speed:.0f} a "
-                f"{network.max_duration_s * speed:.0f} segundos.\n")
+                f"{speed:g}. Escolha trechos do original que somem cerca de {network.min_duration_s * speed:.0f} a "
+                f"{network.max_duration_s * speed:.0f} segundos, com a mesma margem.\n")
 
     def _silence_block(self, min_pause: float) -> str:
         if min_pause <= 0:
@@ -69,7 +77,7 @@ class BuildCutPrompt:
     def _context_block(self, generation: Generation, network: Network) -> str:
         presets = {preset.name: preset.description for preset in ListSubtitlePresets().execute()}
         return (f"Vídeo: {generation.source.get('title')} (canal {generation.source.get('channel')})\n"
-                f"Duração máxima do corte: {network.max_duration_s} segundos.\n"
+                f"Duração alvo do corte: até {network.max_duration_s} segundos, com margem para fechar a frase.\n"
                 f"Presets de legenda: {json.dumps(presets, ensure_ascii=False)}\n"
                 "Layouts: auto, crop (tela cheia cortando as laterais), fit_blur (vídeo inteiro com fundo "
                 "desfocado), split (duas regiões empilhadas).")

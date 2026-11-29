@@ -32,7 +32,7 @@ class PlanCut(Step):
         segments = plan["segments"]
         plan["segments"] = (KeepUnchangedSegments().execute(segments, current.get("segments", []), words, duration)
                             if kind == VersionKind.REVISION and current else
-                            SnapSegments().execute(segments, words, duration))
+                            SnapSegments().execute(segments, words, duration, complete_sentences=True))
         if not plan["segments"]:
             raise StepFailed("o roteiro não tem trechos válidos")
         plan.update(duration_s=round(sum(item["end"] - item["start"] for item in plan["segments"]), 2),

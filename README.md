@@ -47,8 +47,10 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
 
 - **Corte de vídeo (`corte`):** recebe o link de um vídeo longo do YouTube e instruções opcionais. Baixa o vídeo,
   transcreve (legenda automática do YouTube com tempo por palavra; sem legenda, Whisper), e o Claude escolhe de 1 a 4
-  trechos, o texto da tela, a legenda do post e as hashtags, seguindo a rede e a estratégia. As bordas dos trechos são
-  ajustadas às palavras reais. Depois da aprovação, monta o vídeo vertical 1080x1920 com legendas palavra por
+  trechos, o texto da tela, a legenda do post e as hashtags, seguindo a rede e a estratégia. A duração da rede é um
+  alvo com margem de 15%, para o corte não perder o fim de uma frase. As bordas dos trechos são ajustadas às palavras
+  reais, sem invadir a palavra vizinha, e um trecho do Claude que pare no meio da frase é estendido até o ponto final
+  (até 4 s). Depois da aprovação, monta o vídeo vertical 1080x1920 com legendas palavra por
   palavra, volume normalizado (-14 LUFS) e controle de qualidade. Numa revisão, os trechos que não mudaram são
   copiados da versão anterior, para as bordas não "andarem".
   - **Acelerar:** de 1x a 2x, sem afinar a voz. As legendas acompanham, e o Claude escolhe mais conteúdo do original

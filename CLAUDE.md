@@ -120,3 +120,6 @@ antiga (módulo `cortes`, ponte com o Discord, n8n) fica no histórico do git.
 - No FastAPI, o código depois do `yield` de uma dependência roda, por padrão, depois que a resposta já saiu. A sessão
   do banco usa `DatabaseSession` (`scope="function"`) para gravar antes do redirecionamento; sem isso, a página
   seguinte não acha o que acabou de ser criado.
+- Na legenda automática do YouTube, as palavras são coladas (o fim de uma é o início da próxima). Qualquer folga
+  depois da última palavra de um trecho pega o começo da seguinte ("e aí"): o `SnapSegments` limita a folga às
+  palavras vizinhas.
