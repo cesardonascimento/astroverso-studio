@@ -11,7 +11,7 @@ from app.services.studies.study_parameters import (EFFORTS, MODELS, NUMBER_PARAM
 from app.services.studies.study_outputs import VIEW_SPECS, ViewSpec
 from app.services.studies.study_prompt import LoadStudyPrompt, Scale, StudyPrompt
 
-__all__ = ["CurrentStudy", "EFFORTS", "GetStudy", "InvalidStudy", "ListStudies", "ListStudyCountries", "ListStudyOptions",
-           "LoadStudyPrompt", "MODELS", "ReadStudyParameters", "RUN_STEP", "RequestStudy", "RunStudy", "Scale",
-           "StudyOption", "StudyOptions", "StudyParameters", "StudyPrompt", "VIEW_SPECS", "ViewSpec",
-           "NUMBER_PARAMETERS", "NumberParameter"]
+__all__ = ["CurrentStudy", "EFFORTS", "GetStudy", "InvalidStudy", "ListStudies", "ListStudyCountries",
+           "ListStudyOptions", "LoadStudyPrompt", "MODELS", "NUMBER_PARAMETERS", "NumberParameter",
+           "ReadStudyParameters", "RUN_STEP", "RequestStudy", "RunStudy", "Scale", "StudyOption", "StudyOptions",
+           "StudyParameters", "StudyPrompt", "VIEW_SPECS", "ViewSpec"]

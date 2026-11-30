@@ -4,6 +4,7 @@ from app.ai.claude import GenerateStructured
 from app.ai.whisper import TranscribeAudio
 from app.config import settings
 from app.lib.s3 import DeleteObject, DownloadFile, ReadObject, UploadFile, s3_client
+from app.lib.trends import FetchNewsHeadlines, FetchSearchTrends
 from app.lib.webdav import WebdavConnection
 from app.lib.youtube import DownloadVideo
 
@@ -52,3 +53,11 @@ def webdav_connection() -> WebdavConnection | None:
     if not config.webdav_url:
         return None
     return WebdavConnection(config.webdav_url, config.webdav_user, config.webdav_password)
+
+
+def search_trends() -> FetchSearchTrends:
+    return FetchSearchTrends()
+
+
+def news_headlines() -> FetchNewsHeadlines:
+    return FetchNewsHeadlines()

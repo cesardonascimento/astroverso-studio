@@ -7,6 +7,7 @@ from app.lib.countries import ListCountries
 from app.models import Study, StudyItem
 from app.services.categories import ListCategories, ResolveCategory, category_slug
 from app.services.studies.call_research import CallResearch
+from app.services.studies.collect_trend_signals import TRENDS_PAGE, CollectTrendSignals
 from app.services.studies.measurement import Measurement, clamp
 from app.services.studies.study_context import DescribeStudyBasics
 from app.services.studies.study_options import ListStudyOptions
@@ -65,7 +66,13 @@ class MeasureTopics:
     def _country_trends(self, study: Study, system: str, topics: dict, categories: dict,
                         measurement: Measurement) -> None:
         searches = study.parameters["trend_searches"]
-        user = "\n".join(self._header(study, searches))
+        signals = CollectTrendSignals().execute(study.country)
+        study.signals = signals.as_record()
+        measurement.failures += signals.errors
+        if signals.trends:
+            url = TRENDS_PAGE.format(country=study.country)
+            measurement.sources[url] = {"url": url, "title": f"Google Trends · {study.country}"}
+        user = "\n".join([*self._header(study, searches), "", signals.as_text()])
         try:
             result = CallResearch(self.session).execute(
                 study, "study.topics.country", system, user, TrendsOutput,

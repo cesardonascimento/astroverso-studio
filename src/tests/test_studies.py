@@ -1,7 +1,9 @@
+import httpx
 import pytest
 
 from app.ai.claude import ClaudeCallFailed, ClaudeUsage, StructuredResult, WebSource
 from app.config import settings
+from app.lib.trends import Headline, NewsLink, SearchTrend
 from app.models import Job, LlmCall, Study, StudyState
 from app.services.studies import LoadStudyPrompt, ReadStudyParameters, RequestStudy
 from app.models import Category
@@ -94,8 +96,25 @@ class FailingResearch:
         raise ClaudeCallFailed("chave recusada", ClaudeUsage("claude-opus-5-5", 10, 0, 5), permanent=True)
 
 
+class FakeTrends:
+    def __init__(self, fail=False):
+        self.fail = fail
+
+    def execute(self, country):
+        if self.fail:
+            raise httpx.ConnectError("fora do ar")
+        return [SearchTrend("gta 6", "500+", "hoje", [NewsLink("GTA 6 ganha data", "https://example.com/gta", "J")])]
+
+
+class FakeHeadlines:
+    def execute(self, country):
+        return [Headline("Copom mantém Selic", "https://example.com/selic", "G1", "hoje")]
+
+
 @pytest.fixture
 def research(monkeypatch):
+    monkeypatch.setattr("app.services.studies.collect_trend_signals.search_trends", lambda: FakeTrends())
+    monkeypatch.setattr("app.services.studies.collect_trend_signals.news_headlines", lambda: FakeHeadlines())
     fake = FakeResearch()
     monkeypatch.setattr("app.services.studies.call_research.study_generator", lambda model, effort: fake)
     return fake
@@ -277,6 +296,11 @@ def test_topics_study_merges_country_and_networks_and_grows_the_category_base(cl
     assert {category.slug for category in session.query(Category)} == {"jogos", "financas"}
     assert items["gta-6"].category_id == items["danca-x"].category_id
 
+    country_call = next(call[1] for call in research.calls if "Rede estudada" not in call[1]
+                        and "País estudado" in call[1])
+    assert "- gta 6 · 500+ buscas" in country_call and "Copom mantém Selic" in country_call
+    assert study.signals["trends"][0]["title"] == "gta 6" and study.signals["headlines"][0]["source"] == "G1"
+    assert any(source["title"] == "Google Trends · BR" for source in study.sources)
     network_call = next(call[1] for call in research.calls if "Rede estudada: TikTok." in call[1])
     assert "- gta-6: Lançamento do GTA 6" in network_call and "- jogos: Jogos" in network_call
     page = client.get("/studies/topics?country=BR").text
@@ -301,3 +325,13 @@ def test_topics_need_a_country_and_survive_a_failing_network(client, session, da
     assert {item.subject for item in study.items} == {"gta-6", "taxa-selic"}
     page = client.get("/studies/topics").text
     assert "Alemanha" in page
+
+
+def test_topics_go_on_when_the_trends_feed_is_down(client, session, database_url, research, monkeypatch, tmp_path):
+    monkeypatch.setattr("app.services.studies.collect_trend_signals.search_trends", lambda: FakeTrends(fail=True))
+    client.post("/studies/topics", data={"country": "BR", "subjects": ["youtube"]})
+    run_queue(session, database_url, tmp_path)
+
+    study = session.query(Study).one()
+    assert study.state == StudyState.DONE and "Google Trends: fora do ar" in study.last_error
+    assert study.signals["headlines"] and not study.signals["trends"]

@@ -57,8 +57,10 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
     CPM e RPM costumam trazer vários países juntos), e cada país tem a própria pesquisa de perfil (usuários e
     crescimento de cada rede, tendências), com a leitura das páginas inteiras dos relatórios. Você escolhe os países
     (o Brasil vem marcado); um país que falhar é copiado do estudo anterior sem estragar os outros.
-  - **Assuntos:** o que está em alta agora num país e em cada rede. Você escolhe o país e as redes. Uma pesquisa acha
-    os assuntos em alta no país (notícias, buscas, redes sociais), uma por rede acha os da rede (hashtags, sons,
+  - **Assuntos:** o que está em alta agora num país e em cada rede. Você escolhe o país e as redes. Antes de chamar
+    o Claude, o studio lê as buscas em alta no Google do país (Google Trends, com o volume) e as manchetes (Google
+    Notícias), que viram a base da pesquisa e ficam guardadas no estudo. Uma pesquisa acha os assuntos em alta no
+    país a partir desses dados (e da busca na web), uma por rede acha os da rede (hashtags, sons,
     vídeos em alta) e reconhece os mesmos assuntos, e uma última dá o valor das categorias encontradas. Cada assunto
     tem dois termômetros (em alta, no país e em cada rede; e a monetização da categoria), a evidência com o selo
     medido ou inferido, por que está em alta e uma ideia de corte. A tela tem uma aba "No país" e uma por rede.
@@ -212,7 +214,8 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
   etapas, sempre de uma instância; `Event` é o histórico mostrado na página; `Export` é um envio; `LlmCall` é o custo
   de cada chamada à IA. `Account` é uma conta numa rede, com os mercados-alvo; `AccountMetric` é uma medição dela,
   com `source` (`manual` hoje) e `data` para o que cada rede tiver a mais. `Study` é um estudo de uma visão (e de um
-  país, quando a visão pede), com o prompt usado, as fontes e o custo; `StudyItem` é um item dele, com uma linha por
+  país, quando a visão pede), com o prompt usado, as fontes, os dados coletados das fontes diretas (`signals`) e o
+  custo; `StudyItem` é um item dele, com uma linha por
   assunto, para dar para comparar as notas ao longo do tempo. `Category` é a base global de categorias; um item de
   Assuntos aponta para a sua com `category_id`.
 - **`migrations/`:** migrações do Alembic, aplicadas sozinhas quando o app sobe. Depois de mudar um model, gere uma
@@ -228,6 +231,8 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
   - **`lib/media.py`:** `Word` e `Segment`, os tipos que circulam entre `lib/` e `ai/`.
   - **`lib/content`:** lê e grava os `.md` com cabeçalho (frontmatter).
   - **`lib/countries`:** a lista de países (código ISO 3166 e nome em português) usada nos mercados-alvo.
+  - **`lib/trends`:** lê os feeds públicos do Google Trends (buscas em alta do país, com o volume e as notícias) e do
+    Google Notícias (manchetes da edição do país; países sem edição ficam sem manchetes).
 - **`app/ai/`:** tudo que é IA, com a mesma regra da `lib/`.
   - **`ai/claude`:** uma chamada que devolve JSON validado por um model Pydantic, com o uso de tokens e o custo.
     Com `WebSearch`, o Claude pesquisa na web (`web_search` da API, com limite de buscas e país opcional) e, com

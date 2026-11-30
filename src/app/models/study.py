@@ -37,6 +37,7 @@ class Study(Timestamps, Base):
     prompt_text: Mapped[str] = mapped_column(Text, default="")
     summary: Mapped[str] = mapped_column(Text, default="")
     sources: Mapped[list] = mapped_column(JSONB, default=list)
+    signals: Mapped[dict] = mapped_column(JSONB, default=dict)
     web_searches: Mapped[int] = mapped_column(default=0)
     web_fetches: Mapped[int] = mapped_column(default=0)
     cost_usd: Mapped[Decimal] = mapped_column(Numeric(10, 5), default=0)

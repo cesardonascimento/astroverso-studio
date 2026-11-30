@@ -15,6 +15,9 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
 
 - **Nada de estratégia "de cabeça" nem fixada no código.** Metas, requisitos, fases e diretrizes de conteúdo vêm de
   pesquisas (Claude com busca na web), guardadas com fontes e data, e são refeitas quando o mercado muda.
+- **Dados de fontes antes do Claude.** Para assuntos e números, a base são dados de sites, feeds e APIs (Google Trends,
+  Google Notícias e o que mais houver), coletados pelo `lib/` e entregues ao Claude; ele junta, interpreta e completa
+  com a busca na web. O conhecimento próprio do Claude é o último recurso e fica marcado como inferido.
 - **Algoritmos (pipeline):** cada algoritmo é uma receita de vídeo, fácil de adicionar. Cortes de vídeos de
   terceiros arriscam direitos autorais e a regra de conteúdo reutilizado, que bloqueia a monetização: a prioridade
   de longo prazo são algoritmos de conteúdo original.

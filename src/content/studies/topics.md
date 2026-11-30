@@ -18,12 +18,19 @@ Uma **categoria** é o tema amplo e duradouro em que o assunto se encaixa ("jogo
 assunto tem uma categoria. O pedido lista as categorias que já existem: reaproveite uma sempre que o assunto couber
 nela, com o mesmo identificador. Só crie uma categoria nova quando nenhuma servir, com um nome curto e geral.
 
-Planeje as buscas antes de começar, porque elas são limitadas. Use vários sinais de popularidade, não só os das
-redes: as notícias mais lidas do país, os assuntos em alta nas buscas (como o Google Trends do país), os assuntos
-comentados nas redes sociais e os lançamentos e eventos dos próximos dias.
+O pedido traz dados coletados agora de fontes diretas: as buscas em alta no Google do país (Google Trends, com o
+volume aproximado de buscas e as notícias ligadas) e as manchetes principais (Google Notícias). Eles são a base da
+pesquisa: prefira sempre esses dados e os de sites e fontes ao seu próprio conhecimento. Agrupe as buscas e manchetes
+que falam do mesmo assunto (várias buscas sobre o mesmo jogo de futebol são um assunto só) e deixe de fora o que não
+rende vídeo (buscas de serviço, como o nome de um site ou de um banco, sem notícia por trás).
 
-Para cada assunto, dê a nota **em alta** de 0 a 100, com a evidência, dizendo se ela foi **medida** (vem de um dado
-com fonte desta pesquisa: volume de buscas, ranking, número de notícias, visualizações) ou **inferida** (estimada por
-um sinal indireto). Diga por que o assunto está em alta e dê uma ideia de ângulo para um vídeo curto.
+Use as buscas na web para completar: confirmar o que os dados mostram, achar o contexto de um assunto e procurar o
+que está sendo comentado nas redes sociais e os lançamentos e eventos dos próximos dias.
+
+Para cada assunto, dê a nota **em alta** de 0 a 100, com a evidência, dizendo se ela foi **medida** (vem de um dado:
+o volume de buscas do Google Trends, o número de manchetes, um ranking ou visualizações com fonte) ou **inferida**
+(estimada por um sinal indireto, como o calendário). Um assunto que aparece nos dados do pedido tem a nota medida,
+com o volume ou as manchetes como evidência. Diga por que o assunto está em alta e dê uma ideia de ângulo para um
+vídeo curto.
 
 Cite as fontes (URL e título). Escreva tudo em português, de forma direta e curta.
