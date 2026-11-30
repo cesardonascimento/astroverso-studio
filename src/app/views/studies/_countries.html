@@ -1,4 +1,7 @@
 {% from "studies/_macros.html" import thermometer, item_tags, sources_button, sources_modals, subscore %}
+{% if study.items | selectattr("details.subscores") | list %}
+<p class="text-secondary small">O <strong>potencial</strong> de cada país é a média de quatro notas de 0 a 100. Cada nota tem um nível (baixo, médio, alto, bombando) e um peso, que é quanto ela conta no potencial. <strong>Medido</strong> vem de um dado com fonte; <strong>inferido</strong> é estimado por um sinal indireto.</p>
+{% endif %}
 <div class="row row-cards">
   {% for item in study.items %}
   <div class="col-md-6 col-xl-4">

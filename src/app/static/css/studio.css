@@ -31,3 +31,11 @@ html[data-bs-theme="light"] .brand-mark-light { display: inline; }
 .accordion-button {
   font-size: .875rem;
 }
+
+.study-bar {
+  height: .375rem;
+}
+
+.study-bar-main {
+  height: .625rem;
+}
