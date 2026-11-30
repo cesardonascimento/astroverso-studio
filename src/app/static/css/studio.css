@@ -51,7 +51,8 @@ html[data-bs-theme="light"] .brand-mark-light { display: inline; }
   height: 1rem;
 }
 
-.combobox-flag {
+.combobox-flag,
+.country-flag {
   font-size: 1.25rem;
   line-height: 1;
   width: 1.5rem;
