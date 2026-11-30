@@ -1,0 +1,67 @@
+{% extends "layout.html" %}
+{% from "studies/_macros.html" import thermometer, LEVELS %}
+{% block title %}Estudos · Categorias{% endblock %}
+{% block heading %}Estudos{% endblock %}
+{% block content %}
+{% include "studies/_tabs.html" %}
+<p class="text-secondary">{{ prompt.description }}</p>
+<p class="text-secondary small">{{ prompt.text }} Pesos: {% for name, weight in prompt.weights.items() %}{{ {"value": "valor", "country": "país", "network": "rede", "hype": "em alta"}[name] }} {{ weight }}%{% if not loop.last %}, {% endif %}{% endfor %}.</p>
+{% if not overviews %}
+<div class="empty">
+  <p class="empty-title">Nenhuma categoria ainda</p>
+  <p class="empty-subtitle text-secondary">As categorias nascem dos estudos de Assuntos. Rode um em Assuntos.</p>
+  <div class="empty-action"><a class="btn btn-primary" href="/studies/topics">Ir para Assuntos</a></div>
+</div>
+{% else %}
+<div class="row row-cards">
+  {% for overview in overviews %}
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-body">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+          <h3 class="card-title m-0">{{ overview.category.name }}</h3>
+          <span class="badge bg-secondary-lt">{{ overview.topics }} assunto{{ "s" if overview.topics != 1 }}</span>
+          <span class="badge bg-secondary-lt">{{ overview.studies }} estudo{{ "s" if overview.studies != 1 }}</span>
+        </div>
+        {% if overview.category.description %}<p class="text-secondary small mb-3">{{ overview.category.description }}</p>{% endif %}
+        {% if overview.value %}
+        {{ thermometer("Valor da categoria (" ~ country_names.get(overview.value_country, overview.value_country) ~ ", estudo #" ~ overview.value_study_id ~ ")", overview.value.level, overview.value.score) }}
+        <p class="small text-secondary mb-3">{{ overview.value.evidence }} {% if overview.value.measured %}<span class="badge bg-green-lt">medido</span>{% else %}<span class="badge bg-secondary-lt">inferido</span>{% endif %}</p>
+        {% endif %}
+        {% if overview.combinations %}
+        <div class="small text-secondary mb-2">Melhores combinações</div>
+        <div class="table-responsive">
+          <table class="table table-sm table-vcenter mb-0">
+            <thead><tr><th>País</th><th>Rede</th><th class="w-50">Nota</th></tr></thead>
+            <tbody>
+            {% for combination in overview.combinations %}
+              {% set label, color = LEVELS.get(combination.level, (combination.level, "secondary")) %}
+              <tr>
+                <td>{{ country_names.get(combination.country, combination.country) }}</td>
+                <td>{{ combination.network_label }}</td>
+                <td>
+                  <div class="d-flex justify-content-between small mb-1">
+                    <span class="badge bg-{{ color }}-lt">{{ label }}</span>
+                    <span class="text-secondary">{{ combination.score }}/100</span>
+                  </div>
+                  <div class="progress study-bar"><div class="progress-bar bg-{{ color }}" style="width: {{ combination.score }}%"></div></div>
+                  <div class="small text-secondary mt-1">
+                    {% for name, part in combination.parts.items() %}{{ part.label | lower }} {{ "—" if part.score is none else part.score }}{% if not loop.last %} · {% endif %}{% endfor %}
+                  </div>
+                  {% if combination.missing %}<div class="small text-warning mt-1">Sem estudo: {{ combination.missing | join(", ") | lower }}</div>{% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p class="small text-secondary mb-0">Sem combinações: esta categoria não aparece no estudo atual de nenhum país.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

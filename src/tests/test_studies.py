@@ -1,3 +1,5 @@
+from datetime import UTC, datetime
+
 import httpx
 import pytest
 
@@ -7,7 +9,7 @@ from app.lib.trends import Headline, NewsLink, SearchTrend, WikipediaArticle
 from app.lib.youtube import PopularVideo
 from app.models import Job, LlmCall, Study, StudyState
 from app.services.studies import LoadStudyPrompt, ReadStudyParameters, RequestStudy
-from app.models import Category
+from app.models import Category, StudyItem
 from app.services.studies.study_outputs import (CategoryValuesOutput, CountryProfileOutput, TrendsOutput,
                                               ValueComparisonOutput)
 from app.worker import ClaimJob, RunJob
@@ -353,3 +355,51 @@ def test_topics_go_on_when_the_trends_feed_is_down(client, session, database_url
     study = session.query(Study).one()
     assert study.state == StudyState.DONE and "Google Trends: fora do ar" in study.last_error
     assert study.signals["headlines"] and not study.signals["trends"]
+
+
+def done_study(session, view, items, country=None, subjects=()):
+    study = Study(view=view, country=country, instance="a", state=StudyState.DONE, subjects=list(subjects),
+                  finished_at=datetime.now(UTC))
+    study.items = items
+    session.add(study)
+    session.flush()
+    return study
+
+
+def test_categories_rank_country_and_network_combinations_from_current_studies(client, session):
+    games = Category(slug="games", name="Games", description="jogos eletrônicos")
+    music = Category(slug="musica", name="Música")
+    session.add_all([games, music])
+    session.flush()
+    done_study(session, "networks", [
+        StudyItem(subject="tiktok", label="TikTok", monetization_score=80, monetization_level="bombando"),
+        StudyItem(subject="youtube", label="YouTube", monetization_score=40, monetization_level="medio")])
+    done_study(session, "countries", [
+        StudyItem(subject="BR", label="Brasil", monetization_score=60, monetization_level="alto")])
+    value = {"score": 20, "level": "baixo", "evidence": "CPM baixo", "measured": True}
+    done_study(session, "topics", [
+        StudyItem(subject="gta-6", label="GTA 6", category_id=games.id, monetization_score=20,
+                  monetization_level="baixo", hype_score=90, hype_level="bombando",
+                  details={"value": value, "networks": {"tiktok": {"score": 90}, "youtube": {"score": 50}}}),
+        StudyItem(subject="selic", label="Selic", monetization_score=0, monetization_level="baixo",
+                  details={"networks": {}})], country="BR", subjects=["tiktok", "youtube"])
+    done_study(session, "topics", [
+        StudyItem(subject="lol", label="LoL", category_id=games.id, monetization_score=20, monetization_level="baixo",
+                  details={"value": value, "networks": {"tiktok": {"score": 70}}})], country="DE",
+               subjects=["tiktok"])
+    session.commit()
+
+    from app.services.categories import RankCategoryCombinations
+    overviews = {overview.category.slug: overview for overview in RankCategoryCombinations(session).execute()}
+    combos = overviews["games"].combinations
+    assert [(combo.country, combo.network) for combo in combos] == [("BR", "tiktok"), ("DE", "tiktok"),
+                                                                    ("BR", "youtube")]
+    assert combos[0].score == round((20 * 35 + 60 * 25 + 80 * 20 + 90 * 20) / 100)
+    assert combos[1].missing == ["Potencial do país"]
+    assert combos[1].score == round((20 * 35 + 80 * 20 + 70 * 20) / 75)
+    assert overviews["games"].topics == 2 and overviews["games"].studies == 2
+    assert overviews["musica"].combinations == []
+
+    page = client.get("/studies/categories").text
+    assert "Games" in page and "Melhores combinações" in page and "Sem estudo: potencial do país" in page
+    assert "Música" in page and "Sem combinações" in page

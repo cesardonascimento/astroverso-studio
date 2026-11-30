@@ -17,8 +17,8 @@
       <div class="col-md-6 col-xl-4">
         <div class="card h-100">
           <div class="card-body">
+            <h3 class="card-title mb-2">{{ item.label }}</h3>
             <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-              <h3 class="card-title m-0">{{ item.label }}</h3>
               <span class="badge bg-azure-lt">{{ item.details.category.name }}</span>
               {{ item_tags(item) }}
             </div>

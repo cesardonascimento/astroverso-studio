@@ -5,7 +5,9 @@ from sqlalchemy.orm import Session
 from app.ai.claude import ClaudeCallFailed, WebSearch
 from app.lib.countries import ListCountries
 from app.models import Study, StudyItem
-from app.services.categories import ListCategories, ResolveCategory, category_slug
+from app.services.categories.category_slug import category_slug
+from app.services.categories.list_categories import ListCategories
+from app.services.categories.resolve_category import ResolveCategory
 from app.services.studies.call_research import CallResearch
 from app.services.studies.collect_trend_signals import (TRENDS_PAGE, YOUTUBE_PAGE, CollectTrendSignals,
                                                         TrendSignals)

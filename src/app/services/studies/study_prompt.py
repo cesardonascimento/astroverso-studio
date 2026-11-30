@@ -27,6 +27,7 @@ class StudyPrompt:
     defaults: list[str] = field(default_factory=list)
     parameter_defaults: dict = field(default_factory=dict)
     weights: dict = field(default_factory=dict)
+    top: int = 0
 
 
 class LoadStudyPrompt:
@@ -46,7 +47,8 @@ class LoadStudyPrompt:
                            default_country=str(document.meta.get("default_country", "")),
                            defaults=self._list(document.meta.get("default", "")),
                            parameter_defaults=dict(document.meta.get("parameters") or {}),
-                           weights=dict(document.meta.get("weights") or {}))
+                           weights=dict(document.meta.get("weights") or {}),
+                           top=int(document.meta.get("top", 0) or 0))
 
     def _list(self, value) -> list[str]:
         return [item.strip() for item in str(value).split(",") if item.strip()]

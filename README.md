@@ -69,7 +69,11 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
     Assuntos não são copiados entre estudos; o atual é o mais recente de cada país.
 - **Categorias:** um assunto é do momento ("lançamento do GTA 6"); a categoria é o tema duradouro ("jogos"). A base de
   categorias cresce sozinha com os estudos de Assuntos: o Claude recebe as que já existem e só cria uma nova quando
-  nenhuma serve. Cada assunto fica ligado à sua categoria.
+  nenhuma serve. Cada assunto fica ligado à sua categoria. A aba **Categorias** dos estudos lista a base, com quantos
+  assuntos e estudos cada categoria teve e o valor mais recente, e as melhores combinações de país e rede para cada
+  uma, calculadas com os estudos atuais, sem pesquisa nova: a média ponderada do valor da categoria, do potencial do
+  país, da monetização da rede e do quanto a categoria está em alta ali (pesos e quantas combinações mostrar em
+  `content/studies/categories.md`). Uma parte sem estudo fica de fora da conta e aparece como aviso.
 - **Configurações:** a página mostra o que está no `.env` (segredos mascarados), se o Whisper está na GPU ou na CPU,
   e testa a conexão com o WebDAV.
 - **Estratégias editáveis pelo site:** criar, editar (com prévia do markdown), apagar, importar e exportar no formato
@@ -267,7 +271,8 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
     do estudo atual com `measured_in_study_id` apontando para o estudo em que foi medido: nas métricas ao longo do
     tempo, só entram os itens com esse campo vazio. Lista o histórico e acha o estudo atual (por país, nas visões
     com `needs_country`).
-  - **`categories`:** a base de categorias: `ResolveCategory` acha a categoria pelo identificador ou cria uma nova.
+  - **`categories`:** a base de categorias: `ResolveCategory` acha a categoria pelo identificador ou cria uma nova, e
+    `RankCategoryCombinations` monta as combinações de país e rede de cada uma com os estudos atuais.
   - **`generations`:** cria uma geração (valida os campos do algoritmo e as estratégias e põe a primeira etapa na fila),
     transforma o formulário em destinos (`BuildTargets`), lê e atualiza os parâmetros do algoritmo
     (`ReadParameters`, `UpdateParameters`), lista com filtros e apaga o original.
