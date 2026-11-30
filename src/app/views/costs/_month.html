@@ -1,4 +1,4 @@
 {% from "macros.html" import icon %}
-<span class="d-inline-flex align-items-center gap-1 text-secondary small" title="Gasto com o Claude em {{ month }}, calculado pelo studio">
+<span class="d-inline-flex align-items-center gap-1" title="Gasto com o Claude em {{ month }}, calculado pelo studio">
   {{ icon("claude", "icon text-orange") }}US$ {{ "%.2f" | format(claude) }}
 </span>

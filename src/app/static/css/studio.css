@@ -41,9 +41,14 @@ html[data-bs-theme="light"] .brand-mark-light { display: inline; }
 }
 
 .status-bar {
-  border-bottom: 1px solid var(--tblr-border-color);
-  background: var(--tblr-bg-surface-secondary);
-  padding: .25rem 0;
+  padding: .5rem 0 0;
+  font-size: .8125rem;
+  line-height: 1;
+}
+
+.status-bar .icon {
+  width: 1rem;
+  height: 1rem;
 }
 
 .combobox-flag {

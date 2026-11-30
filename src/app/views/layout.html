@@ -55,9 +55,9 @@
     </div>
   </header>
   <div class="status-bar d-print-none">
-    <div class="container-xl d-flex justify-content-end align-items-center gap-3">
-      <span class="text-secondary small">Gastos do mês</span>
-      <span hx-get="/costs/month" hx-trigger="load, every 60s" hx-swap="innerHTML"></span>
+    <div class="container-xl d-flex justify-content-end align-items-center gap-2 text-secondary">
+      <span>Gastos do mês</span>
+      <span class="d-inline-flex align-items-center" hx-get="/costs/month" hx-trigger="load, every 60s" hx-swap="innerHTML"></span>
     </div>
   </div>
   <div class="page-wrapper">
