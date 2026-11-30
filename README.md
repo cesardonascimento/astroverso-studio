@@ -213,8 +213,9 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
   - **`lib/countries`:** a lista de países (código ISO 3166 e nome em português) usada nos mercados-alvo.
 - **`app/ai/`:** tudo que é IA, com a mesma regra da `lib/`.
   - **`ai/claude`:** uma chamada que devolve JSON validado por um model Pydantic, com o uso de tokens e o custo.
-    Com `WebSearch`, o Claude pesquisa na web (`web_search` da API, com limite de buscas e país opcional), a chamada
-    continua sozinha quando a API pausa a resposta e devolve as páginas vistas.
+    Com `WebSearch`, o Claude pesquisa na web (`web_search` da API, com limite de buscas e país opcional) e, com
+    `max_pages`, lê páginas inteiras que a busca achou (`web_fetch`, sem taxa por uso, só os tokens, com limite de
+    tokens por página). A chamada continua sozinha quando a API pausa a resposta e devolve as páginas vistas.
   - **`ai/whisper`:** transcrição com tempo por palavra (faster-whisper), na GPU quando houver.
 
 - **`app/controllers/`:** rotas por área. Recebem a requisição, chamam um service e renderizam uma view. Sem regra de

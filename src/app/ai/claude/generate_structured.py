@@ -24,6 +24,7 @@ class ClaudeUsage:
     duration_ms: int = 0
     error: str | None = None
     web_searches: int = 0
+    web_fetches: int = 0
     long_input_tokens: int = 0
     long_output_tokens: int = 0
 
@@ -37,6 +38,8 @@ class ClaudeUsage:
 class WebSearch:
     max_uses: int
     country: str = ""
+    max_pages: int = 0
+    max_page_tokens: int = 20000
 
 
 @dataclass
@@ -95,7 +98,7 @@ class GenerateStructured(Generic[T]):
         return StructuredResult(value=value, usage=usage, sources=list(sources.values()))
 
     def _request(self, system: str, messages: list, output: type[T], web_search: WebSearch | None):
-        extra = {"tools": [self._web_search_tool(web_search)]} if web_search else {}
+        extra = {"tools": self._web_tools(web_search)} if web_search else {}
         with self.client.messages.stream(
             model=self.model, max_tokens=self.max_tokens, system=system, messages=messages,
             output_config={"effort": self.effort,
@@ -105,11 +108,15 @@ class GenerateStructured(Generic[T]):
         ) as stream:
             return stream.get_final_message()
 
-    def _web_search_tool(self, web_search: WebSearch) -> dict:
-        tool = {"type": "web_search_20260209", "name": "web_search", "max_uses": web_search.max_uses}
+    def _web_tools(self, web_search: WebSearch) -> list[dict]:
+        search = {"type": "web_search_20260209", "name": "web_search", "max_uses": web_search.max_uses}
         if web_search.country:
-            tool["user_location"] = {"type": "approximate", "country": web_search.country}
-        return tool
+            search["user_location"] = {"type": "approximate", "country": web_search.country}
+        if not web_search.max_pages:
+            return [search]
+        fetch = {"type": "web_fetch_20260209", "name": "web_fetch", "max_uses": web_search.max_pages,
+                 "max_content_tokens": web_search.max_page_tokens}
+        return [search, fetch]
 
     def _count(self, response, usage: ClaudeUsage, sources: dict[str, WebSource]) -> None:
         usage.input_tokens += response.usage.input_tokens
@@ -119,10 +126,15 @@ class GenerateStructured(Generic[T]):
             usage.long_output_tokens += response.usage.output_tokens
         server_tools = getattr(response.usage, "server_tool_use", None)
         usage.web_searches += getattr(server_tools, "web_search_requests", 0) or 0
+        usage.web_fetches += getattr(server_tools, "web_fetch_requests", 0) or 0
         for block in response.content:
             if block.type == "web_search_tool_result" and isinstance(block.content, list):
                 for result in block.content:
                     sources.setdefault(result.url, WebSource(url=result.url, title=result.title or result.url))
+            if block.type == "web_fetch_tool_result" and getattr(block.content, "type", "") == "web_fetch_result":
+                url = block.content.url
+                title = getattr(getattr(block.content, "content", None), "title", None) or url
+                sources.setdefault(url, WebSource(url=url, title=title))
 
     def _describe(self, error: Exception) -> str:
         if isinstance(error, anthropic.AuthenticationError):
