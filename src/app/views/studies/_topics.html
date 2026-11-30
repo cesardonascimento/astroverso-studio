@@ -1,13 +1,16 @@
 {% from "studies/_macros.html" import thermometer, item_tags, sources_button, sources_modals %}
-{% set panes = [("country", "No país", "details.country_hype")] %}
+{% set panes = [("country", "Buscas e notícias", "details.country_hype")] %}
 {% for key in study.subjects %}{% set panes = panes.append((key, network_labels.get(key, key), "details.networks." ~ key)) or panes %}{% endfor %}
-<p class="text-secondary small">Cada assunto tem dois termômetros: <strong>em alta</strong> (o quanto se fala dele agora, no país ou na rede da aba) e <strong>monetização</strong> (quanto a categoria dele costuma pagar).</p>
-<ul class="nav nav-pills mb-3" role="tablist">
-  {% for key, label, attribute in panes %}
-  {% set count = study.items | selectattr(attribute) | list | length %}
-  <li class="nav-item"><a class="nav-link {% if loop.first %}active{% endif %}" data-bs-toggle="tab" href="#topics-{{ study.id }}-{{ key }}" role="tab">{{ label }} <span class="badge bg-secondary-lt ms-1">{{ count }}</span></a></li>
-  {% endfor %}
-</ul>
+<p class="text-secondary small">Cada assunto tem dois termômetros: <strong>em alta</strong> (o quanto se fala dele agora, nas buscas e notícias do país ou na rede escolhida) e <strong>monetização</strong> (quanto a categoria dele costuma pagar). <strong>Buscas e notícias</strong> junta Google Trends, Google Notícias e Wikipedia.</p>
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+  <span class="text-secondary small">Onde está em alta:</span>
+  <div class="btn-group nav flex-wrap" role="tablist">
+    {% for key, label, attribute in panes %}
+    {% set count = study.items | selectattr(attribute) | list | length %}
+    <button type="button" class="btn btn-sm {% if loop.first %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#topics-{{ study.id }}-{{ key }}" role="tab">{{ label }} <span class="badge bg-secondary-lt ms-1">{{ count }}</span></button>
+    {% endfor %}
+  </div>
+</div>
 <div class="tab-content">
   {% for key, label, attribute in panes %}
   <div class="tab-pane {% if loop.first %}active show{% endif %}" id="topics-{{ study.id }}-{{ key }}" role="tabpanel">
@@ -22,7 +25,7 @@
               <span class="badge bg-azure-lt">{{ item.details.category.name }}</span>
               {{ item_tags(item) }}
             </div>
-            {{ thermometer("Em alta " ~ ("no país" if key == "country" else "no " ~ label), hype.level, hype.score) }}
+            {{ thermometer("Em alta " ~ ("nas buscas e notícias" if key == "country" else "no " ~ label), hype.level, hype.score) }}
             <p class="small text-secondary mb-3">{{ hype.evidence }} {% if hype.measured %}<span class="badge bg-green-lt">medido</span>{% else %}<span class="badge bg-secondary-lt">inferido</span>{% endif %}</p>
             {% if item.details.value %}
             {{ thermometer("Monetização da categoria", item.details.value.level, item.details.value.score) }}
@@ -33,7 +36,7 @@
             <p class="mb-3">{{ item.rationale }}</p>
             {% if item.details.angle %}<p class="small mb-3"><strong>Ideia de corte:</strong> {{ item.details.angle }}</p>{% endif %}
             {% set others = [] %}
-            {% if key != "country" and item.details.country_hype %}{% set others = others.append(("No país", item.details.country_hype)) or others %}{% endif %}
+            {% if key != "country" and item.details.country_hype %}{% set others = others.append(("Buscas e notícias", item.details.country_hype)) or others %}{% endif %}
             {% for network, sub in item.details.networks.items() if network != key %}{% set others = others.append((sub.network, sub)) or others %}{% endfor %}
             {% if others %}
             <div class="d-flex flex-wrap gap-1 small">

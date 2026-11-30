@@ -10,14 +10,17 @@
 {% include "studies/_tabs.html" %}
 <p class="text-secondary">{{ prompt.description }} Cada atualização vira um estudo novo; os anteriores ficam no histórico.{% if spec.carries_unselected %} O que você não marcar para atualizar é copiado do estudo anterior, com a tag <span class="badge bg-orange-lt">desatualizado</span>.{% endif %}</p>
 {% if spec.needs_country %}
-<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-  <span class="text-secondary small">País:</span>
-  {% for code in studied_countries %}
-  <a class="btn btn-sm {% if code == country %}btn-primary{% else %}btn-ghost-secondary{% endif %}" href="/studies/{{ view }}?country={{ code }}">{{ country_names.get(code, code) }}</a>
-  {% endfor %}
-  {% if country not in studied_countries %}<span class="btn btn-sm btn-primary disabled">{{ country_names.get(country, country) }}</span>{% endif %}
-  <span class="text-secondary small">Para estudar outro país, escolha-o em Atualizar estudo.</span>
-</div>
+<div class="card">
+  <div class="card-header">
+    <ul class="nav nav-tabs card-header-tabs">
+      {% for code in studied_countries %}
+      <li class="nav-item"><a class="nav-link {% if code == country %}active{% endif %}" href="/studies/{{ view }}?country={{ code }}">{{ country_names.get(code, code) }}</a></li>
+      {% endfor %}
+      {% if country not in studied_countries %}<li class="nav-item"><span class="nav-link active">{{ country_names.get(country, country) }}</span></li>{% endif %}
+      <li class="nav-item"><a class="nav-link text-secondary" href="/studies/{{ view }}/new" title="Estudar outro país">+ outro país</a></li>
+    </ul>
+  </div>
+  <div class="card-body">
 {% endif %}
 {% if running %}{% include "studies/_running.html" %}{% endif %}
 {% if current %}
@@ -53,6 +56,10 @@
       {% endfor %}
       </tbody>
     </table>
+  </div>
+</div>
+{% endif %}
+{% if spec.needs_country %}
   </div>
 </div>
 {% endif %}

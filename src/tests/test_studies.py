@@ -324,7 +324,8 @@ def test_topics_study_merges_country_and_networks_and_grows_the_category_base(cl
     network_call = next(call[1] for call in research.calls if "Rede estudada: TikTok." in call[1])
     assert "- gta-6: Lançamento do GTA 6" in network_call and "- jogos: Jogos" in network_call
     page = client.get("/studies/topics?country=BR").text
-    assert "No país" in page and "TikTok" in page and "Ideia de corte" in page and "Jogos" in page
+    assert "Buscas e notícias" in page and "TikTok" in page and "Ideia de corte" in page and "Jogos" in page
+    assert "card-header-tabs" in page and "+ outro país" in page
 
     client.post("/studies/topics", data={"country": "BR", "subjects": ["tiktok"]})
     run_queue(session, database_url, tmp_path)

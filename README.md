@@ -65,7 +65,9 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
     país a partir desses dados (e da busca na web), uma por rede acha os da rede (hashtags, sons,
     vídeos em alta) e reconhece os mesmos assuntos, e uma última dá o valor das categorias encontradas. Cada assunto
     tem dois termômetros (em alta, no país e em cada rede; e a monetização da categoria), a evidência com o selo
-    medido ou inferido, por que está em alta e uma ideia de corte. A tela tem uma aba "No país" e uma por rede.
+    medido ou inferido, por que está em alta e uma ideia de corte. A tela tem uma aba por país estudado e, dentro
+    dela, um seletor de onde o assunto está em alta: "Buscas e notícias" (Google Trends, Google Notícias e
+    Wikipedia) ou cada rede.
     Assuntos não são copiados entre estudos; o atual é o mais recente de cada país.
 - **Categorias:** um assunto é do momento ("lançamento do GTA 6"); a categoria é o tema duradouro ("jogos"). A base de
   categorias cresce sozinha com os estudos de Assuntos: o Claude recebe as que já existem e só cria uma nova quando
