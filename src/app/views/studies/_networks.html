@@ -7,6 +7,7 @@
         <div class="d-flex align-items-center gap-2 mb-2">
           <h3 class="card-title m-0">{{ item.label }}</h3>
           {% if item.is_carried %}{{ carried_tag(item) }}{% endif %}
+          {% if item.details.verified == false %}<span class="badge bg-secondary-lt" title="A pesquisa não achou fontes para esta rede: a nota não foi confirmada">não verificado</span>{% endif %}
         </div>
         {{ thermometer("Monetização", item.monetization_level, item.monetization_score) }}
         <p class="mb-2">{{ item.rationale }}</p>

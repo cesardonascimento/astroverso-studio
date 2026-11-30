@@ -46,7 +46,7 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
   recente aparece como **atual**. O que não foi marcado é copiado do estudo anterior com a tag **desatualizado**
   (com a data e o estudo em que foi medido), para o estudo atual mostrar sempre tudo. Cada estudo guarda as notas, a
   justificativa, as fontes (com selo de oficial), as páginas vistas, o prompt e os parâmetros usados, as buscas e o
-  custo.
+  custo. Um item sem fontes nesta pesquisa (as buscas acabaram antes) ganha a tag **não verificado**.
   - **Redes:** a tendência de monetização de cada rede para vídeos curtos, com os programas de ganho, os requisitos,
     quanto pagam e se valem para o país onde o criador mora (`CREATOR_COUNTRY`).
 - **Configurações:** a página mostra o que está no `.env` (segredos mascarados), se o Whisper está na GPU ou na CPU,

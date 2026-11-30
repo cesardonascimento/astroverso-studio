@@ -52,7 +52,8 @@ class RunStudy:
             items[network.key] = StudyItem(
                 subject=network.key, label=network.name, monetization_score=score,
                 monetization_level=prompt.scale.level_for(score), rationale=network.rationale,
-                details={"trend": network.trend, "programs": [program.model_dump() for program in network.programs]},
+                details={"trend": network.trend, "verified": network.verified and bool(network.sources),
+                         "programs": [program.model_dump() for program in network.programs]},
                 sources=[source.model_dump() for source in network.sources])
         return list(items.values())
 
@@ -74,5 +75,6 @@ class RunStudy:
         today = datetime.now(UTC).date().isoformat()
         subjects = "\n".join(f"- {key}: {labels.get(key, key)}" for key in study.subjects)
         return (f"Data de hoje: {today}.\nO criador mora em: {creator} ({config.creator_country}).\n"
+                f"Você tem até {study.max_web_searches} buscas na web para {len(study.subjects)} redes.\n"
                 f"Estude só estas redes (identificador: nome) e devolva cada uma com o identificador exato:\n"
                 f"{subjects}")

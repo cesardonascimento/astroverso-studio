@@ -17,6 +17,7 @@ class ProgramOutput(BaseModel):
 class NetworkOutput(BaseModel):
     key: str = Field(description="o identificador da rede, exatamente como veio no pedido")
     name: str
+    verified: bool = Field(description="true só se a nota e os requisitos vêm de fontes achadas nesta pesquisa")
     monetization_score: int = Field(description="0 a 100, pela escala")
     rationale: str = Field(description="por que essa nota, em 2 ou 3 frases")
     trend: str = Field(description="o que mudou recentemente e para onde a monetização está indo")

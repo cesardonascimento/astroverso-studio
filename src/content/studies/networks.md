@@ -8,6 +8,14 @@ porque requisitos, programas e valores mudam o tempo todo. Prefira as páginas o
 ajuda, academia de criadores, blog oficial) e use sites de terceiros para valores de mercado, como o ganho por mil
 views, que as redes não publicam.
 
+As buscas são limitadas: o pedido diz quantas você tem. Planeje antes de buscar. Divida as buscas entre as redes,
+com pelo menos uma para cada rede, começando pela página oficial do programa de ganho dela. Uma busca boa traz
+várias respostas: inclua o nome da rede, do programa, o país e o ano. Não gaste buscas repetindo a mesma pergunta.
+
+Marque uma rede como verificada só quando a nota e os requisitos vêm de fontes encontradas nesta pesquisa. Se as
+buscas acabarem antes de achar fontes de uma rede, marque-a como não verificada, diga isso na justificativa e não
+invente números.
+
 Para cada rede, descubra:
 
 - **Programas de ganho** para vídeos curtos: o programa de pagamento por views e as outras formas de ganhar dentro da

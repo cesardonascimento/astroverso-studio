@@ -8,15 +8,15 @@ from app.services.studies.networks_output import NetworksOutput
 from app.worker import ClaimJob, RunJob
 
 RESULT = {"summary": "TikTok e YouTube pagam; Instagram está parado.", "networks": [
-    {"key": "tiktok", "name": "TikTok", "monetization_score": 80, "rationale": "programa aberto no Brasil",
-     "trend": "subindo",
+    {"key": "tiktok", "name": "TikTok", "verified": True, "monetization_score": 80,
+     "rationale": "programa aberto no Brasil", "trend": "subindo",
      "programs": [{"name": "Creator Rewards", "requirements": ["10 mil seguidores"], "payout": "US$ 0,30 por mil",
                    "eligible_from_creator_country": True}],
      "sources": [{"url": "https://example.com/tiktok", "title": "Ajuda", "official": True}]},
-    {"key": "youtube", "name": "YouTube", "monetization_score": 49, "rationale": "Shorts paga pouco",
-     "trend": "estável", "programs": [], "sources": []},
-    {"key": "kwai", "name": "Kwai", "monetization_score": 130, "rationale": "nota fora da escala", "trend": "",
-     "programs": [], "sources": []}]}
+    {"key": "youtube", "name": "YouTube", "verified": True, "monetization_score": 49,
+     "rationale": "Shorts paga pouco", "trend": "estável", "programs": [], "sources": []},
+    {"key": "kwai", "name": "Kwai", "verified": False, "monetization_score": 130,
+     "rationale": "nota fora da escala", "trend": "", "programs": [], "sources": []}]}
 
 
 class FakeResearch:
@@ -80,13 +80,16 @@ def test_networks_study_runs_in_the_queue(client, session, database_url, researc
         ("kwai", "bombando", 100), ("tiktok", "bombando", 80), ("youtube", "medio", 49)]
     assert not any(item.is_carried for item in study.items)
     tiktok = next(item for item in study.items if item.subject == "tiktok")
-    assert tiktok.details["programs"][0]["name"] == "Creator Rewards"
+    assert tiktok.details["programs"][0]["name"] == "Creator Rewards" and tiktok.details["verified"]
+    youtube = next(item for item in study.items if item.subject == "youtube")
+    assert youtube.details["verified"] is False
+    assert "não verificado" in client.get(f"/studies/{study.id}").text
     assert study.sources == [{"url": "https://example.com/a", "title": "Página A"}]
     assert "Escala" in study.prompt_text
     assert session.query(LlmCall).one().study_id == study.id and study.cost_usd > 0
 
     system, user, web_search = research.calls[0]
-    assert "- tiktok: TikTok" in user and web_search.max_uses == 5
+    assert "- tiktok: TikTok" in user and web_search.max_uses == 5 and "até 5 buscas" in user
 
 
 def test_partial_update_copies_the_rest_with_the_original_study(client, session, database_url, research, tmp_path):
