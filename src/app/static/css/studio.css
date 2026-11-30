@@ -58,3 +58,7 @@ html[data-bs-theme="light"] .brand-mark-light { display: inline; }
   width: 1.5rem;
   text-align: center;
 }
+
+.study-card-body {
+  padding-bottom: calc(var(--tblr-card-spacer-y) * 2);
+}

@@ -6,7 +6,7 @@
   {% for item in study.items %}
   <div class="col-md-6 col-xl-4">
     <div class="card h-100">
-      <div class="card-body">
+      <div class="card-body study-card-body">
         <div class="d-flex align-items-center gap-2 mb-1">
           <h3 class="card-title m-0"><span class="country-flag me-1">{{ item.subject | flag }}</span>{{ item.label }} <span class="text-secondary fw-normal">{{ item.subject }}</span></h3>
           {{ item_tags(item) }}

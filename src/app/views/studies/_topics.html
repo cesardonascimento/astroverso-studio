@@ -19,7 +19,7 @@
       {% set hype = item.details.country_hype if key == "country" else item.details.networks[key] %}
       <div class="col-md-6 col-xl-4">
         <div class="card h-100">
-          <div class="card-body">
+          <div class="card-body study-card-body">
             <h3 class="card-title mb-2">{{ item.label }}</h3>
             <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
               <span class="badge bg-azure-lt">{{ item.details.category.name }}</span>
