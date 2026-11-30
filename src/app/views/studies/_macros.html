@@ -73,3 +73,15 @@
 </div>
 {% endfor %}
 {%- endmacro %}
+
+{% macro subscore(sub) -%}
+{% set label, color = LEVELS.get(sub.level, (sub.level, "secondary")) %}
+<div class="mb-1" title="{{ sub.evidence }}">
+  <div class="d-flex justify-content-between small">
+    <span class="text-secondary">{{ sub.label }} <span class="text-muted">· {{ sub.weight }}%</span></span>
+    <span>{% if sub.measured %}<span class="badge bg-green-lt">medido</span>{% else %}<span class="badge bg-secondary-lt">inferido</span>{% endif %} {{ sub.score }}</span>
+  </div>
+  <div class="progress progress-xs"><div class="progress-bar bg-{{ color }}" style="width: {{ sub.score }}%"></div></div>
+  <div class="small text-secondary mt-1">{{ sub.evidence }}</div>
+</div>
+{%- endmacro %}

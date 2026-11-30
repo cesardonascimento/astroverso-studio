@@ -15,6 +15,7 @@ class RecordLlmCall:
         call = LlmCall(generation_id=generation.id if generation else None, study_id=study.id if study else None,
                        step=step, model=usage.model, input_tokens=usage.input_tokens,
                        output_tokens=usage.output_tokens, web_searches=usage.web_searches,
+                       web_fetches=usage.web_fetches,
                        cost_usd=Decimal(str(usage.cost_usd)), duration_ms=usage.duration_ms, ok=usage.error is None,
                        error=usage.error)
         self.session.add(call)

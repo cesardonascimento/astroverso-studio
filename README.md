@@ -49,10 +49,14 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
   custo. Um item sem fontes nesta pesquisa (as buscas acabaram antes) ganha a tag **não verificado**.
   - **Redes:** a tendência de monetização de cada rede para vídeos curtos, com os programas de ganho, os requisitos,
     quanto pagam e se valem para o país onde o criador mora (`CREATOR_COUNTRY`).
-  - **Países:** que país está pagando mais pelo público de vídeos curtos: quanto rendem mil views em cada rede, o
-    idioma, o tamanho do público e como alcançá-lo morando no país do criador. Você escolhe os países (o Brasil vem
-    marcado), e cada país tem a própria pesquisa, com as próprias buscas: o custo cresce com o número de países, e um
-    país que falhar é copiado do estudo anterior sem estragar os outros.
+  - **Países:** o potencial de cada país para monetizar vídeos curtos. O valor exato por mil views é raro e entra
+    como bônus; a nota vem de quatro sub-notas, cada uma com a evidência e o selo **medido** (dado com fonte) ou
+    **inferido** (sinal indireto): valor do público (o mercado de anúncios paga bem ou mal), tamanho do público,
+    crescimento e acessibilidade para quem mora no país do criador. A nota final é a média ponderada, com os pesos em
+    `countries.md`. O estudo tem duas etapas: uma pesquisa só compara o valor de todos os países marcados (tabelas de
+    CPM e RPM costumam trazer vários países juntos), e cada país tem a própria pesquisa de perfil (usuários e
+    crescimento de cada rede, tendências), com a leitura das páginas inteiras dos relatórios. Você escolhe os países
+    (o Brasil vem marcado); um país que falhar é copiado do estudo anterior sem estragar os outros.
 - **Configurações:** a página mostra o que está no `.env` (segredos mascarados), se o Whisper está na GPU ou na CPU,
   e testa a conexão com o WebDAV.
 - **Estratégias editáveis pelo site:** criar, editar (com prévia do markdown), apagar, importar e exportar no formato
@@ -185,7 +189,8 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
   - `subtitles/*.md`: um preset de legenda por arquivo (fonte, tamanho, cores, palavras por vez);
   - `studies/<visão>.md`: o prompt de cada visão de estudo, com `name` e `description` no cabeçalho, mais o que dá
     para estudar: `subjects` (uma lista) ou `options: countries` (todos os países) com `default` (os já marcados) e,
-    se quiser, `web_searches` (o padrão de buscas daquela visão);
+    se quiser, `parameters` (os padrões dos números da tela) e `weights` (os pesos das sub-notas);
+    `studies/countries_value.md`: o prompt da etapa de comparação de valor dos Países;
     `studies/scale.md`: as faixas da nota para cada nível, iguais para todas as visões.
 
 ### Camadas do app
@@ -233,8 +238,9 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
   - **`accounts`:** cria, edita e arquiva contas (a rede precisa existir em `content/` e os mercados na lista de
     países) e registra medições.
   - **`studies`:** põe um estudo na fila (um por visão de cada vez) com o que foi marcado e os parâmetros, roda a
-    pesquisa (numa chamada só ou uma por item, conforme `VIEW_SPECS`) e grava os itens, com o nível tirado da nota pela escala de `content/studies/scale.md`. O que não foi
-    marcado é copiado do estudo atual com `measured_in_study_id` apontando para o estudo em que foi medido: nas
+    pesquisa com o medidor da visão (`MeasureNetworks`, uma chamada; `MeasureCountries`, a comparação de valor e um
+    perfil por país) e grava os itens, com o nível tirado da nota pela escala de `content/studies/scale.md`. Os
+    números da tela de cada visão estão em `VIEW_SPECS` e `NUMBER_PARAMETERS`. O que não foi marcado é copiado do estudo atual com `measured_in_study_id` apontando para o estudo em que foi medido: nas
     métricas ao longo do tempo, só entram os itens com esse campo vazio. Lista o histórico e acha o estudo atual.
   - **`generations`:** cria uma geração (valida os campos do algoritmo e as estratégias e põe a primeira etapa na fila),
     transforma o formulário em destinos (`BuildTargets`), lê e atualiza os parâmetros do algoritmo

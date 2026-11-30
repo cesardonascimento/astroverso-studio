@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from app.config import settings
 from app.services.studies.invalid_study import InvalidStudy
@@ -9,27 +9,55 @@ MODELS = {
     "claude-opus-5-5": "Opus 5.5 · mais caprichado",
 }
 EFFORTS = {"low": "baixo", "medium": "médio", "high": "alto"}
-WEB_SEARCH_LIMITS = (1, 30)
+
+
+@dataclass(frozen=True)
+class NumberParameter:
+    name: str
+    label: str
+    hint: str
+    minimum: int
+    maximum: int
+
+
+NUMBER_PARAMETERS = {
+    "web_searches": NumberParameter("web_searches", "Máximo de buscas",
+                                    "US$ 0,01 cada, mais a leitura dos trechos que cada busca traz.", 1, 30),
+    "country_searches": NumberParameter("country_searches", "Buscas por país",
+                                        "Para o perfil de cada país: público, crescimento e tendência.", 1, 15),
+    "comparison_searches": NumberParameter("comparison_searches", "Buscas da comparação de valor",
+                                           "Uma pesquisa só, para todos os países: tabelas de CPM e RPM.", 1, 15),
+    "web_pages": NumberParameter("web_pages", "Páginas lidas por pesquisa",
+                                 "Ler a página inteira que a busca achou (relatórios, tabelas). Sem taxa, só a "
+                                 "leitura. 0 desliga.", 0, 10),
+}
 
 
 @dataclass
 class StudyParameters:
     model: str
-    web_searches: int
     effort: str
+    numbers: dict[str, int] = field(default_factory=dict)
 
 
 class ReadStudyParameters:
-    def execute(self, model: str = "", web_searches: str = "", effort: str = "",
-                default_web_searches: int | None = None) -> StudyParameters:
+    def execute(self, names: list[str], values: dict[str, str] | None = None,
+                defaults: dict[str, int] | None = None) -> StudyParameters:
         config = settings()
-        model = model or config.study_model
-        effort = effort or config.study_effort
+        values = values or {}
+        defaults = {"web_searches": config.study_web_searches, **(defaults or {})}
+        model = values.get("model") or config.study_model
+        effort = values.get("effort") or config.study_effort
         if model not in MODELS:
             raise InvalidStudy(f"modelo desconhecido: {model}")
         if effort not in EFFORTS:
             raise InvalidStudy(f"esforço desconhecido: {effort}")
-        searches = str(web_searches).strip() or str(default_web_searches or config.study_web_searches)
-        if not searches.isdigit() or not WEB_SEARCH_LIMITS[0] <= int(searches) <= WEB_SEARCH_LIMITS[1]:
-            raise InvalidStudy(f"buscas: use um número de {WEB_SEARCH_LIMITS[0]} a {WEB_SEARCH_LIMITS[1]}")
-        return StudyParameters(model=model, web_searches=int(searches), effort=effort)
+        return StudyParameters(model=model, effort=effort,
+                               numbers={name: self._number(name, values.get(name, ""), defaults) for name in names})
+
+    def _number(self, name: str, value: str, defaults: dict[str, int]) -> int:
+        parameter = NUMBER_PARAMETERS[name]
+        text = str(value).strip() or str(defaults.get(name, parameter.minimum))
+        if not text.isdigit() or not parameter.minimum <= int(text) <= parameter.maximum:
+            raise InvalidStudy(f"{parameter.label}: use um número de {parameter.minimum} a {parameter.maximum}")
+        return int(text)

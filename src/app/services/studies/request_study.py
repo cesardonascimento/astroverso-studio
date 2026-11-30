@@ -30,8 +30,10 @@ class RequestStudy:
             Study.state.in_([StudyState.QUEUED, StudyState.RUNNING]))).first()
         if running is not None:
             raise InvalidStudy(f"já tem um estudo de {prompt.name} em andamento")
+        numbers = parameters.numbers
         study = Study(view=view, country=country, instance=instance, state=StudyState.QUEUED, subjects=chosen,
-                      model=parameters.model, effort=parameters.effort, max_web_searches=parameters.web_searches)
+                      model=parameters.model, effort=parameters.effort, parameters=numbers,
+                      max_web_searches=numbers.get("web_searches") or numbers.get("country_searches", 0))
         self.session.add(study)
         self.session.flush()
         EnqueueJob(self.session).execute(instance, None, RUN_STEP, study_id=study.id)

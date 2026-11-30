@@ -1,4 +1,4 @@
-{% from "studies/_macros.html" import thermometer, item_tags, sources_button, sources_modals %}
+{% from "studies/_macros.html" import thermometer, item_tags, sources_button, sources_modals, subscore %}
 <div class="row row-cards">
   {% for item in study.items %}
   <div class="col-md-6 col-xl-4">
@@ -8,19 +8,34 @@
           <h3 class="card-title m-0">{{ item.label }} <span class="text-secondary fw-normal">{{ item.subject }}</span></h3>
           {{ item_tags(item) }}
         </div>
-        {{ thermometer("Monetização", item.monetization_level, item.monetization_score) }}
+        {{ thermometer("Potencial", item.monetization_level, item.monetization_score) }}
         <p class="mb-2">{{ item.rationale }}</p>
-        {% if item.details.trend %}<p class="text-secondary small mb-2">{{ item.details.trend }}</p>{% endif %}
-        {% if item.details.payouts %}
+        {% if item.details.subscores %}
+        <div class="mb-2">
+          {% for name, sub in item.details.subscores.items() %}{{ subscore(sub) }}{% endfor %}
+        </div>
+        {% endif %}
+        {% if item.details.raw_values %}
+        <details class="mb-2 small"><summary>Valores achados ({{ item.details.raw_values | length }})</summary>
+          <ul class="mb-0 mt-1">{% for value in item.details.raw_values %}<li>{{ value }}</li>{% endfor %}</ul>
+        </details>
+        {% endif %}
+        {% set networks = item.details.networks or item.details.payouts or [] %}
+        {% if networks %}
         <table class="table table-sm small mb-2">
+          <thead><tr><th>Rede</th>{% if item.details.networks %}<th>Usuários</th><th>Crescimento</th>{% else %}<th>Ganho</th>{% endif %}</tr></thead>
           <tbody>
-          {% for payout in item.details.payouts %}<tr><td class="text-secondary">{{ payout.network }}</td><td>{{ payout.payout }}</td></tr>{% endfor %}
+          {% for network in networks %}
+            <tr><td class="text-secondary">{{ network.network }}</td>
+            {% if item.details.networks %}<td>{{ network.users or "—" }}</td><td>{{ network.growth or "—" }}</td>{% else %}<td>{{ network.payout }}</td>{% endif %}</tr>
+          {% endfor %}
           </tbody>
         </table>
         {% endif %}
+        {% if item.details.trend %}<p class="text-secondary small mb-2">{{ item.details.trend }}</p>{% endif %}
         <dl class="small mb-0">
           {% if item.details.language %}<dt>Idioma</dt><dd>{{ item.details.language }}</dd>{% endif %}
-          {% if item.details.audience %}<dt>Público</dt><dd>{{ item.details.audience }}</dd>{% endif %}
+          {% if item.details.audience is string %}<dt>Público</dt><dd>{{ item.details.audience }}</dd>{% endif %}
           {% if item.details.reach %}<dt>Como alcançar</dt><dd class="mb-0">{{ item.details.reach }}</dd>{% endif %}
         </dl>
       </div>

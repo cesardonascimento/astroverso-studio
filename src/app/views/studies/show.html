@@ -9,7 +9,8 @@
   <span>pedido em {{ study.created_at | local_time("%d/%m/%Y %H:%M") }}</span>
   {% if study.finished_at %}<span>· pronto em {{ study.finished_at | local_time("%d/%m/%Y %H:%M") }}</span>{% endif %}
   <span>· {{ study.web_searches }} buscas · US$ {{ "%.2f" | format(study.cost_usd) }}</span>
-  {% if study.model %}<span>· {{ study.model }}, esforço {{ study.effort }}, até {{ study.max_web_searches }} buscas</span>{% endif %}
+  {% if study.model %}<span>· {{ study.model }}, esforço {{ study.effort }}{% for name, value in study.parameters.items() %}, {{ number_labels.get(name, name) | lower }}: {{ value }}{% endfor %}</span>{% endif %}
+  {% if study.web_fetches %}<span>· {{ study.web_fetches }} páginas lidas</span>{% endif %}
   {% if study.subjects %}<span>· atualizou: {{ study.subjects | join(", ") }}</span>{% endif %}
 </div>
 {% if study.state in active %}
