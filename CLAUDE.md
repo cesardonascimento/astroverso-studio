@@ -23,10 +23,20 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
   de longo prazo são algoritmos de conteúdo original.
 - **Contas:** pode haver várias contas (páginas, canais) na mesma rede. Fase, métricas e plano são de cada conta, não
   da rede.
-- **Planos de crescimento:** para cada conta, conhecer os requisitos de monetização da rede (verificados em fontes
-  oficiais), saber em que fase a conta está e ajustar o conteúdo à fase (primeiro alcance e seguidores, depois o que
-  monetiza). Os vídeos gerados seguem o plano da conta. Os dados vêm do que está em alta na rede, das buscas
-  populares, das notícias e do contexto social do mercado.
+- **Planos de crescimento:** uma análise dos estudos e das contas propõe caminhos (renda mais rápida, crescimento
+  mais rápido...); o caminho escolhido vira o plano de cada conta, com fases até a monetização e marcos com números
+  tirados dos requisitos da rede (verificados em fontes oficiais). As medições marcam os marcos e avançam a fase; um
+  prazo vencido sugere uma revisão, que gera uma nova versão do plano.
+  - **Sólido na estratégia, flexível no conteúdo:** o plano fixa rede, mercado, público-alvo, nicho, linha editorial e
+    ritmo. Os assuntos de cada vídeo vêm dos estudos mais recentes, dentro do nicho, e mudam de semana a semana sem
+    mexer no plano.
+  - **Um nicho por conta:** uma revisão nunca troca o nicho nem o mercado. Outro nicho promissor vira sugestão de
+    conta nova.
+  - **Planos criativos, mas com dados:** é onde a IA mais precisa pensar. Todo plano parte dos estudos e de pesquisa
+    em fontes sólidas, com precedentes de contas que deram certo no mesmo nicho e rede, citados. Nada de memória
+    própria nem adivinhação: o que não tiver fonte fica marcado como inferido.
+  - **Estratégias de vídeo:** o plano lê o catálogo do momento e recomenda estratégias pelo nome. Uma estratégia
+    criada depois entra na próxima revisão.
 - **Mercados-alvo:** cada conta mira um ou mais países, e todas as pesquisas são feitas para eles. Há dois níveis:
   tendências mundiais (que mercado escolher) e nacionais (o que fazer no país escolhido). A elegibilidade depende de
   onde o criador mora e de onde a conta está registrada; o ganho por mil views depende do país do público. Nunca usar
