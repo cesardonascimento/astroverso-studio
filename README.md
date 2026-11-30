@@ -58,8 +58,10 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
     crescimento de cada rede, tendências), com a leitura das páginas inteiras dos relatórios. Você escolhe os países
     (o Brasil vem marcado); um país que falhar é copiado do estudo anterior sem estragar os outros.
   - **Assuntos:** o que está em alta agora num país e em cada rede. Você escolhe o país e as redes. Antes de chamar
-    o Claude, o studio lê as buscas em alta no Google do país (Google Trends, com o volume) e as manchetes (Google
-    Notícias), que viram a base da pesquisa e ficam guardadas no estudo. Uma pesquisa acha os assuntos em alta no
+    o Claude, o studio lê as buscas em alta no Google do país (Google Trends, com o volume), as manchetes (Google
+    Notícias), os artigos mais lidos da Wikipedia no país e, com `YOUTUBE_API_KEY`, os vídeos mais populares do
+    YouTube no país (com visualizações, curtidas e comentários). Esses dados viram a base da pesquisa e ficam
+    guardados no estudo; os do YouTube vão para a etapa da rede YouTube. Uma pesquisa acha os assuntos em alta no
     país a partir desses dados (e da busca na web), uma por rede acha os da rede (hashtags, sons,
     vídeos em alta) e reconhece os mesmos assuntos, e uma última dá o valor das categorias encontradas. Cada assunto
     tem dois termômetros (em alta, no país e em cada rede; e a monetização da categoria), a evidência com o selo
@@ -178,6 +180,7 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
 | `WHISPER_DEVICE` | `auto` (GPU se houver), `cuda` ou `cpu` |
 | `WHISPER_COMPUTE_TYPE` | `auto` (`int8_float16` na GPU, `int8` na CPU) ou outro tipo do faster-whisper |
 | `YOUTUBE_COOKIES_FILE` | Cookies do navegador, se o YouTube pedir login. Vazio na maioria dos casos |
+| `YOUTUBE_API_KEY` | Chave da YouTube Data API (grátis): https://console.cloud.google.com → APIs e serviços → ative a "YouTube Data API v3" → Credenciais → Criar chave de API. Vazia, os Assuntos seguem sem os vídeos mais populares |
 | `WEBDAV_*` | Destino dos vídeos prontos (Nextcloud ou outro WebDAV). `WEBDAV_URL` vazio desliga o envio |
 
 ## Como desenvolver
@@ -224,7 +227,8 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
   models nem services. Cada operação é uma classe com `execute`.
   - **`lib/database`:** abre sessões e aplica as migrações.
   - **`lib/s3`:** garante o bucket, envia, baixa, lê (com faixa de bytes, para o player) e apaga objetos.
-  - **`lib/youtube`:** baixa o vídeo (até 1080p, preferindo H.264) e as legendas do YouTube com tempo por palavra.
+  - **`lib/youtube`:** baixa o vídeo (até 1080p, preferindo H.264) e as legendas do YouTube com tempo por palavra, e
+    lê os vídeos mais populares de um país pela YouTube Data API (`FetchPopularVideos`).
   - **`lib/ffmpeg`:** mede vídeos, extrai o áudio, monta o corte vertical 1080x1920 (layouts `crop`, `fit_blur`,
     `split` ou `auto`), queima as legendas ASS palavra por palavra, normaliza o volume e confere a qualidade.
   - **`lib/webdav`:** cria pastas, confere se um arquivo existe, envia e testa a conexão.
@@ -232,7 +236,8 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
   - **`lib/content`:** lê e grava os `.md` com cabeçalho (frontmatter).
   - **`lib/countries`:** a lista de países (código ISO 3166 e nome em português) usada nos mercados-alvo.
   - **`lib/trends`:** lê os feeds públicos do Google Trends (buscas em alta do país, com o volume e as notícias) e do
-    Google Notícias (manchetes da edição do país; países sem edição ficam sem manchetes).
+    Google Notícias (manchetes da edição do país; países sem edição ficam sem manchetes) e a API de visualizações da
+    Wikipedia (artigos mais lidos no país, do dia mais recente disponível).
 - **`app/ai/`:** tudo que é IA, com a mesma regra da `lib/`.
   - **`ai/claude`:** uma chamada que devolve JSON validado por um model Pydantic, com o uso de tokens e o custo.
     Com `WebSearch`, o Claude pesquisa na web (`web_search` da API, com limite de buscas e país opcional) e, com

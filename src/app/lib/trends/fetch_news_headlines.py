@@ -6,7 +6,8 @@ from app.lib.trends.read_feed import ReadFeed
 FEED_URL = "https://news.google.com/rss?hl={language}&gl={country}&ceid={country}:{edition}"
 EDITIONS = {
     "AR": ("es-419", "es-419"), "AT": ("de", "de"), "AU": ("en-AU", "en"), "BE": ("fr", "fr"),
-    "BR": ("pt-BR", "pt-419"), "CA": ("en-CA", "en"), "CH": ("de", "de"), "CL": ("es-419", "es-419"), "CO": ("es-419", "es-419"),
+    "BR": ("pt-BR", "pt-419"), "CA": ("en-CA", "en"), "CH": ("de", "de"), "CL": ("es-419", "es-419"),
+    "CO": ("es-419", "es-419"),
     "CZ": ("cs", "cs"), "DE": ("de", "de"), "EG": ("ar", "ar"), "ES": ("es", "es"), "FR": ("fr", "fr"),
     "GB": ("en-GB", "en"), "GR": ("el", "el"), "HU": ("hu", "hu"), "ID": ("id", "id"), "IE": ("en-IE", "en"),
     "IL": ("he", "he"), "IN": ("en-IN", "en"), "IT": ("it", "it"), "JP": ("ja", "ja"), "KR": ("ko", "ko"),

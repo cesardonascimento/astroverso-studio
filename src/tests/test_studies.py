@@ -3,7 +3,8 @@ import pytest
 
 from app.ai.claude import ClaudeCallFailed, ClaudeUsage, StructuredResult, WebSource
 from app.config import settings
-from app.lib.trends import Headline, NewsLink, SearchTrend
+from app.lib.trends import Headline, NewsLink, SearchTrend, WikipediaArticle
+from app.lib.youtube import PopularVideo
 from app.models import Job, LlmCall, Study, StudyState
 from app.services.studies import LoadStudyPrompt, ReadStudyParameters, RequestStudy
 from app.models import Category
@@ -111,8 +112,21 @@ class FakeHeadlines:
         return [Headline("Copom mantém Selic", "https://example.com/selic", "G1", "hoje")]
 
 
+class FakeWikipedia:
+    def execute(self, country, today):
+        return "2026-11-29", [WikipediaArticle("Copa Libertadores", "pt.wikipedia", 20800, "https://pt.wikipedia.org")]
+
+
+class FakeYoutube:
+    def execute(self, country, language):
+        return [PopularVideo("Clipe novo", "Canal", "Música", 1500000, 30000, 900, "2026-11-29",
+                             "https://www.youtube.com/watch?v=abc")]
+
+
 @pytest.fixture
 def research(monkeypatch):
+    monkeypatch.setattr("app.services.studies.collect_trend_signals.wikipedia_top", lambda: FakeWikipedia())
+    monkeypatch.setattr("app.services.studies.collect_trend_signals.popular_videos", lambda: FakeYoutube())
     monkeypatch.setattr("app.services.studies.collect_trend_signals.search_trends", lambda: FakeTrends())
     monkeypatch.setattr("app.services.studies.collect_trend_signals.news_headlines", lambda: FakeHeadlines())
     fake = FakeResearch()
@@ -299,6 +313,10 @@ def test_topics_study_merges_country_and_networks_and_grows_the_category_base(cl
     country_call = next(call[1] for call in research.calls if "Rede estudada" not in call[1]
                         and "País estudado" in call[1])
     assert "- gta 6 · 500+ buscas" in country_call and "Copom mantém Selic" in country_call
+    assert "Copa Libertadores · 20800 visualizações" in country_call and "Vídeos mais populares" not in country_call
+    youtube_call = next(call[1] for call in research.calls if "Rede estudada: YouTube." in call[1])
+    assert "Clipe novo · Canal · Música · 1500000 visualizações" in youtube_call
+    assert study.signals["wikipedia_day"] == "2026-11-29" and study.signals["youtube"][0]["views"] == 1500000
     assert study.signals["trends"][0]["title"] == "gta 6" and study.signals["headlines"][0]["source"] == "G1"
     assert any(source["title"] == "Google Trends · BR" for source in study.sources)
     network_call = next(call[1] for call in research.calls if "Rede estudada: TikTok." in call[1])

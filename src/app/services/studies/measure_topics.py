@@ -7,7 +7,8 @@ from app.lib.countries import ListCountries
 from app.models import Study, StudyItem
 from app.services.categories import ListCategories, ResolveCategory, category_slug
 from app.services.studies.call_research import CallResearch
-from app.services.studies.collect_trend_signals import TRENDS_PAGE, CollectTrendSignals
+from app.services.studies.collect_trend_signals import (TRENDS_PAGE, YOUTUBE_PAGE, CollectTrendSignals,
+                                                        TrendSignals)
 from app.services.studies.measurement import Measurement, clamp
 from app.services.studies.study_context import DescribeStudyBasics
 from app.services.studies.study_options import ListStudyOptions
@@ -43,10 +44,13 @@ class MeasureTopics:
                                               f"# Valor das categorias\n\n{systems['value']}")
         topics: dict[str, FoundTopic] = {}
         categories: dict[str, object] = {}
-        self._country_trends(study, systems["country"], topics, categories, measurement)
+        signals = CollectTrendSignals().execute(study.country)
+        study.signals = signals.as_record()
+        measurement.failures += signals.errors
+        self._country_trends(study, systems["country"], signals, topics, categories, measurement)
         labels = {option.key: option.label for option in ListStudyOptions(self.session).execute(study.view).options}
         for network in study.subjects:
-            self._network_trends(study, systems["network"], network, labels.get(network, network), topics,
+            self._network_trends(study, systems["network"], network, labels.get(network, network), signals, topics,
                                  categories, measurement)
         values = self._category_values(study, systems["value"], categories, measurement)
         measurement.items = [self._item(country_prompt.scale, topic, categories, values, labels)
@@ -63,12 +67,9 @@ class MeasureTopics:
                 "Categorias que já existem (identificador: nome). Reaproveite uma quando o assunto couber nela:",
                 existing or "- nenhuma ainda"]
 
-    def _country_trends(self, study: Study, system: str, topics: dict, categories: dict,
+    def _country_trends(self, study: Study, system: str, signals: TrendSignals, topics: dict, categories: dict,
                         measurement: Measurement) -> None:
         searches = study.parameters["trend_searches"]
-        signals = CollectTrendSignals().execute(study.country)
-        study.signals = signals.as_record()
-        measurement.failures += signals.errors
         if signals.trends:
             url = TRENDS_PAGE.format(country=study.country)
             measurement.sources[url] = {"url": url, "title": f"Google Trends · {study.country}"}
@@ -85,13 +86,17 @@ class MeasureTopics:
         for found in result.value.topics:
             self._merge(study, found, topics, categories).country_hype = found.hype
 
-    def _network_trends(self, study: Study, system: str, network: str, label: str, topics: dict, categories: dict,
-                        measurement: Measurement) -> None:
+    def _network_trends(self, study: Study, system: str, network: str, label: str, signals: TrendSignals,
+                        topics: dict, categories: dict, measurement: Measurement) -> None:
         searches = study.parameters["network_trend_searches"]
         known = "\n".join(f"- {topic.key}: {topic.name}" for topic in topics.values())
+        network_data = signals.youtube_text() if network == "youtube" else ""
+        if network_data:
+            url = YOUTUBE_PAGE.format(country=study.country)
+            measurement.sources[url] = {"url": url, "title": f"YouTube em alta · {study.country}"}
         user = "\n".join([*self._header(study, searches), f"Rede estudada: {label}.",
                           "Assuntos já achados no país (identificador: nome). Use o mesmo identificador quando for "
-                          "o mesmo assunto:", known or "- nenhum"])
+                          "o mesmo assunto:", known or "- nenhum", "", network_data])
         try:
             result = CallResearch(self.session).execute(
                 study, f"study.topics.{network}", system, user, TrendsOutput,

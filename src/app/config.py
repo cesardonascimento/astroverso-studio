@@ -40,6 +40,7 @@ class Settings(BaseSettings):
     whisper_compute_type: str = "auto"
 
     youtube_cookies_file: str = ""
+    youtube_api_key: str = ""
 
     webdav_url: str = ""
     webdav_user: str = ""

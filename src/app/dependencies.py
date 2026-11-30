@@ -4,9 +4,9 @@ from app.ai.claude import GenerateStructured
 from app.ai.whisper import TranscribeAudio
 from app.config import settings
 from app.lib.s3 import DeleteObject, DownloadFile, ReadObject, UploadFile, s3_client
-from app.lib.trends import FetchNewsHeadlines, FetchSearchTrends
+from app.lib.trends import FetchNewsHeadlines, FetchSearchTrends, FetchWikipediaTop
 from app.lib.webdav import WebdavConnection
-from app.lib.youtube import DownloadVideo
+from app.lib.youtube import DownloadVideo, FetchPopularVideos
 
 
 def storage_client() -> BaseClient:
@@ -61,3 +61,12 @@ def search_trends() -> FetchSearchTrends:
 
 def news_headlines() -> FetchNewsHeadlines:
     return FetchNewsHeadlines()
+
+
+def wikipedia_top() -> FetchWikipediaTop:
+    return FetchWikipediaTop()
+
+
+def popular_videos() -> FetchPopularVideos | None:
+    api_key = settings().youtube_api_key
+    return FetchPopularVideos(api_key) if api_key else None
