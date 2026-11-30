@@ -83,7 +83,8 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
   esforço alto). A tela avisa quando falta um estudo ou ele está velho (prazos em `content/growth/analysis.md`). O
   studio junta, sem IA, os estudos atuais (Redes com programas e requisitos, Países, Assuntos e as melhores combinações
   das Categorias), as contas com a última medição e as estratégias do catálogo, e guarda essa cópia na análise, em
-  **Dados usados**. Cada análise é nova e roda na fila; as anteriores ficam no histórico.
+  **Dados usados**. Cada análise é independente e roda na fila; a tela de Crescimento lista todas numa tabela
+  (situação, objetivos, caminho escolhido, data e custo), e **Visualizar** abre os detalhes de uma.
   - **Precedentes:** o Claude pesquisa na web casos reais de contas que cresceram ou monetizaram nas melhores
     combinações de nicho, país e rede (sem combinações, ele escolhe as mais promissoras), com os números, o prazo,
     referências de mercado e a URL de cada fonte. Uma combinação sem caso com fonte desta pesquisa fica **não

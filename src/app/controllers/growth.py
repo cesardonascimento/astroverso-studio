@@ -24,9 +24,8 @@ def names() -> dict:
 @router.get("/growth", response_class=HTMLResponse)
 def index(request: Request, session: DatabaseSession):
     history = ListGrowthAnalyses(session).execute()
-    current = next((analysis for analysis in history if analysis.state == GrowthState.DONE), None)
     return templates.TemplateResponse(request, "growth/index.html", {
-        "guide": LoadGrowthGuide().execute(), "history": history, "current": current, "active": ACTIVE,
+        "guide": LoadGrowthGuide().execute(), "history": history, "active": ACTIVE,
         "running": next((analysis for analysis in history if analysis.state in ACTIVE), None), **names()})
 
 

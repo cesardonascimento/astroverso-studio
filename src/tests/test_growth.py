@@ -140,7 +140,8 @@ def test_analysis_runs_in_the_queue_with_the_context(client, session, database_u
     assert {strategy["name"] for strategy in context["catalog"][0]["strategies"]} >= {"viral"}
     assert "Falta o estudo de Países." in context["warnings"]
     page = client.get("/growth").text
-    assert f"Análise #{analysis.id}" in page and "Curiosidades" in page
+    assert f'href="/growth/{analysis.id}"' in page and "Visualizar" in page and "Curiosidades" not in page
+    assert "Curiosidades" in client.get(f"/growth/{analysis.id}").text
 
 
 def test_analysis_finds_precedents_and_drafts_one_path_per_goal(client, session, database_url, tmp_path, claude):
@@ -172,7 +173,7 @@ def test_analysis_finds_precedents_and_drafts_one_path_per_goal(client, session,
     assert session.query(LlmCall).filter_by(growth_analysis_id=analysis.id).count() == 2
     assert analysis.web_searches == 4 and analysis.cost_usd > 0
 
-    page = client.get("/growth").text
+    page = client.get(f"/growth/{analysis.id}").text
     assert "Caminho renda-rapida" in page and "Fatos BR" in page and "@fatos no TikTok" in page
     assert 'href="https://x.com/z"' in page
 

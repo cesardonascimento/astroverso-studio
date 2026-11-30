@@ -7,42 +7,33 @@
 <a class="btn btn-primary {% if running %}disabled{% endif %}" href="/growth/new">{{ icon("sparkles", "icon me-1") }}Nova análise</a>
 {% endblock %}
 {% block content %}
-<p class="text-secondary">{{ guide.description }} Cada análise é nova; as anteriores ficam no histórico.</p>
+<p class="text-secondary">{{ guide.description }} Cada análise é independente: abra uma para ver os caminhos e escolher um.</p>
 {% if running %}{% include "growth/_running.html" %}{% endif %}
-{% if current %}
-<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-  <h3 class="m-0"><a href="/growth/{{ current.id }}">Análise #{{ current.id }}</a></h3>
-  <span class="text-secondary small">{{ current.finished_at | local_time("%d/%m/%Y %H:%M") }} · {{ current.model }} · US$ {{ "%.2f" | format(current.cost_usd) }}</span>
+{% if history %}
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table">
+      <thead><tr><th>#</th><th>Situação</th><th>Objetivos</th><th>Caminho escolhido</th><th>Pedida em</th><th class="text-end">Custo</th><th></th></tr></thead>
+      <tbody>
+      {% for analysis in history %}
+        <tr>
+          <td class="text-secondary">{{ analysis.id }}</td>
+          <td>{{ study_state(analysis.state) }}</td>
+          <td class="text-secondary small">{% for goal in analysis.goals %}{{ goal_names.get(goal, goal) }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
+          <td class="small">{% if analysis.chosen_goal %}<span class="badge bg-green-lt">{{ goal_names.get(analysis.chosen_goal, analysis.chosen_goal) }}</span>{% else %}<span class="text-secondary">—</span>{% endif %}</td>
+          <td class="text-secondary">{{ analysis.created_at | local_time("%d/%m/%Y %H:%M") }}</td>
+          <td class="text-end text-secondary">US$ {{ "%.2f" | format(analysis.cost_usd) }}</td>
+          <td class="text-end"><a class="btn btn-sm" href="/growth/{{ analysis.id }}">Visualizar</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
 </div>
-{% with analysis = current %}{% include "growth/_analysis.html" %}{% endwith %}
-{% elif not running %}
+{% else %}
 <div class="empty">
   <p class="empty-title">Nenhuma análise ainda</p>
   <p class="empty-subtitle text-secondary">Clique em Nova análise: o studio junta os estudos e as contas, e o Claude monta os caminhos.</p>
 </div>
-{% endif %}
-{% if history %}
-<details class="mt-4">
-  <summary class="h3">Histórico ({{ history | length }})</summary>
-  <div class="card mt-2">
-    <div class="table-responsive">
-      <table class="table table-vcenter card-table">
-        <thead><tr><th>#</th><th>Situação</th><th>Objetivos</th><th>Modelo</th><th>Pronta</th><th class="text-end">Custo</th></tr></thead>
-        <tbody>
-        {% for analysis in history %}
-          <tr>
-            <td><a href="/growth/{{ analysis.id }}">{{ analysis.id }}</a></td>
-            <td>{{ study_state(analysis.state) }}</td>
-            <td class="text-secondary small">{% for goal in analysis.goals %}{{ goal_names.get(goal, goal) }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
-            <td class="text-secondary small">{{ analysis.model }}</td>
-            <td class="text-secondary">{{ analysis.finished_at | local_time("%d/%m/%Y %H:%M") }}</td>
-            <td class="text-end text-secondary">US$ {{ "%.2f" | format(analysis.cost_usd) }}</td>
-          </tr>
-        {% endfor %}
-        </tbody>
-      </table>
-    </div>
-  </div>
-</details>
 {% endif %}
 {% endblock %}
