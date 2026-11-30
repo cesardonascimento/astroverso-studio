@@ -39,3 +39,9 @@ html[data-bs-theme="light"] .brand-mark-light { display: inline; }
 .study-bar-main {
   height: .625rem;
 }
+
+.status-bar {
+  border-bottom: 1px solid var(--tblr-border-color);
+  background: var(--tblr-bg-surface-secondary);
+  padding: .25rem 0;
+}
