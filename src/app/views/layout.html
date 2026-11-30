@@ -45,7 +45,7 @@
         <div class="navbar-nav ms-md-auto align-items-center gap-2">
           <span class="badge bg-secondary-lt" title="Instância">{{ instance_name() }}</span>
           <button class="btn btn-ghost-secondary btn-icon" type="button" title="Tema claro/escuro"
-                  onclick="const t = document.documentElement.dataset.bsTheme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.bsTheme = t; localStorage.setItem('theme', t)">◐</button>
+                  onclick="const t = document.documentElement.dataset.bsTheme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.bsTheme = t; localStorage.setItem('theme', t)">{{ icon("sun", "icon theme-icon-sun") }}{{ icon("moon", "icon theme-icon-moon") }}</button>
           <form method="post" action="/logout">
             <button class="btn btn-ghost-secondary btn-icon" title="Sair">{{ icon("logout") }}</button>
           </form>
