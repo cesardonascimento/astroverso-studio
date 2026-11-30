@@ -112,7 +112,7 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
     pesquisa de novo os requisitos e casos parecidos, ajusta fases, ritmo, estratégias (inclusive as novas do
     catálogo), prazos e metas, e diz o que mudou com os números que motivaram. Nicho, mercado e linha editorial
     ficam; a versão anterior vai para o histórico.
-- **Gasto do mês:** uma barra fina logo abaixo do topo mostra o ícone do Claude e quanto o studio gastou com ele
+- **Gasto do mês:** o rodapé da barra lateral mostra o ícone do Claude e quanto o studio gastou com ele
   desde o dia 1 do mês (no fuso de `TZ`), somando o custo de cada chamada registrada (tokens e buscas). Atualiza
   sozinho a cada minuto. Gastos feitos com a mesma chave fora do studio não entram.
 - **Configurações:** a página mostra o que está no `.env` (segredos mascarados), se o Whisper está na GPU ou na CPU,
@@ -306,8 +306,10 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
 - **`app/controllers/`:** rotas por área. Recebem a requisição, chamam um service e renderizam uma view. Sem regra de
   negócio. `require_login.py` protege tudo, menos `/login`, `/static` e `/health` (pedidos do htmx recebem
   `HX-Redirect`).
-- **`app/views/`:** templates Jinja2. `layout.html` tem o menu; `macros.html` tem `icon()` (põe a classe direto no
-  SVG, como o Tabler espera) e `state_badge()`; `icons/` guarda só os SVGs usados (Tabler Icons), sem classe.
+- **`app/views/`:** templates Jinja2. `layout.html` tem a barra lateral (os itens do menu, agrupados em seções, ficam
+  na lista `sections` no topo do arquivo; no celular, ela vira uma barra no topo com o botão de menu); `macros.html`
+  tem `icon()` (põe a classe direto no SVG, como o Tabler espera) e `state_badge()`; `icons/` guarda só os SVGs usados
+  (Tabler Icons), sem classe.
 - **`app/static/`:** `css/studio.css`, `img/brand/` (logo) e `vendor/` com Tabler, htmx e Alpine.js versionados, sem
   build. Os templates apontam para eles com `static_url()`, que põe um hash do arquivo no endereço: um arquivo
   alterado chega ao navegador sem precisar limpar o cache.

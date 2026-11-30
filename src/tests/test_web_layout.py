@@ -17,3 +17,12 @@ def test_static_files_are_versioned(client):
 
 def test_flag_turns_country_code_into_emoji():
     assert flag("BR") == "🇧🇷" and flag("de") == "🇩🇪" and flag("tiktok") == ""
+
+
+def test_sidebar_groups_the_menu_and_holds_the_month_spend(client):
+    page = client.get("/growth").text
+    assert '<aside class="navbar navbar-vertical' in page
+    for section in ("Produção", "Mercado", "Conteúdo"):
+        assert f'<li class="sidebar-section">{section}</li>' in page
+    assert re.search(r'<li class="nav-item active">\s*<a class="nav-link" href="/growth">', page)
+    assert 'hx-get="/costs/month"' in page and "status-bar" not in page

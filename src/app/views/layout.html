@@ -14,55 +14,49 @@
   <script defer src="{{ static_url('vendor/alpine/alpine.min.js') }}"></script>
 </head>
 <body>
+{% set path = request.url.path %}
+{% set sections = [
+  ("Produção", [("/generations/new", "plus", "Nova geração", path == "/generations/new"),
+                ("/generations", "list", "Gerações", path.startswith("/generations") and path != "/generations/new")]),
+  ("Mercado", [("/studies", "chart-line", "Estudos", path.startswith("/studies")),
+               ("/growth", "trending-up", "Crescimento", path.startswith("/growth")),
+               ("/accounts", "users", "Contas", path.startswith("/accounts"))]),
+  ("Conteúdo", [("/strategies", "bulb", "Estratégias", path.startswith("/strategies"))]),
+  ("", [("/settings", "adjustments", "Configurações", path.startswith("/settings"))]),
+] %}
 <div class="page">
-  <header class="navbar navbar-expand-md d-print-none">
-    <div class="container-xl">
-      <a href="/" class="navbar-brand pe-3">{{ brand_lockup() }}</a>
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu">
+  <aside class="navbar navbar-vertical navbar-expand-lg d-print-none">
+    <div class="container-fluid">
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#sidebar-menu" aria-label="Menu">
         <span class="navbar-toggler-icon"></span>
       </button>
-      <div class="collapse navbar-collapse" id="menu">
-        <ul class="navbar-nav">
-          {% set path = request.url.path %}
-          <li class="nav-item {% if path.startswith('/generations') and path != '/generations/new' %}active{% endif %}">
-            <a class="nav-link" href="/generations">{{ icon("list", "nav-link-icon") }}<span class="nav-link-title">Gerações</span></a>
+      <a href="/" class="navbar-brand sidebar-brand">{{ brand_lockup() }}</a>
+      <div class="collapse navbar-collapse" id="sidebar-menu">
+        <ul class="navbar-nav pt-lg-3">
+          {% for title, links in sections %}
+          {% if title %}<li class="sidebar-section">{{ title }}</li>{% else %}<li class="sidebar-section"></li>{% endif %}
+          {% for href, name, label, active in links %}
+          <li class="nav-item {% if active %}active{% endif %}">
+            <a class="nav-link" href="{{ href }}">{{ icon(name, "nav-link-icon") }}<span class="nav-link-title">{{ label }}</span></a>
           </li>
-          <li class="nav-item {% if path == '/generations/new' %}active{% endif %}">
-            <a class="nav-link" href="/generations/new">{{ icon("plus", "nav-link-icon") }}<span class="nav-link-title">Nova geração</span></a>
-          </li>
-          <li class="nav-item {% if path.startswith('/studies') %}active{% endif %}">
-            <a class="nav-link" href="/studies">{{ icon("chart-line", "nav-link-icon") }}<span class="nav-link-title">Estudos</span></a>
-          </li>
-          <li class="nav-item {% if path.startswith('/growth') %}active{% endif %}">
-            <a class="nav-link" href="/growth">{{ icon("trending-up", "nav-link-icon") }}<span class="nav-link-title">Crescimento</span></a>
-          </li>
-          <li class="nav-item {% if path.startswith('/accounts') %}active{% endif %}">
-            <a class="nav-link" href="/accounts">{{ icon("users", "nav-link-icon") }}<span class="nav-link-title">Contas</span></a>
-          </li>
-          <li class="nav-item {% if path.startswith('/strategies') %}active{% endif %}">
-            <a class="nav-link" href="/strategies">{{ icon("bulb", "nav-link-icon") }}<span class="nav-link-title">Estratégias</span></a>
-          </li>
-          <li class="nav-item {% if path.startswith('/settings') %}active{% endif %}">
-            <a class="nav-link" href="/settings">{{ icon("adjustments", "nav-link-icon") }}<span class="nav-link-title">Configurações</span></a>
-          </li>
+          {% endfor %}
+          {% endfor %}
         </ul>
-        <div class="navbar-nav ms-md-auto align-items-center gap-2">
-          <span class="badge bg-secondary-lt" title="Instância">{{ instance_name() }}</span>
-          <button class="btn btn-ghost-secondary btn-icon" type="button" title="Tema claro/escuro"
-                  onclick="const t = document.documentElement.dataset.bsTheme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.bsTheme = t; localStorage.setItem('theme', t)">{{ icon("sun", "icon theme-icon-sun") }}{{ icon("moon", "icon theme-icon-moon") }}</button>
-          <form method="post" action="/logout">
-            <button class="btn btn-ghost-secondary btn-icon" title="Sair">{{ icon("logout") }}</button>
-          </form>
+        <div class="sidebar-footer">
+          <div class="text-secondary small mb-2">Gastos do mês</div>
+          <div class="d-flex align-items-center mb-3" hx-get="/costs/month" hx-trigger="load, every 60s" hx-swap="innerHTML"></div>
+          <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-secondary-lt" title="Instância">{{ instance_name() }}</span>
+            <button class="btn btn-ghost-secondary btn-icon ms-auto" type="button" title="Tema claro/escuro"
+                    onclick="const t = document.documentElement.dataset.bsTheme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.bsTheme = t; localStorage.setItem('theme', t)">{{ icon("sun", "icon theme-icon-sun") }}{{ icon("moon", "icon theme-icon-moon") }}</button>
+            <form method="post" action="/logout">
+              <button class="btn btn-ghost-secondary btn-icon" title="Sair">{{ icon("logout") }}</button>
+            </form>
+          </div>
         </div>
       </div>
     </div>
-  </header>
-  <div class="status-bar d-print-none">
-    <div class="container-xl d-flex justify-content-end align-items-center gap-2 text-secondary">
-      <span>Gastos do mês</span>
-      <span class="d-inline-flex align-items-center" hx-get="/costs/month" hx-trigger="load, every 60s" hx-swap="innerHTML"></span>
-    </div>
-  </div>
+  </aside>
   <div class="page-wrapper">
     <div class="page-header d-print-none">
       <div class="container-xl">

@@ -40,15 +40,34 @@ html[data-bs-theme="light"] .brand-mark-light { display: inline; }
   height: .625rem;
 }
 
-.status-bar {
-  padding: .75rem 0 .25rem;
-  font-size: .8125rem;
-  line-height: 1;
+.sidebar-brand {
+  padding: .75rem 0;
 }
 
-.status-bar .icon {
+.sidebar-section {
+  padding: 1.25rem .75rem .5rem;
+  font-size: .6875rem;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--tblr-secondary);
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  padding: 1.5rem .75rem 1rem;
+  border-top: 1px solid var(--tblr-border-color);
+  font-size: .8125rem;
+}
+
+.sidebar-footer .icon {
   width: 1rem;
   height: 1rem;
+}
+
+.sidebar-footer .btn-icon .icon {
+  width: 1.25rem;
+  height: 1.25rem;
 }
 
 .combobox-flag,
