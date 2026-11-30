@@ -198,6 +198,7 @@ def test_partial_update_copies_the_rest_with_the_original_study(client, session,
     assert "- youtube: YouTube" in research.calls[2][1] and "tiktok" not in research.calls[2][1]
     page = client.get("/studies/networks").text
     assert "desatualizado" not in page and f'href="/studies/{first.id}"' in page
+    assert "network-logo-youtube" in page and "network-logo-kwai" in page
     assert f"atualizado em {first.finished_at.astimezone(ZoneInfo(settings().tz)):%d/%m/%Y}" in page
 
 

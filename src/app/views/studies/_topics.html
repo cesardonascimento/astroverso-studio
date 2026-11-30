@@ -1,3 +1,4 @@
+{% from "macros.html" import network_logo %}
 {% from "studies/_macros.html" import thermometer, item_tags, sources_button, sources_modals %}
 {% set panes = [("country", "Buscas e notícias", "details.country_hype")] %}
 {% for key in study.subjects %}{% set panes = panes.append((key, network_labels.get(key, key), "details.networks." ~ key)) or panes %}{% endfor %}
@@ -7,7 +8,7 @@
   <div class="btn-group nav flex-wrap" role="tablist">
     {% for key, label, attribute in panes %}
     {% set count = study.items | selectattr(attribute) | list | length %}
-    <button type="button" class="btn btn-sm {% if loop.first %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#topics-{{ study.id }}-{{ key }}" role="tab">{{ label }} <span class="badge bg-secondary-lt ms-1">{{ count }}</span></button>
+    <button type="button" class="btn btn-sm {% if loop.first %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#topics-{{ study.id }}-{{ key }}" role="tab">{% if key != "country" %}{{ network_logo(key) }}{% endif %}{{ label }} <span class="badge bg-secondary-lt ms-1">{{ count }}</span></button>
     {% endfor %}
   </div>
 </div>
@@ -41,7 +42,7 @@
             {% if others %}
             <div class="d-flex flex-wrap gap-1 small">
               <span class="text-secondary me-1">Também em alta:</span>
-              {% for other_label, sub in others %}<span class="badge bg-secondary-lt">{{ other_label }} {{ sub.score }}</span>{% endfor %}
+              {% for other_label, sub in others %}<span class="badge bg-secondary-lt">{{ network_logo(other_label) }}{{ other_label }} {{ sub.score }}</span>{% endfor %}
             </div>
             {% endif %}
           </div>

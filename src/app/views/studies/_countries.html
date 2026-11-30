@@ -1,3 +1,4 @@
+{% from "macros.html" import network_logo, country_flag %}
 {% from "studies/_macros.html" import thermometer, item_tags, updated_at, sources_button, sources_modals, subscore %}
 {% if study.items | selectattr("details.subscores") | list %}
 <p class="text-secondary small">O <strong>potencial</strong> de cada país é a média de quatro notas de 0 a 100. Cada nota tem um nível (baixo, médio, alto, bombando) e um peso, que é quanto ela conta no potencial. <strong>Medido</strong> vem de um dado com fonte; <strong>inferido</strong> é estimado por um sinal indireto.</p>
@@ -8,7 +9,7 @@
     <div class="card h-100">
       <div class="card-body study-card-body">
         <div class="d-flex align-items-center gap-2 mb-1">
-          <h3 class="card-title m-0"><span class="country-flag me-1">{{ item.subject | flag }}</span>{{ item.label }} <span class="text-secondary fw-normal">{{ item.subject }}</span></h3>
+          <h3 class="card-title m-0">{{ country_flag(item.subject) }}{{ item.label }} <span class="text-secondary fw-normal">{{ item.subject }}</span></h3>
           {{ item_tags(item) }}
         </div>
         {{ updated_at(item) }}
@@ -31,7 +32,7 @@
           <thead><tr><th>Rede</th>{% if item.details.networks %}<th>Usuários</th><th>Crescimento</th>{% else %}<th>Ganho</th>{% endif %}</tr></thead>
           <tbody>
           {% for network in networks %}
-            <tr><td class="text-secondary">{{ network.network }}</td>
+            <tr><td class="text-secondary text-nowrap">{{ network_logo(network.network) }}{{ network.network }}</td>
             {% if item.details.networks %}<td>{{ network.users or "—" }}</td><td>{{ network.growth or "—" }}</td>{% else %}<td>{{ network.payout }}</td>{% endif %}</tr>
           {% endfor %}
           </tbody>

@@ -1,4 +1,5 @@
 {% extends "layout.html" %}
+{% from "macros.html" import network_logo, country_flag %}
 {% from "studies/_macros.html" import thermometer, LEVELS %}
 {% block title %}Estudos · Categorias{% endblock %}
 {% block heading %}Estudos{% endblock %}
@@ -37,8 +38,8 @@
             {% for combination in overview.combinations %}
               {% set label, color = LEVELS.get(combination.level, (combination.level, "secondary")) %}
               <tr>
-                <td>{{ country_names.get(combination.country, combination.country) }}</td>
-                <td>{{ combination.network_label }}</td>
+                <td class="text-nowrap">{{ country_flag(combination.country) }}{{ country_names.get(combination.country, combination.country) }}</td>
+                <td class="text-nowrap">{{ network_logo(combination.network_label) }}{{ combination.network_label }}</td>
                 <td>
                   <div class="d-flex justify-content-between small mb-1">
                     <span class="badge bg-{{ color }}-lt">{{ label }}</span>

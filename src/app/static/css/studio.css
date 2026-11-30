@@ -62,3 +62,13 @@ html[data-bs-theme="light"] .brand-mark-light { display: inline; }
 .study-card-body {
   padding-bottom: calc(var(--tblr-card-spacer-y) * 2);
 }
+
+.network-logo {
+  flex-shrink: 0;
+  vertical-align: -0.125em;
+}
+
+.network-logo-youtube { color: #ff0000; }
+.network-logo-instagram { color: #e1306c; }
+.network-logo-facebook { color: #1877f2; }
+.network-logo-kwai { color: #ff7a00; }

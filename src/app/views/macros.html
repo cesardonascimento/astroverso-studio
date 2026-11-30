@@ -62,3 +62,14 @@
   </div>
 </div>
 {%- endmacro %}
+
+{% set NETWORK_LOGOS = ["tiktok", "youtube", "instagram", "facebook", "kwai"] %}
+
+{% macro network_logo(name) -%}
+{% set plain = name | lower | replace(" ", "") | replace("-", "") %}
+{% for key in NETWORK_LOGOS if plain.startswith(key) %}{{ icon("brand-" ~ key, "icon network-logo network-logo-" ~ key ~ " me-1") }}{% endfor %}
+{%- endmacro %}
+
+{% macro country_flag(code) -%}
+<span class="country-flag me-1">{{ code | flag }}</span>
+{%- endmacro %}

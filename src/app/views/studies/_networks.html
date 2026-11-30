@@ -1,3 +1,4 @@
+{% from "macros.html" import network_logo %}
 {% from "studies/_macros.html" import thermometer, item_tags, updated_at, sources_button, sources_modals %}
 <div class="row row-cards">
   {% for item in study.items %}
@@ -5,7 +6,7 @@
     <div class="card h-100">
       <div class="card-body study-card-body">
         <div class="d-flex align-items-center gap-2 mb-1">
-          <h3 class="card-title m-0">{{ item.label }}</h3>
+          <h3 class="card-title m-0">{{ network_logo(item.subject) }}{{ item.label }}</h3>
           {{ item_tags(item) }}
         </div>
         {{ updated_at(item) }}

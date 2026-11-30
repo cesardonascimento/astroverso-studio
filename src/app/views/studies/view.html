@@ -1,5 +1,5 @@
 {% extends "layout.html" %}
-{% from "macros.html" import icon %}
+{% from "macros.html" import icon, country_flag %}
 {% from "studies/_macros.html" import study_state %}
 {% block title %}Estudos · {{ prompt.name }}{% endblock %}
 {% block heading %}Estudos{% endblock %}
@@ -14,9 +14,9 @@
   <div class="card-header">
     <ul class="nav nav-tabs card-header-tabs">
       {% for code in studied_countries %}
-      <li class="nav-item"><a class="nav-link {% if code == country %}active{% endif %}" href="/studies/{{ view }}?country={{ code }}">{{ country_names.get(code, code) }}</a></li>
+      <li class="nav-item"><a class="nav-link {% if code == country %}active{% endif %}" href="/studies/{{ view }}?country={{ code }}">{{ country_flag(code) }}{{ country_names.get(code, code) }}</a></li>
       {% endfor %}
-      {% if country not in studied_countries %}<li class="nav-item"><span class="nav-link active">{{ country_names.get(country, country) }}</span></li>{% endif %}
+      {% if country not in studied_countries %}<li class="nav-item"><span class="nav-link active">{{ country_flag(country) }}{{ country_names.get(country, country) }}</span></li>{% endif %}
       <li class="nav-item"><a class="nav-link text-secondary" href="/studies/{{ view }}/new" title="Estudar outro país">+ outro país</a></li>
     </ul>
   </div>
