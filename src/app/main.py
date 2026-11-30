@@ -9,7 +9,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app.config import APP_DIR, WORK_DIR, settings
 from app.controllers import (accounts, auth, categories, costs, generations, growth, new_generation, outputs,
-                             settings as settings_page, strategies, studies)
+                             plans, settings as settings_page, strategies, studies)
 from app.controllers.require_login import RequireLogin
 from app.dependencies import storage_client
 from app.lib.database.migrate import MigrateDatabase
@@ -42,6 +42,7 @@ app.include_router(generations.router)
 app.include_router(outputs.router)
 app.include_router(strategies.router)
 app.include_router(accounts.router)
+app.include_router(plans.router)
 app.include_router(costs.router)
 app.include_router(categories.router)
 app.include_router(studies.router)

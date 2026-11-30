@@ -1,4 +1,4 @@
-{% from "macros.html" import country_flag %}
+{% from "macros.html" import country_flag, icon %}
 {% if plans.drafting %}{% with plan = plans.drafting %}{% include "accounts/_plan_drafting.html" %}{% endwith %}{% endif %}
 {% if plans.failed %}<div class="alert alert-danger">O plano v{{ plans.failed.version }} falhou: {{ plans.failed.last_error }}</div>{% endif %}
 {% set plan = plans.active %}
@@ -8,6 +8,9 @@
     <div>
       <h3 class="card-title">Plano de crescimento</h3>
       <div class="text-secondary small mt-1">v{{ plan.version }} · {{ plan.finished_at | local_time("%d/%m/%Y") }}{% if plan.growth_analysis_id %} · <a href="/growth/{{ plan.growth_analysis_id }}">análise #{{ plan.growth_analysis_id }}</a>{% endif %}</div>
+    </div>
+    <div class="card-actions">
+      <a class="btn btn-sm" href="/accounts/{{ account.id }}/plan/edit">{{ icon("pencil", "icon me-1") }}Editar plano</a>
     </div>
   </div>
   <div class="card-body">
@@ -40,6 +43,7 @@
     </details>
   </div>
 </div>
+{% include "accounts/_phases.html" %}
 {% elif not plans.drafting and not plans.failed %}
 <div class="card mb-3">
   <div class="card-body text-secondary">Sem plano de crescimento. Rode uma análise em <a href="/growth">Crescimento</a> e escolha um caminho com esta conta.</div>

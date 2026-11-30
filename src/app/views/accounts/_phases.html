@@ -1,0 +1,72 @@
+{% set ORIGINS = {"path": "caminho escolhido", "revision": "revisão", "manual": "edição à mão"} %}
+{% set BASES = {"oficial": "green", "precedente": "blue", "estudo": "green", "inferido": "secondary"} %}
+{% macro milestone_line(milestone) -%}
+<li class="d-flex align-items-start gap-2 mb-2">
+  {% if milestone.achieved_at %}<span class="badge bg-green-lt">alcançado</span>{% else %}<span class="badge bg-secondary-lt">pendente</span>{% endif %}
+  <span>
+    {{ milestone.label }}{% if milestone.metric != "manual" %} <span class="text-secondary">({{ milestone.target | thousands }} {{ "seguidores" if milestone.metric == "followers" else "views em 30 dias" }})</span>{% endif %}
+    <span class="badge bg-{{ BASES.get(milestone.basis, 'secondary') }}-lt ms-1">{{ milestone.basis }}</span>
+    {% if milestone.source_url.startswith("https://") or milestone.source_url.startswith("http://") %}<a class="small" href="{{ milestone.source_url }}" target="_blank" rel="noopener">fonte</a>{% endif %}
+    {% if milestone.achieved_at %}<span class="text-secondary small d-block">em {{ milestone.achieved_at[:10] | replace("-", "/") }}{% if milestone.evidence %} · {{ milestone.evidence }}{% endif %}</span>{% endif %}
+  </span>
+</li>
+{%- endmacro %}
+{% macro phase_body(phase) -%}
+<div class="small">
+  <div class="mb-2"><span class="text-secondary">Foco:</span> {{ phase.focus }}</div>
+  <div class="mb-2"><span class="text-secondary">Conteúdo:</span> {{ phase.content_focus }}</div>
+  <div class="mb-2"><span class="text-secondary">Ritmo:</span> {{ phase.videos_per_week }} vídeos por semana · <span class="text-secondary">prazo:</span> {{ phase.expected_weeks }} semanas</div>
+  {% if phase.strategies %}<div class="mb-2"><span class="text-secondary">Estratégias:</span> {{ phase.strategies | join(", ") }}</div>{% endif %}
+  <div class="text-secondary mb-2">Marcos para sair da fase</div>
+  <ul class="list-unstyled mb-2">{% for milestone in phase.milestones %}{{ milestone_line(milestone) }}{% endfor %}</ul>
+  <div><span class="text-secondary">Se o prazo vencer:</span> {{ phase.checkpoint }}</div>
+</div>
+{%- endmacro %}
+<div class="card mb-3">
+  <div class="card-header"><h3 class="card-title">Fases</h3></div>
+  <div class="card-body">
+    {% for phase in plan.phases %}
+    {% if loop.index0 == plan.current_phase %}
+    <div class="mb-4">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <span class="badge bg-primary-lt">fase atual · {{ loop.index }} de {{ plan.phases | length }}</span>
+        <strong>{{ phase.name }}</strong>
+        {% if plan.phase_started_at %}<span class="text-secondary small">desde {{ plan.phase_started_at | local_time("%d/%m/%Y") }}</span>{% endif %}
+      </div>
+      {{ phase_body(phase) }}
+    </div>
+    {% else %}
+    <details class="mb-3">
+      <summary>{% if loop.index0 < plan.current_phase %}<span class="badge bg-green-lt me-1">concluída</span>{% else %}<span class="badge bg-secondary-lt me-1">próxima</span>{% endif %}{{ loop.index }}. {{ phase.name }}</summary>
+      <div class="mt-2">{{ phase_body(phase) }}</div>
+    </details>
+    {% endif %}
+    {% endfor %}
+  </div>
+</div>
+{% if plans.history | length > 1 or plan.sources %}
+<details class="mb-3">
+  <summary>Versões e fontes do plano</summary>
+  <div class="card mt-2">
+    <div class="list-group list-group-flush">
+      {% for version in plans.history %}
+      <div class="list-group-item">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <strong>v{{ version.version }}</strong>
+          <span class="text-secondary small">{{ ORIGINS.get(version.origin, version.origin) }} · {{ version.created_at | local_time("%d/%m/%Y %H:%M") }}{% if version.cost_usd %} · US$ {{ "%.2f" | format(version.cost_usd) }}{% endif %}</span>
+          {% if version.state == "ACTIVE" %}<span class="badge bg-green-lt">ativa</span>{% elif version.state == "FAILED" %}<span class="badge bg-red-lt">falhou</span>{% elif version.state == "DRAFTING" %}<span class="badge bg-blue-lt">montando</span>{% endif %}
+        </div>
+        {% if version.summary %}<div class="small mt-1">{{ version.summary }}</div>{% endif %}
+        {% if version.request %}<div class="small text-secondary mt-1">Pedido: {{ version.request }}</div>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% if plan.sources %}
+    <div class="card-body small">
+      <div class="text-secondary mb-1">Páginas vistas na versão ativa</div>
+      <ul class="mb-0">{% for source in plan.sources %}<li><a href="{{ source.url }}" target="_blank" rel="noopener">{{ source.title or source.url }}</a></li>{% endfor %}</ul>
+    </div>
+    {% endif %}
+  </div>
+</details>
+{% endif %}

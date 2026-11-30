@@ -258,3 +258,59 @@ def test_choosing_needs_a_ready_analysis_and_a_known_path(client, session, datab
     analysis = analysis_with_path(client, session, database_url, tmp_path, claude)
     client.post(f"/growth/{analysis.id}/choose", data={"goal": "menos-trabalho"})
     assert session.query(AccountPlan).count() == 0
+
+
+def active_plan(session, followers=1200, current_phase=0, started_days_ago=0):
+    item = account(session, followers)
+    phases = [dict(phase, milestones=[dict(milestone, achieved_at=None, evidence="")
+                                      for milestone in phase["milestones"]],
+                   strategies=[name for name in phase["strategies"] if name == "viral"])
+              for phase in PLAN["phases"]]
+    for milestone in phases[1]["milestones"]:
+        if milestone["metric"] not in {"followers", "views_30d"}:
+            milestone["metric"], milestone["basis"] = "manual", "inferido"
+    plan = AccountPlan(account_id=item.id, version=1, origin="path", state=PlanState.ACTIVE, instance="a",
+                       country="BR", niche_key="curiosidades", niche_name="Curiosidades", audience="jovens",
+                       editorial_line="fatos curtos", videos_per_week=7, strategies=["viral"], phases=phases,
+                       current_phase=current_phase,
+                       phase_started_at=datetime.now(UTC) - timedelta(days=started_days_ago),
+                       finished_at=datetime.now(UTC))
+    session.add(plan)
+    session.commit()
+    return item, plan
+
+
+def test_account_page_shows_phases_and_milestones(client, session):
+    item, plan = active_plan(session, current_phase=1)
+    page = client.get(f"/accounts/{item.id}").text
+    assert "fase atual · 2 de 3" in page and "Qualificação" in page
+    assert "10.000 seguidores" in page and "100.000 views em 30 dias" in page
+    assert "concluída" in page and "próxima" in page and "se atrasar Qualificação" in page
+
+
+def test_editing_the_plan_creates_a_new_version_and_keeps_the_niche(client, session):
+    item, plan = active_plan(session, current_phase=1)
+    page = client.get(f"/accounts/{item.id}/plan/edit").text
+    assert 'name="target-1-0"' in page and 'name="target-1-2"' not in page
+    response = client.post(f"/accounts/{item.id}/plan", data={
+        "audience": "adultos curiosos", "editorial_line": "", "videos_per_week": "10", "strategies": ["viral"],
+        "weeks-1": "10", "videos-1": "9", "target-1-0": "12.000", "niche_key": "financas"}, follow_redirects=False)
+    assert response.status_code == 303
+    session.expire_all()
+    old, new = session.query(AccountPlan).order_by(AccountPlan.version).all()
+    assert old.state == PlanState.SUPERSEDED and new.state == PlanState.ACTIVE and new.origin == "manual"
+    assert (new.version, new.audience, new.editorial_line, new.videos_per_week) == (
+        2, "adultos curiosos", "fatos curtos", 10)
+    assert new.niche_key == "curiosidades" and new.current_phase == 1
+    assert new.phases[1]["expected_weeks"] == 10 and new.phases[1]["videos_per_week"] == 9
+    assert new.phases[1]["milestones"][0]["target"] == 12000 and old.phases[1]["milestones"][0]["target"] == 10000
+    assert "Editado à mão." in client.get(f"/accounts/{item.id}").text
+
+
+def test_editing_refuses_bad_numbers_and_unknown_strategies(client, session):
+    item, plan = active_plan(session)
+    response = client.post(f"/accounts/{item.id}/plan", data={"videos_per_week": "0"})
+    assert response.status_code == 422 and "vídeos por semana" in response.text
+    response = client.post(f"/accounts/{item.id}/plan", data={"videos_per_week": "3", "strategies": ["nada"]})
+    assert response.status_code == 422 and "estratégia desconhecida: nada" in response.text
+    assert session.query(AccountPlan).count() == 1

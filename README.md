@@ -97,8 +97,11 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
     **planejadas** até você preencher o @). A linha editorial vem do caminho e não muda: uma conta que já segue
     outro nicho fica de fora. Na fila, o Claude confere na web os requisitos atuais da rede e divide o caminho até a
     monetização em fases, cada uma com foco, conteúdo, ritmo, estratégias, prazo, ponto de checagem e marcos com
-    números (seguidores, views em 30 dias ou marcados à mão), dizendo de onde veio cada número. A conta mostra o
-    plano na página dela.
+    números (seguidores, views em 30 dias ou marcados à mão), dizendo de onde veio cada número.
+  - **Plano na conta:** a página da conta mostra a linha editorial, a fase atual aberta (as outras recolhidas, como
+    concluídas ou próximas), os marcos com a origem do número e as versões do plano com as fontes. **Editar plano**
+    muda público, linha editorial, ritmo, estratégias, prazos e metas dos marcos, e salva uma versão nova; nicho e
+    mercado não mudam.
 - **Gasto do mês:** uma barra fina logo abaixo do topo mostra o ícone do Claude e quanto o studio gastou com ele
   desde o dia 1 do mês (no fuso de `TZ`), somando o custo de cada chamada registrada (tokens e buscas). Atualiza
   sozinho a cada minuto. Gastos feitos com a mesma chave fora do studio não entram.
@@ -317,7 +320,8 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
     (uma falha não refaz a anterior): `growth.precedents` monta o contexto (`BuildGrowthContext`, com os avisos de
     estudo faltando ou velho) e pesquisa os precedentes (`FindPrecedents`); `growth.paths` monta os caminhos
     (`DraftPaths`), validando contas, redes, países e estratégias contra o catálogo. `ChooseGrowthPath` cria as
-    versões dos planos e põe um job `growth.plan` para cada uma; `DraftAccountPlan` monta as fases e ativa a versão.
+    versões dos planos e põe um job `growth.plan` para cada uma; `DraftAccountPlan` monta as fases e ativa a versão;
+    `EditAccountPlan` salva uma edição à mão como versão nova.
   - **`generations`:** cria uma geração (valida os campos do algoritmo e as estratégias e põe a primeira etapa na fila),
     transforma o formulário em destinos (`BuildTargets`), lê e atualiza os parâmetros do algoritmo
     (`ReadParameters`, `UpdateParameters`), lista com filtros e apaga o original.

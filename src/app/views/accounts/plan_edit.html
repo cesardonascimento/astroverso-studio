@@ -1,0 +1,77 @@
+{% extends "layout.html" %}
+{% from "macros.html" import icon, network_logo, country_flag %}
+{% block title %}Editar plano · {{ account.name }}{% endblock %}
+{% block pretitle %}<div class="page-pretitle"><a href="/accounts/{{ account.id }}">{{ network_logo(account.network) }}{{ account.name }}</a></div>{% endblock %}
+{% block heading %}Editar plano{% endblock %}
+{% block content %}
+{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+<p class="text-secondary">Salvar cria a versão v{{ plan.version + 1 }}; a atual fica no histórico. O nicho e o mercado não mudam: outro nicho é outra conta.</p>
+<form method="post" action="/accounts/{{ account.id }}/plan">
+  <div class="row g-3">
+    <div class="col-lg-6">
+      <div class="card">
+        <div class="card-header"><h3 class="card-title">Linha editorial</h3></div>
+        <div class="card-body">
+          <div class="mb-3 text-secondary">{{ plan.niche_name }} · {{ country_flag(plan.country) }}{{ plan.country }}</div>
+          <div class="mb-3">
+            <label class="form-label" for="audience">Público-alvo</label>
+            <textarea class="form-control" id="audience" name="audience" rows="3">{{ plan.audience }}</textarea>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="editorial_line">Linha editorial</label>
+            <textarea class="form-control" id="editorial_line" name="editorial_line" rows="5">{{ plan.editorial_line }}</textarea>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="videos_per_week">Vídeos por semana</label>
+            <input class="form-control" type="number" min="1" id="videos_per_week" name="videos_per_week" value="{{ plan.videos_per_week }}">
+          </div>
+          <div>
+            <div class="form-label">Estratégias</div>
+            <div class="d-flex flex-wrap gap-3">
+              {% for strategy in strategies %}
+              <label class="form-check m-0">
+                <input class="form-check-input" type="checkbox" name="strategies" value="{{ strategy.name }}" {% if strategy.name in plan.strategies %}checked{% endif %}>
+                <span class="form-check-label">{{ strategy.name }}</span>
+              </label>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="card">
+        <div class="card-header"><h3 class="card-title">Fases e marcos</h3></div>
+        <div class="card-body">
+          {% for phase in plan.phases %}
+          {% set phase_index = loop.index0 %}
+          <div class="{% if not loop.last %}mb-4 pb-3 border-bottom{% endif %}">
+            <div class="fw-bold mb-3">{{ loop.index }}. {{ phase.name }}</div>
+            <div class="row g-2 mb-3">
+              <div class="col-6">
+                <label class="form-label" for="weeks-{{ phase_index }}">Prazo em semanas</label>
+                <input class="form-control" type="number" min="1" id="weeks-{{ phase_index }}" name="weeks-{{ phase_index }}" value="{{ phase.expected_weeks }}">
+              </div>
+              <div class="col-6">
+                <label class="form-label" for="videos-{{ phase_index }}">Vídeos por semana</label>
+                <input class="form-control" type="number" min="1" id="videos-{{ phase_index }}" name="videos-{{ phase_index }}" value="{{ phase.videos_per_week }}">
+              </div>
+            </div>
+            {% for milestone in phase.milestones %}{% if milestone.metric != "manual" %}
+            <div class="mb-2">
+              <label class="form-label" for="target-{{ phase_index }}-{{ loop.index0 }}">{{ milestone.label }}</label>
+              <input class="form-control" type="number" min="1" id="target-{{ phase_index }}-{{ loop.index0 }}" name="target-{{ phase_index }}-{{ loop.index0 }}" value="{{ milestone.target }}">
+            </div>
+            {% endif %}{% endfor %}
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="mt-3 d-flex gap-2">
+    <button class="btn btn-primary">{{ icon("check", "icon me-1") }}Salvar nova versão</button>
+    <a class="btn" href="/accounts/{{ account.id }}">Voltar</a>
+  </div>
+</form>
+{% endblock %}

@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Form, HTTPException, Request
-from fastapi.responses import HTMLResponse, Response
+from fastapi.responses import HTMLResponse
 from sqlalchemy.orm import Session
 
 from app.controllers.database import DatabaseSession
@@ -96,11 +96,3 @@ def metrics(request: Request, account_id: int, session: DatabaseSession, followe
         error = str(invalid)
     return templates.TemplateResponse(request, "accounts/_metrics.html", {
         "account": GetAccount(session).execute(account_id), "error": error})
-
-
-@router.get("/accounts/{account_id}/plan/state", response_class=HTMLResponse)
-def plan_state(request: Request, account_id: int, session: DatabaseSession):
-    plans = GetAccountPlans(session).execute(account_id)
-    if plans.drafting is None:
-        return Response(headers={"HX-Refresh": "true"})
-    return templates.TemplateResponse(request, "accounts/_plan_drafting.html", {"plan": plans.drafting})
