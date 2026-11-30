@@ -42,11 +42,12 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
 - **Estudos de mercado:** o Claude pesquisa na web (busca da própria API) e dá a cada item um termômetro de 0 a 100,
   que vira um nível: baixo, médio, alto ou bombando. Cada visão é atualizada à parte, com o botão **Atualizar
   estudo**, e roda na fila. Antes de rodar, você marca o que atualizar e ajusta a pesquisa (modelo, máximo de buscas
-  e esforço; o padrão é o mais barato). Cada atualização é um estudo novo: os anteriores ficam no histórico e o mais
-  recente aparece como **atual**. O que não foi marcado é copiado do estudo anterior com a tag **desatualizado**
-  (com a data e o estudo em que foi medido), para o estudo atual mostrar sempre tudo. Cada estudo guarda as notas, a
-  justificativa, as fontes (com selo de oficial), as páginas vistas, o prompt e os parâmetros usados, as buscas e o
-  custo. Um item sem fontes nesta pesquisa (as buscas acabaram antes) ganha a tag **não verificado**.
+  e esforço; o padrão é o mais barato). Cada atualização é um estudo novo: o mais recente aparece no topo e os
+  anteriores ficam no histórico. O que não foi marcado é copiado do estudo anterior, para o mais recente mostrar sempre
+  tudo, e cada rede e país mostra a data em que foi atualizado (com link para o estudo em que foi medido). Cada estudo
+  guarda as notas, a justificativa, as fontes (com selo de oficial), as páginas vistas, o prompt e os parâmetros
+  usados, as buscas e o custo. Um item sem fontes nesta pesquisa (as buscas acabaram antes) ganha a tag **não
+  verificado**.
   - **Redes:** a tendência de monetização de cada rede para vídeos curtos, com os programas de ganho, os requisitos,
     quanto pagam e se valem para o país onde o criador mora (`CREATOR_COUNTRY`).
   - **Países:** o potencial de cada país para monetizar vídeos curtos. O valor exato por mil views é raro e entra

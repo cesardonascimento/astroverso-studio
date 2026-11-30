@@ -1,4 +1,4 @@
-{% from "studies/_macros.html" import thermometer, item_tags, sources_button, sources_modals %}
+{% from "studies/_macros.html" import thermometer, item_tags, updated_at, sources_button, sources_modals %}
 <div class="row row-cards">
   {% for item in study.items %}
   <div class="col-md-6 col-xl-4">
@@ -7,6 +7,7 @@
         <div class="d-flex align-items-center gap-2 mb-3">
           <h3 class="card-title m-0">{{ item.label }}</h3>
           {{ item_tags(item) }}
+          {{ updated_at(item) }}
         </div>
         {{ thermometer("Monetização", item.monetization_level, item.monetization_score) }}
         <p class="mb-3">{{ item.rationale }}</p>

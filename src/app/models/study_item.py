@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from sqlalchemy import ForeignKey, String, Text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -29,5 +31,5 @@ class StudyItem(Base):
     category_ref: Mapped["Category | None"] = relationship()
 
     @property
-    def is_carried(self) -> bool:
-        return self.measured_in_study_id is not None
+    def updated_at(self) -> datetime | None:
+        return self.measured_in.finished_at if self.measured_in else self.study.finished_at

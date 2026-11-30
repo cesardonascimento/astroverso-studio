@@ -35,10 +35,8 @@ def show(request: Request, study_id: int, session: DatabaseSession):
         study = GetStudy(session).execute(study_id)
     except LookupError as error:
         raise HTTPException(404, str(error)) from error
-    current = CurrentStudy(session).execute(study.view, study.country)
     return templates.TemplateResponse(request, "studies/show.html", {
-        "study": study, "prompt": LoadStudyPrompt().execute(study.view),
-        "is_current": current is not None and current.id == study.id, "active": ACTIVE,
+        "study": study, "prompt": LoadStudyPrompt().execute(study.view), "active": ACTIVE,
         "number_labels": {name: parameter.label for name, parameter in NUMBER_PARAMETERS.items()},
         "network_labels": network_labels(session), "country_names": country_names()})
 

@@ -1,3 +1,4 @@
+{% from "macros.html" import icon %}
 {% set LEVELS = {
   "baixo": ("Baixo", "secondary"),
   "medio": ("Médio", "yellow"),
@@ -41,12 +42,12 @@
 </div>
 {%- endmacro %}
 
-{% macro carried_tag(item) -%}
-<a class="badge bg-orange-lt" href="/studies/{{ item.measured_in_study_id }}" title="Não foi atualizado neste estudo: os números vêm do estudo #{{ item.measured_in_study_id }}">desatualizado · {{ item.measured_in.finished_at | local_time("%d/%m") if item.measured_in else "" }} (#{{ item.measured_in_study_id }})</a>
+{% macro updated_at(item) -%}
+{% set label = "atualizado em " ~ (item.updated_at | local_time("%d/%m/%Y")) %}
+<span class="ms-auto d-inline-flex align-items-center gap-1 text-secondary small text-nowrap">{{ icon("clock", "icon") }}{% if item.measured_in_study_id %}<a class="text-reset" href="/studies/{{ item.measured_in_study_id }}" title="Medido no estudo #{{ item.measured_in_study_id }}">{{ label }}</a>{% else %}{{ label }}{% endif %}</span>
 {%- endmacro %}
 
 {% macro item_tags(item) -%}
-{% if item.is_carried %}{{ carried_tag(item) }}{% endif %}
 {% if item.details.verified == false %}<span class="badge bg-secondary-lt" title="A pesquisa não achou fontes para este item: a nota não foi confirmada">não verificado</span>{% endif %}
 {%- endmacro %}
 

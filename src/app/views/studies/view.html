@@ -8,7 +8,7 @@
 {% endblock %}
 {% block content %}
 {% include "studies/_tabs.html" %}
-<p class="text-secondary">{{ prompt.description }} Cada atualização vira um estudo novo; os anteriores ficam no histórico.{% if spec.carries_unselected %} O que você não marcar para atualizar é copiado do estudo anterior, com a tag <span class="badge bg-orange-lt">desatualizado</span>.{% endif %}</p>
+<p class="text-secondary">{{ prompt.description }} Cada atualização vira um estudo novo; os anteriores ficam no histórico.{% if spec.carries_unselected %} O que você não marcar para atualizar é copiado do estudo anterior e mostra a data em que foi medido.{% endif %}</p>
 {% if spec.needs_country %}
 <div class="card">
   <div class="card-header">
@@ -26,7 +26,6 @@
 {% if current %}
 <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
   <h3 class="m-0"><a href="/studies/{{ current.id }}">Estudo #{{ current.id }}</a></h3>
-  <span class="badge bg-primary-lt">atual</span>
   <span class="text-secondary small">{{ current.finished_at | local_time("%d/%m/%Y %H:%M") }} · {{ current.model }} · {{ current.web_searches }} buscas · US$ {{ "%.2f" | format(current.cost_usd) }}</span>
 </div>
 {% with study = current %}{% include "studies/_study.html" %}{% endwith %}
@@ -46,7 +45,7 @@
       {% for study in history %}
         <tr>
           <td><a href="/studies/{{ study.id }}">{{ study.id }}</a></td>
-          <td>{{ study_state(study.state) }}{% if current and study.id == current.id %} <span class="badge bg-primary-lt">atual</span>{% endif %}</td>
+          <td>{{ study_state(study.state) }}</td>
           <td class="text-secondary small">{{ study.subjects | join(", ") }}</td>
           <td class="text-secondary small">{{ study.model }}</td>
           <td class="text-secondary">{{ study.finished_at | local_time("%d/%m/%Y %H:%M") }}</td>

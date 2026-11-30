@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+from zoneinfo import ZoneInfo
 
 import httpx
 import pytest
@@ -168,7 +169,7 @@ def test_networks_study_runs_in_the_queue(client, session, database_url, researc
     assert study.state == StudyState.DONE and study.web_searches == 7
     assert [(item.subject, item.monetization_level, item.monetization_score) for item in study.items] == [
         ("kwai", "bombando", 100), ("tiktok", "bombando", 80), ("youtube", "medio", 49)]
-    assert not any(item.is_carried for item in study.items)
+    assert all(item.updated_at == study.finished_at for item in study.items)
     tiktok = next(item for item in study.items if item.subject == "tiktok")
     assert tiktok.details["programs"][0]["name"] == "Creator Rewards" and tiktok.details["verified"]
     youtube = next(item for item in study.items if item.subject == "youtube")
@@ -196,7 +197,8 @@ def test_partial_update_copies_the_rest_with_the_original_study(client, session,
     assert scores == {"youtube": (90, None), "tiktok": (30, second.id), "kwai": (100, first.id)}
     assert "- youtube: YouTube" in research.calls[2][1] and "tiktok" not in research.calls[2][1]
     page = client.get("/studies/networks").text
-    assert "desatualizado" in page and f"#{first.id}" in page
+    assert "desatualizado" not in page and f'href="/studies/{first.id}"' in page
+    assert f"atualizado em {first.finished_at.astimezone(ZoneInfo(settings().tz)):%d/%m/%Y}" in page
 
 
 def test_form_uses_cheap_defaults_and_refuses_bad_input(client, session, research):
@@ -219,8 +221,7 @@ def test_new_study_keeps_history_and_becomes_current(client, session, database_u
     assert first.state == second.state == StudyState.DONE and len(first.items) == 3
     page = client.get("/studies/networks").text
     assert f"Estudo #{second.id}" in page and "Histórico" in page
-    assert "anterior" in client.get(f"/studies/{first.id}").text
-    assert "atual" in client.get(f"/studies/{second.id}").text
+    assert ">atual</span>" not in page and ">anterior</span>" not in client.get(f"/studies/{first.id}").text
 
 
 def test_only_one_study_per_view_at_a_time(session, research):
