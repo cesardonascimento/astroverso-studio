@@ -20,8 +20,9 @@ def editor(request: Request, network: str, strategy: Strategy | None, previous_n
 
 
 @router.get("/strategies", response_class=HTMLResponse)
-def index(request: Request):
-    return templates.TemplateResponse(request, "strategies/index.html", {"networks": ListNetworks().execute()})
+def index(request: Request, network: str = ""):
+    return templates.TemplateResponse(request, "strategies/index.html", {
+        "networks": ListNetworks().execute(), "active": network})
 
 
 @router.post("/strategies/preview", response_class=HTMLResponse)
@@ -51,7 +52,7 @@ def save(request: Request, network: str, name: str = Form(""), description: str 
     except (InvalidStrategy, LookupError) as error:
         draft = Strategy(network=network, name=name, description=description, text=text)
         return editor(request, network, draft, previous_name, str(error), 422)
-    return redirect_with_flash(request, "/strategies",
+    return redirect_with_flash(request, f"/strategies?network={quote(network)}",
                                f"Estratégia {saved.name} salva em content/. Faça commit para guardar no git.")
 
 
@@ -60,8 +61,8 @@ def delete(request: Request, network: str, name: str):
     try:
         DeleteStrategy().execute(network, name)
     except InvalidStrategy as error:
-        return redirect_with_flash(request, "/strategies", str(error), "danger")
-    return redirect_with_flash(request, "/strategies", f"Estratégia {name} apagada.")
+        return redirect_with_flash(request, f"/strategies?network={quote(network)}", str(error), "danger")
+    return redirect_with_flash(request, f"/strategies?network={quote(network)}", f"Estratégia {name} apagada.")
 
 
 @router.get("/strategies/{network}/{name}/export")
@@ -79,5 +80,5 @@ async def import_file(request: Request, network: str, file: UploadFile):
     try:
         saved = ImportStrategy().execute(network, (await file.read()).decode("utf-8", errors="replace"))
     except (InvalidStrategy, LookupError) as error:
-        return redirect_with_flash(request, "/strategies", str(error), "danger")
-    return redirect_with_flash(request, "/strategies", f"Estratégia {saved.name} importada.")
+        return redirect_with_flash(request, f"/strategies?network={quote(network)}", str(error), "danger")
+    return redirect_with_flash(request, f"/strategies?network={quote(network)}", f"Estratégia {saved.name} importada.")

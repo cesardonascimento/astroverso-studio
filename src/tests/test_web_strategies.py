@@ -18,6 +18,7 @@ def content(monkeypatch, tmp_path):
 def test_lists_strategies_by_network(client, content):
     page = client.get("/strategies").text
     assert "TikTok" in page and "viral" in page and "emotivo" in page
+    assert 'class="nav-link active" href="/strategies?network=tiktok"' in page and "network-logo-tiktok" in page
 
 
 def test_create_edit_rename_and_delete(client, content):
