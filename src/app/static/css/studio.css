@@ -38,7 +38,9 @@ html[data-bs-theme="light"] .brand-mark-light { display: block; }
 }
 
 @media (min-width: 992px) {
-  .navbar-vertical.navbar-expand-lg .sidebar-brand {
+  .navbar-vertical.navbar-expand-lg .sidebar-brand,
+  .sidebar-brand .brand-lockup-sidebar,
+  .sidebar-brand .brand-lockup-sidebar .brand-mark {
     width: 100%;
   }
 }
