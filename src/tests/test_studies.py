@@ -38,9 +38,17 @@ PROFILES = {
     "DE": {"key": "DE", "name": "Alemanha", "rationale": "rico e grande", "audience": sub(60), "growth": sub(40),
            "access": sub(30, measured=False), "language": "alemão", "trend": "loja chegando",
            "networks": [{"network": "TikTok", "users": "23,7 milhões", "growth": "+5%"}],
+           "posting": [{"network": "TikTok", "reach": "Parcial", "monetization": "não",
+                        "how": "o TikTok mostra os vídeos pela região da conta", "source_url": "https://example.com/tt",
+                        "official": True},
+                       {"network": "YouTube", "reach": "sim", "monetization": "sim", "how": "o YouTube é global",
+                        "source_url": "", "official": True},
+                       {"network": "Orkut", "reach": "sim", "monetization": "sim", "how": "x", "source_url": "",
+                        "official": False}],
            "sources": [{"url": "https://example.com/de", "title": "Digital 2026 Germany", "official": False}]},
     "BR": {"key": "BR", "name": "Brasil", "rationale": "enorme e acessível", "audience": sub(90), "growth": sub(50),
            "access": sub(100, measured=False), "language": "português", "trend": "estável", "networks": [],
+           "posting": [],
            "sources": [{"url": "https://example.com/br", "title": "Digital 2026 Brazil", "official": False}]}}
 
 
@@ -248,7 +256,8 @@ def test_unknown_view_is_not_found(client):
 
 
 def test_countries_study_compares_value_once_and_profiles_each_country(client, session, database_url, research,
-                                                                        tmp_path):
+                                                                        tmp_path, monkeypatch):
+    monkeypatch.setattr(settings(), "creator_country", "BR")
     page = client.get("/studies/countries/new").text
     assert "[&#34;BR&#34;]" in page and "&#34;key&#34;: &#34;DE&#34;" in page
     assert "Buscas por país" in page and 'name="country_searches" min="1" max="15" value="4"' in page
@@ -272,6 +281,17 @@ def test_countries_study_compares_value_once_and_profiles_each_country(client, s
     assert {source["url"] for source in germany.sources} == {"https://example.com/de", "https://example.com/rpm"}
     page = client.get(f"/studies/{study.id}").text
     assert "Valor do público" in page and "medido" in page and "inferido" in page and "23,7 milhões" in page
+
+    assert germany.details["posting_from"] == "BR"
+    assert germany.details["posting"] == {
+        "tiktok": {"reach": "parcial", "monetization": "não", "how": "o TikTok mostra os vídeos pela região da conta",
+                   "source_url": "https://example.com/tt", "official": True, "measured": True},
+        "youtube": {"reach": "sim", "monetization": "sim", "how": "o YouTube é global", "source_url": "",
+                    "official": False, "measured": False}}
+    brazil = next(item for item in study.items if item.subject == "BR")
+    assert set(brazil.details["posting"]) == {"tiktok", "youtube", "instagram", "facebook", "kwai"}
+    assert all(value["reach"] == "sim" for value in brazil.details["posting"].values())
+    assert "alcance: parcial" in page and "ganho: não" in page and "região da conta" in page
 
 
 def test_countries_keep_unselected_and_survive_failures(client, session, database_url, research, tmp_path):

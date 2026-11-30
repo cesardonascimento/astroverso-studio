@@ -38,5 +38,18 @@ pesquisa) ou **inferida** (estimada por um sinal indireto, como população cone
 Para cada rede de vídeo curto, informe os usuários e o crescimento quando achar. Deixe vazio o que não achar: não
 invente números.
 
+**Postar morando no país do criador.** Para cada rede da lista, avalie se o criador, com a conta registrada no país
+onde mora, consegue fazer vídeos para o público deste país:
+
+- **Alcance:** a rede entrega os vídeos ao público deste país? Descubra como ela decide o público (região da conta,
+  do aparelho, idioma, interesse) e se uma conta de fora chega bem, chega pouco (`parcial`) ou não chega.
+- **Monetização:** o criador ganha com as views desse público? Em qual programa, e se o valor por mil views segue o
+  país do público ou o do criador.
+- **Como:** o que fazer de forma legítima (idioma do conteúdo, configuração da conta). Nunca VPN, chip ou registro em
+  outro país: se o único jeito for esse, a resposta é `não`.
+
+Prefira as páginas oficiais das redes (central de ajuda, regras dos programas de ganho). Sem fonte nesta pesquisa,
+deixe a URL vazia: a avaliação fica marcada como inferida.
+
 Cite as fontes (URL e título) e marque se a fonte é oficial de uma rede. Escreva tudo em português, de forma direta
 e curta.

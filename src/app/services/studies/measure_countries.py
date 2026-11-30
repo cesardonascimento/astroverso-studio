@@ -1,14 +1,16 @@
 from sqlalchemy.orm import Session
 
 from app.ai.claude import ClaudeCallFailed, WebSearch
+from app.config import settings
 from app.models import Study, StudyItem
 from app.services.studies.call_research import CallResearch
 from app.services.studies.measurement import Measurement, clamp
 from app.services.studies.study_context import DescribeStudyContext
-from app.services.studies.study_options import ListStudyOptions
+from app.services.studies.study_options import ListStudyOptions, subject_key
 from app.services.studies.study_outputs import CountryProfileOutput, CountryValueOutput, ValueComparisonOutput
 from app.services.studies.study_prompt import LoadStudyPrompt, StudyPrompt
 
+VERDICTS = {"sim": "sim", "parcial": "parcial", "não": "não", "nao": "não"}
 SUBSCORES = {"value": "Valor do público", "audience": "Tamanho do público", "growth": "Crescimento",
              "access": "Acessibilidade"}
 
@@ -77,7 +79,27 @@ class MeasureCountries:
                           for name in SUBSCORES if name in subscores},
             "raw_values": value.raw_values if value else [], "language": profile.language,
             "networks": [network.model_dump() for network in profile.networks], "trend": profile.trend,
+            "posting_from": settings().creator_country, "posting": self._posting(key, profile),
             "verified": len(measured) >= 2 and bool(sources)}
         return StudyItem(subject=key, label=profile.name, monetization_score=score,
                          monetization_level=prompt.scale.level_for(score), rationale=profile.rationale,
                          details=details, sources=[source.model_dump() for source in sources])
+
+    def _posting(self, key: str, profile: CountryProfileOutput) -> dict:
+        networks = LoadStudyPrompt().execute("networks").subjects
+        if key == settings().creator_country:
+            return {subject_key(name): {"reach": "sim", "monetization": "sim", "how": "É o país do criador.",
+                                        "source_url": "", "official": False, "measured": True}
+                    for name in networks}
+        known = {subject_key(name) for name in networks}
+        posting = {}
+        for item in profile.posting:
+            network = subject_key(item.network)
+            if network not in known or network in posting:
+                continue
+            measured = item.source_url.startswith(("https://", "http://"))
+            posting[network] = {"reach": VERDICTS.get(item.reach.strip().lower(), "não"),
+                                "monetization": VERDICTS.get(item.monetization.strip().lower(), "não"),
+                                "how": item.how, "source_url": item.source_url if measured else "",
+                                "official": item.official and measured, "measured": measured}
+        return posting

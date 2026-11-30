@@ -59,6 +59,18 @@ class NetworkProfileOutput(BaseModel):
     growth: str = Field(description="variação recente do público; vazio se não achou")
 
 
+class PostingOutput(BaseModel):
+    network: str = Field(description="o nome da rede, exatamente como veio na lista de redes")
+    reach: str = Field(description="sim, parcial ou não: um vídeo postado por uma conta do país do criador chega ao "
+                                   "público deste país")
+    monetization: str = Field(description="sim, parcial ou não: o criador que mora no país dele ganha com as views "
+                                          "deste público, e em qual programa")
+    how: str = Field(description="como a rede decide o público e o que fazer de forma legítima, em 1 ou 2 frases; "
+                                 "nunca VPN nem registro falso")
+    source_url: str = Field(description="a URL que sustenta a avaliação; vazio se inferida")
+    official: bool = Field(description="true se a fonte é da própria rede")
+
+
 class CountryProfileOutput(BaseModel):
     key: str = Field(description="o código do país, exatamente como veio no pedido")
     name: str
@@ -69,6 +81,8 @@ class CountryProfileOutput(BaseModel):
     language: str
     networks: list[NetworkProfileOutput]
     trend: str = Field(description="novidades recentes das redes no país")
+    posting: list[PostingOutput] = Field(description="uma avaliação por rede da lista: postar morando no país do "
+                                                     "criador para o público deste país")
     sources: list[SourceOutput]
 
 

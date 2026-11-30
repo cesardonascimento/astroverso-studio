@@ -20,6 +20,31 @@
           {% for name, sub in item.details.subscores.items() %}{{ subscore(sub) }}{% endfor %}
         </div>
         {% endif %}
+        {% set POSTING = {"sim": ("green", "sim"), "parcial": ("yellow", "parcial"), "não": ("red", "não")} %}
+        <div class="mb-3">
+          <div class="text-secondary small mb-2">Postar de {{ country_flag(item.details.posting_from or creator_country()) }}{{ country_names.get(item.details.posting_from or creator_country(), item.details.posting_from or creator_country()) }}</div>
+          {% if item.details.posting %}
+          {% for network, posting in item.details.posting.items() %}
+          <div class="d-flex flex-wrap align-items-center gap-2 small mb-2">
+            <span class="flex-fill text-nowrap">{{ network_logo(network) }}{{ network_labels.get(network, network) }}</span>
+            {% set reach_color, reach_label = POSTING.get(posting.reach, ("secondary", posting.reach)) %}
+            {% set money_color, money_label = POSTING.get(posting.monetization, ("secondary", posting.monetization)) %}
+            <span class="badge bg-{{ reach_color }}-lt" title="Alcança o público deste país">alcance: {{ reach_label }}</span>
+            <span class="badge bg-{{ money_color }}-lt" title="Ganha com as views deste público">ganho: {{ money_label }}</span>
+            {% if not posting.measured %}<span class="badge bg-secondary-lt">inferido</span>{% endif %}
+          </div>
+          {% endfor %}
+          <details class="small"><summary>Como funciona em cada rede</summary>
+            <ul class="list-unstyled mt-2 mb-0">
+              {% for network, posting in item.details.posting.items() %}
+              <li class="mb-2"><strong>{{ network_logo(network) }}{{ network_labels.get(network, network) }}:</strong> {{ posting.how }}{% if posting.source_url %} <a href="{{ posting.source_url }}" target="_blank" rel="noopener">fonte</a>{% if posting.official %} <span class="badge bg-green-lt">oficial</span>{% endif %}{% endif %}</li>
+              {% endfor %}
+            </ul>
+          </details>
+          {% else %}
+          <span class="badge bg-secondary-lt">não pesquisado</span> <span class="text-secondary small">Atualize o estudo deste país.</span>
+          {% endif %}
+        </div>
         {% if item.details.raw_values %}
         <details class="mb-3 small"><summary>Valores achados ({{ item.details.raw_values | length }})</summary>
           <ul class="mb-0 mt-1">{% for value in item.details.raw_values %}<li>{{ value }}</li>{% endfor %}</ul>

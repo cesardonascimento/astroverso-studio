@@ -58,6 +58,10 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
     CPM e RPM costumam trazer vários países juntos), e cada país tem a própria pesquisa de perfil (usuários e
     crescimento de cada rede, tendências), com a leitura das páginas inteiras dos relatórios. Você escolhe os países
     (o Brasil vem marcado); um país que falhar é copiado do estudo anterior sem estragar os outros.
+    **Postar do país do criador:** o perfil de cada país também diz, rede por rede, se uma conta registrada no país
+    onde o criador mora (`CREATOR_COUNTRY`) alcança o público dele (sim, parcial ou não), se ganha com essas views e
+    como fazer isso de forma legítima, com a fonte (selo oficial quando é da rede) ou o selo **inferido**. O próprio
+    país do criador é sempre sim. Estudos antigos mostram **não pesquisado** até serem refeitos.
   - **Assuntos:** o que está em alta agora num país e em cada rede. Você escolhe o país e as redes. Antes de chamar
     o Claude, o studio lê as buscas em alta no Google do país (Google Trends, com o volume), as manchetes (Google
     Notícias), os artigos mais lidos da Wikipedia no país e, com `YOUTUBE_API_KEY`, os vídeos mais populares do
