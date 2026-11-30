@@ -102,6 +102,11 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
     concluídas ou próximas), os marcos com a origem do número e as versões do plano com as fontes. **Editar plano**
     muda público, linha editorial, ritmo, estratégias, prazos e metas dos marcos, e salva uma versão nova; nicho e
     mercado não mudam.
+  - **Progressão:** cada medição registrada confere os marcos da fase atual (com a barra de quanto falta); um marco
+    alcançado guarda a data e a medição que o comprovou. Os marcos que não dá para medir (entrar no programa, horas
+    assistidas) são marcados à mão. Com todos os marcos, a fase termina e a próxima começa; na última, o plano fica
+    concluído. Passado o prazo da fase sem os marcos, a conta mostra **Fora do previsto** com o ponto de checagem
+    do plano. A lista de contas mostra o nicho e a fase de cada uma, e a página guarda o histórico do plano.
 - **Gasto do mês:** uma barra fina logo abaixo do topo mostra o ícone do Claude e quanto o studio gastou com ele
   desde o dia 1 do mês (no fuso de `TZ`), somando o custo de cada chamada registrada (tokens e buscas). Atualiza
   sozinho a cada minuto. Gastos feitos com a mesma chave fora do studio não entram.
@@ -267,7 +272,8 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
   os parâmetros, a cópia dos dados usados (`context`) e o caminho escolhido. `AccountPlan` é uma versão do plano de
   uma conta: a linha editorial (país, nicho, público, linha, ritmo, estratégias), as fases com os marcos (JSONB), a
   fase atual e a situação (`DRAFTING`, `ACTIVE`, `SUPERSEDED`, `FAILED`); só uma fica ativa. `Account.planned` marca
-  uma conta sugerida que ainda não existe na rede.
+  uma conta sugerida que ainda não existe na rede. `AccountEvent` é o histórico do plano de uma conta (marco
+  alcançado, fase concluída, plano concluído).
 - **`migrations/`:** migrações do Alembic, aplicadas sozinhas quando o app sobe. Depois de mudar um model, gere uma
   nova com `alembic revision --autogenerate -m "<o que mudou>"` (dentro da imagem de teste) e revise o arquivo.
 - **`app/lib/`:** integração com o que é de fora e não é IA. Recebe parâmetros e devolve resultados, sem conhecer
@@ -321,7 +327,9 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
     estudo faltando ou velho) e pesquisa os precedentes (`FindPrecedents`); `growth.paths` monta os caminhos
     (`DraftPaths`), validando contas, redes, países e estratégias contra o catálogo. `ChooseGrowthPath` cria as
     versões dos planos e põe um job `growth.plan` para cada uma; `DraftAccountPlan` monta as fases e ativa a versão;
-    `EditAccountPlan` salva uma edição à mão como versão nova.
+    `EditAccountPlan` salva uma edição à mão como versão nova. `AdvanceAccountPlan` marca os marcos pela última
+    medição e avança as fases (roda depois de cada medição, de cada marco manual e quando uma versão é ativada);
+    `DescribePlanProgress` calcula o prazo da fase, o aviso de fora do previsto e o histórico, sem gravar nada.
   - **`generations`:** cria uma geração (valida os campos do algoritmo e as estratégias e põe a primeira etapa na fila),
     transforma o formulário em destinos (`BuildTargets`), lê e atualiza os parâmetros do algoritmo
     (`ReadParameters`, `UpdateParameters`), lista com filtros e apaga o original.

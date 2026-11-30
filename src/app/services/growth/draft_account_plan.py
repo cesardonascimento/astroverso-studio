@@ -10,7 +10,8 @@ from app.lib.content import ReadMarkdown
 from app.models import AccountPlan, GrowthAnalysis, PlanOrigin, PlanState, StudyView
 from app.services.catalog import ListStrategies
 from app.services.growth.call_growth_research import CallGrowthResearch
-from app.services.growth.plan_outputs import PhaseOutput, PlanOutput
+from app.services.growth.advance_account_plan import AdvanceAccountPlan
+from app.services.growth.plan_outputs import MilestoneOutput, PhaseOutput, PlanOutput
 from app.services.studies import CurrentStudy
 
 PLAN_STEP = "growth.plan"
@@ -49,9 +50,13 @@ class DraftAccountPlan:
         plan.state = PlanState.ACTIVE
         plan.last_error = None
         plan.finished_at = now
+        self.session.flush()
+        AdvanceAccountPlan(self.session).execute(plan.account_id)
         return f"{len(phases)} fases"
 
     def _phase(self, phase: PhaseOutput, strategies: set[str]) -> dict:
+        milestones = phase.milestones or [MilestoneOutput(label="fase concluída", metric="manual", target=0,
+                                                          basis="inferido", source_url="")]
         return {**phase.model_dump(exclude={"milestones", "strategies"}),
                 "videos_per_week": max(1, phase.videos_per_week), "expected_weeks": max(1, phase.expected_weeks),
                 "strategies": [name for name in phase.strategies if name in strategies],
@@ -60,7 +65,7 @@ class DraftAccountPlan:
                                 "basis": milestone.basis.strip().lower()
                                 if milestone.basis.strip().lower() in BASES else "inferido",
                                 "achieved_at": None, "evidence": ""}
-                               for milestone in phase.milestones]}
+                               for milestone in milestones]}
 
     def _request(self, plan: AccountPlan, searches: int, pages: int) -> str:
         account = plan.account

@@ -10,7 +10,7 @@ from app.models import Account
 from app.services.accounts import (AccountForm, ArchiveAccount, GetAccount, InvalidAccount, ListAccounts,
                                    RecordMetrics, SaveAccount)
 from app.services.catalog import ListNetworks
-from app.services.growth import GetAccountPlans
+from app.services.growth import AdvanceAccountPlan, DescribePlanProgress, GetAccountPlans
 
 router = APIRouter()
 
@@ -58,8 +58,10 @@ def create(request: Request, session: DatabaseSession, network: str = Form(""), 
 
 @router.get("/accounts/{account_id}", response_class=HTMLResponse)
 def show(request: Request, account_id: int, session: DatabaseSession):
+    plans = GetAccountPlans(session).execute(account_id)
     return templates.TemplateResponse(request, "accounts/show.html", {
-        "account": load(session, account_id), "plans": GetAccountPlans(session).execute(account_id),
+        "account": load(session, account_id), "plans": plans,
+        "progress": DescribePlanProgress(session).execute(plans.active),
         "networks": {network.id: network.name for network in ListNetworks().execute()},
         "countries": {country.code: country.name for country in ListCountries().execute()}})
 
@@ -90,9 +92,12 @@ def metrics(request: Request, account_id: int, session: DatabaseSession, followe
             views_30d: str = Form("")):
     load(session, account_id)
     error = None
+    events = []
     try:
         RecordMetrics(session).execute(account_id, followers, views_30d)
+        events = AdvanceAccountPlan(session).execute(account_id)
     except InvalidAccount as invalid:
         error = str(invalid)
     return templates.TemplateResponse(request, "accounts/_metrics.html", {
-        "account": GetAccount(session).execute(account_id), "error": error})
+        "account": GetAccount(session).execute(account_id), "error": error},
+        headers={"HX-Refresh": "true"} if events else None)

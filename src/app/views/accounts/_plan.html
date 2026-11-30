@@ -2,6 +2,15 @@
 {% if plans.drafting %}{% with plan = plans.drafting %}{% include "accounts/_plan_drafting.html" %}{% endwith %}{% endif %}
 {% if plans.failed %}<div class="alert alert-danger">O plano v{{ plans.failed.version }} falhou: {{ plans.failed.last_error }}</div>{% endif %}
 {% set plan = plans.active %}
+{% if plan and progress.completed %}
+<div class="alert alert-success">Plano concluído: todos os marcos da última fase foram alcançados. Rode uma análise nova em <a href="/growth">Crescimento</a> para o próximo passo.</div>
+{% elif plan and progress.off_track %}
+<div class="alert alert-warning">
+  <div class="d-flex align-items-center gap-2 mb-2">{{ icon("alert-triangle") }}<strong>Fora do previsto</strong></div>
+  <div class="mb-2">O prazo da fase {{ plan.phases[plan.current_phase].name }} venceu em {{ progress.deadline | local_time("%d/%m/%Y") }} sem todos os marcos.</div>
+  <div class="small"><span class="text-secondary">O plano diz:</span> {{ plan.phases[plan.current_phase].checkpoint }}</div>
+</div>
+{% endif %}
 {% if plan %}
 <div class="card mb-3">
   <div class="card-header">

@@ -314,3 +314,48 @@ def test_editing_refuses_bad_numbers_and_unknown_strategies(client, session):
     response = client.post(f"/accounts/{item.id}/plan", data={"videos_per_week": "3", "strategies": ["nada"]})
     assert response.status_code == 422 and "estratégia desconhecida: nada" in response.text
     assert session.query(AccountPlan).count() == 1
+
+
+def test_measurements_mark_milestones_and_advance_phases(client, session):
+    item, plan = active_plan(session, followers=500)
+    response = client.post(f"/accounts/{item.id}/metrics", data={"followers": "1.500", "views_30d": "120000"})
+    assert response.headers.get("HX-Refresh") == "true"
+    session.expire_all()
+    plan = session.get(AccountPlan, plan.id)
+    assert plan.current_phase == 1
+    arranque, qualification = plan.phases[0], plan.phases[1]
+    assert arranque["completed_at"] and arranque["milestones"][0]["achieved_at"]
+    assert "1.500 seguidores na medição de" in arranque["milestones"][0]["evidence"]
+    assert [bool(milestone["achieved_at"]) for milestone in qualification["milestones"]] == [False, True, False]
+    page = client.get(f"/accounts/{item.id}").text
+    assert "fase atual · 2 de 3" in page and "1.500 de 10.000 · 15%" in page
+    assert "Fase Arranque concluída; começa a fase Qualificação." in page
+
+    response = client.post(f"/accounts/{item.id}/metrics", data={"followers": "1.600"})
+    assert response.headers.get("HX-Refresh") is None
+
+
+def test_manual_milestones_complete_the_phase_and_the_plan(client, session):
+    item, plan = active_plan(session, followers=20000, current_phase=1)
+    client.post(f"/accounts/{item.id}/metrics", data={"followers": "20000", "views_30d": "200000"})
+    session.expire_all()
+    assert session.get(AccountPlan, plan.id).current_phase == 1
+
+    client.post(f"/accounts/{item.id}/plan/milestones/1/2")
+    session.expire_all()
+    plan = session.get(AccountPlan, plan.id)
+    assert plan.current_phase == 2 and plan.phases[1]["milestones"][2]["evidence"] == "marcado à mão"
+
+    client.post(f"/accounts/{item.id}/plan/milestones/1/0")
+    client.post(f"/accounts/{item.id}/plan/milestones/2/0")
+    session.expire_all()
+    plan = session.get(AccountPlan, plan.id)
+    assert plan.phases[2]["completed_at"] and plan.current_phase == 2
+    assert "Plano concluído" in client.get(f"/accounts/{item.id}").text
+
+
+def test_late_phase_is_off_track(client, session):
+    item, plan = active_plan(session, followers=10, started_days_ago=40)
+    page = client.get(f"/accounts/{item.id}").text
+    assert "Fora do previsto" in page and "se atrasar Arranque, mude o gancho" in page
+    assert "fase 1: Arranque" in client.get("/accounts").text

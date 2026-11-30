@@ -6,7 +6,7 @@ from app.controllers.flash import redirect_with_flash
 from app.controllers.templates import templates
 from app.services.accounts import GetAccount
 from app.services.catalog import ListStrategies
-from app.services.growth import EditAccountPlan, GetAccountPlans, InvalidGrowth, PlanEdits
+from app.services.growth import EditAccountPlan, GetAccountPlans, InvalidGrowth, PlanEdits, ToggleManualMilestone
 
 router = APIRouter()
 
@@ -58,3 +58,12 @@ async def save(request: Request, account_id: int, session: DatabaseSession):
     except InvalidGrowth as error:
         return plan_editor(request, session, account_id, str(error), 422)
     return redirect_with_flash(request, f"/accounts/{account_id}", f"Plano salvo como v{plan.version}.")
+
+
+@router.post("/accounts/{account_id}/plan/milestones/{phase_index}/{position}")
+def toggle_milestone(request: Request, account_id: int, phase_index: int, position: int, session: DatabaseSession):
+    try:
+        ToggleManualMilestone(session).execute(account_id, phase_index, position)
+    except InvalidGrowth as error:
+        return redirect_with_flash(request, f"/accounts/{account_id}", str(error), "danger")
+    return redirect_with_flash(request, f"/accounts/{account_id}", "Marco atualizado.")

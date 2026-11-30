@@ -1,24 +1,37 @@
 {% set ORIGINS = {"path": "caminho escolhido", "revision": "revisão", "manual": "edição à mão"} %}
 {% set BASES = {"oficial": "green", "precedente": "blue", "estudo": "green", "inferido": "secondary"} %}
-{% macro milestone_line(milestone) -%}
+{% macro milestone_line(milestone, phase_index, position, current) -%}
 <li class="d-flex align-items-start gap-2 mb-2">
   {% if milestone.achieved_at %}<span class="badge bg-green-lt">alcançado</span>{% else %}<span class="badge bg-secondary-lt">pendente</span>{% endif %}
-  <span>
+  <span class="flex-fill">
     {{ milestone.label }}{% if milestone.metric != "manual" %} <span class="text-secondary">({{ milestone.target | thousands }} {{ "seguidores" if milestone.metric == "followers" else "views em 30 dias" }})</span>{% endif %}
     <span class="badge bg-{{ BASES.get(milestone.basis, 'secondary') }}-lt ms-1">{{ milestone.basis }}</span>
     {% if milestone.source_url.startswith("https://") or milestone.source_url.startswith("http://") %}<a class="small" href="{{ milestone.source_url }}" target="_blank" rel="noopener">fonte</a>{% endif %}
-    {% if milestone.achieved_at %}<span class="text-secondary small d-block">em {{ milestone.achieved_at[:10] | replace("-", "/") }}{% if milestone.evidence %} · {{ milestone.evidence }}{% endif %}</span>{% endif %}
+    {% if milestone.achieved_at %}<span class="text-secondary small d-block">{{ milestone.evidence }}</span>
+    {% elif current and milestone.metric != "manual" and progress.values.get(milestone.metric) is not none %}
+    {% set value = progress.values.get(milestone.metric) %}
+    {% set percent = [100, (100 * value / milestone.target) | round | int] | min if milestone.target else 100 %}
+    <span class="d-block mt-1">
+      <span class="text-secondary small">{{ value | thousands }} de {{ milestone.target | thousands }} · {{ percent }}%</span>
+      <span class="progress progress-sm mt-1"><span class="progress-bar" style="width: {{ percent }}%"></span></span>
+    </span>
+    {% endif %}
   </span>
+  {% if current and milestone.metric == "manual" %}
+  <form method="post" action="/accounts/{{ plan.account_id }}/plan/milestones/{{ phase_index }}/{{ position }}">
+    <button class="btn btn-sm {{ 'btn-ghost-secondary' if milestone.achieved_at else 'btn-outline-primary' }}">{{ "Desmarcar" if milestone.achieved_at else "Marcar" }}</button>
+  </form>
+  {% endif %}
 </li>
 {%- endmacro %}
-{% macro phase_body(phase) -%}
+{% macro phase_body(phase, phase_index, current) -%}
 <div class="small">
   <div class="mb-2"><span class="text-secondary">Foco:</span> {{ phase.focus }}</div>
   <div class="mb-2"><span class="text-secondary">Conteúdo:</span> {{ phase.content_focus }}</div>
   <div class="mb-2"><span class="text-secondary">Ritmo:</span> {{ phase.videos_per_week }} vídeos por semana · <span class="text-secondary">prazo:</span> {{ phase.expected_weeks }} semanas</div>
   {% if phase.strategies %}<div class="mb-2"><span class="text-secondary">Estratégias:</span> {{ phase.strategies | join(", ") }}</div>{% endif %}
   <div class="text-secondary mb-2">Marcos para sair da fase</div>
-  <ul class="list-unstyled mb-2">{% for milestone in phase.milestones %}{{ milestone_line(milestone) }}{% endfor %}</ul>
+  <ul class="list-unstyled mb-2">{% for milestone in phase.milestones %}{{ milestone_line(milestone, phase_index, loop.index0, current) }}{% endfor %}</ul>
   <div><span class="text-secondary">Se o prazo vencer:</span> {{ phase.checkpoint }}</div>
 </div>
 {%- endmacro %}
@@ -32,18 +45,27 @@
         <span class="badge bg-primary-lt">fase atual · {{ loop.index }} de {{ plan.phases | length }}</span>
         <strong>{{ phase.name }}</strong>
         {% if plan.phase_started_at %}<span class="text-secondary small">desde {{ plan.phase_started_at | local_time("%d/%m/%Y") }}</span>{% endif %}
+        {% if progress.deadline %}<span class="text-secondary small">· prazo {{ progress.deadline | local_time("%d/%m/%Y") }}</span>{% endif %}
       </div>
-      {{ phase_body(phase) }}
+      {{ phase_body(phase, loop.index0, true) }}
     </div>
     {% else %}
     <details class="mb-3">
       <summary>{% if loop.index0 < plan.current_phase %}<span class="badge bg-green-lt me-1">concluída</span>{% else %}<span class="badge bg-secondary-lt me-1">próxima</span>{% endif %}{{ loop.index }}. {{ phase.name }}</summary>
-      <div class="mt-2">{{ phase_body(phase) }}</div>
+      <div class="mt-2">{{ phase_body(phase, loop.index0, false) }}</div>
     </details>
     {% endif %}
     {% endfor %}
   </div>
 </div>
+{% if progress.events %}
+<details class="mb-3">
+  <summary>Histórico do plano ({{ progress.events | length }})</summary>
+  <ul class="list-unstyled small mt-2 mb-0">
+    {% for event in progress.events %}<li class="mb-1"><span class="text-secondary">{{ event.created_at | local_time("%d/%m/%Y %H:%M") }}</span> · {{ event.message }}</li>{% endfor %}
+  </ul>
+</details>
+{% endif %}
 {% if plans.history | length > 1 or plan.sources %}
 <details class="mb-3">
   <summary>Versões e fontes do plano</summary>

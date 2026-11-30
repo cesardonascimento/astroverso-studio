@@ -23,6 +23,8 @@
         <tr>
           <td>
             <a href="/accounts/{{ account.id }}">{{ account.name }}</a>{% if account.planned %} <span class="badge bg-yellow-lt">planejada</span>{% endif %}
+            {% set plan = account.plans | selectattr("state", "equalto", "ACTIVE") | first %}
+            {% if plan and plan.phases %}<div class="text-secondary small">{{ plan.niche_name }} · fase {{ plan.current_phase + 1 }}: {{ plan.phases[plan.current_phase].name }}</div>{% endif %}
             {% if account.handle %}<div class="text-secondary small">@{{ account.handle }}</div>{% endif %}
           </td>
           <td>{% for code in account.markets %}<span class="badge bg-secondary-lt me-1" title="{{ countries.get(code, code) }}">{{ code | flag }} {{ code }}</span>{% endfor %}</td>
