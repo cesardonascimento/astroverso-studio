@@ -94,6 +94,7 @@ class BuildGrowthContext:
         return [{"code": item.subject, "name": item.label, "score": item.monetization_score,
                  "level": item.monetization_level, "rationale": item.rationale,
                  "language": item.details.get("language", ""),
+                 "posting_from_creator_country": item.details.get("posting"),
                  "subscores": {name: {"score": sub["score"], "measured": sub["measured"]}
                                for name, sub in item.details.get("subscores", {}).items()},
                  "measured_in": item.measured_in_study_id or study.id}
@@ -103,7 +104,7 @@ class BuildGrowthContext:
         combinations = [
             {"category": overview.category.slug, "category_name": overview.category.name,
              "country": combination.country, "network": combination.network, "score": combination.score,
-             "level": combination.level,
+             "level": combination.level, "posting": combination.posting,
              "parts": {name: part.score for name, part in combination.parts.items()}}
             for overview in RankCategoryCombinations(self.session).execute()
             for combination in overview.combinations]

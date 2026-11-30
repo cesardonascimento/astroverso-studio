@@ -69,6 +69,12 @@ class DraftPaths:
             return f"conta {account.account_id} não existe"
         if account.account_id and existing[account.account_id]["network"] != account.network:
             return "a conta é de outra rede"
+        country = next((item for item in context.get("countries", []) if item["code"] == account.country.upper()),
+                       None)
+        posting = ((country or {}).get("posting_from_creator_country") or {}).get(account.network)
+        if posting and "não" in (posting["reach"], posting["monetization"]):
+            return (f"postando de {context['creator_country']['code']}, a conta não alcança ou não ganha com o "
+                    f"público de {account.country.upper()} nessa rede")
         return ""
 
     def _account(self, account: PathAccountOutput, context: dict) -> dict:

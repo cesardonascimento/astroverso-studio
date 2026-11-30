@@ -81,6 +81,7 @@ class DraftAccountPlan:
                           "editorial_line": plan.editorial_line, "role": plan.role,
                           "videos_per_week": plan.videos_per_week, "strategies": plan.strategies},
             "network_study": self._network(account.network),
+            "posting_from_creator_country": self._posting(plan.country, account.network),
             "catalog": [{"name": strategy.name, "description": strategy.description}
                         for strategy in ListStrategies().execute(account.network)],
             "precedents": self._precedents(plan),
@@ -100,6 +101,11 @@ class DraftAccountPlan:
             return None
         return {"study": study.id, "score": item.monetization_score, "programs": item.details.get("programs", []),
                 "trend": item.details.get("trend", "")}
+
+    def _posting(self, country: str, network: str) -> dict | None:
+        study = CurrentStudy(self.session).execute(StudyView.COUNTRIES)
+        item = next((item for item in study.items if item.subject == country), None) if study else None
+        return (item.details.get("posting") or {}).get(network) if item else None
 
     def _precedents(self, plan: AccountPlan) -> list[dict]:
         analysis = self.session.get(GrowthAnalysis, plan.growth_analysis_id) if plan.growth_analysis_id else None

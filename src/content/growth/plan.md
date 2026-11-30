@@ -22,6 +22,8 @@ Como montar as fases:
   Um marco que não dá para medir com elas (horas assistidas, entrar no programa, idade da conta) usa `manual`, e o
   criador marca à mão. A fase termina quando todos os marcos dela forem alcançados.
 - O ritmo de cada fase não passa do ritmo da conta, a não ser na fase de escala, e mesmo assim com moderação.
+- Se `posting_from_creator_country` diz como a rede entrega os vídeos ao público do país da conta, a primeira fase
+  inclui o que for preciso para isso (idioma, configuração da conta), sempre de forma legítima.
 - `current_phase` é o índice (começando em 0) da fase em que a conta está hoje, pelas medições informadas. Uma conta
   nova ou sem medição começa na 0.
 

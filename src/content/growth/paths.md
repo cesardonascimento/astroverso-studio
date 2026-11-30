@@ -20,7 +20,10 @@ Regras de um caminho:
 - **Ritmo possível.** A soma dos vídeos por semana de todas as contas do caminho não passa do que o criador
   consegue publicar.
 - **Público e mercado.** O país da conta precisa ser um mercado onde o criador consegue monetizar (morando no país
-  informado, sem VPN nem registro falso) e o idioma do conteúdo é o do mercado.
+  informado, sem VPN nem registro falso) e o idioma do conteúdo é o do mercado. Respeite o
+  `posting_from_creator_country` de cada país: nunca proponha uma conta numa rede em que o alcance ou o ganho é
+  `não`; com `parcial`, cite isso nos riscos; sem essa informação, marque a viabilidade como inferida nas
+  evidências.
 - **Estratégias pelo nome.** Recomende estratégias do catálogo da rede, pelo nome exato.
 - **Linha editorial sólida.** Descreva o público-alvo (quem é, idade, interesse) e a linha editorial (tom, formato,
   duração, o que entra e o que não entra no nicho). Os assuntos de cada vídeo mudam toda semana com os estudos; a

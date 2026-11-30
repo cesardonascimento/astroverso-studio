@@ -398,7 +398,11 @@ def test_categories_rank_country_and_network_combinations_from_current_studies(c
         StudyItem(subject="tiktok", label="TikTok", monetization_score=80, monetization_level="bombando"),
         StudyItem(subject="youtube", label="YouTube", monetization_score=40, monetization_level="medio")])
     done_study(session, "countries", [
-        StudyItem(subject="BR", label="Brasil", monetization_score=60, monetization_level="alto")])
+        StudyItem(subject="BR", label="Brasil", monetization_score=60, monetization_level="alto",
+                  details={"posting": {"tiktok": {"reach": "sim", "monetization": "parcial"},
+                                       "youtube": {"reach": "sim", "monetization": "sim"}}}),
+        StudyItem(subject="US", label="Estados Unidos", monetization_score=90, monetization_level="bombando",
+                  details={"posting": {"tiktok": {"reach": "não", "monetization": "não"}}})])
     value = {"score": 20, "level": "baixo", "evidence": "CPM baixo", "measured": True}
     done_study(session, "topics", [
         StudyItem(subject="gta-6", label="GTA 6", category_id=games.id, monetization_score=20,
@@ -410,6 +414,10 @@ def test_categories_rank_country_and_network_combinations_from_current_studies(c
         StudyItem(subject="lol", label="LoL", category_id=games.id, monetization_score=20, monetization_level="baixo",
                   details={"value": value, "networks": {"tiktok": {"score": 70}}})], country="DE",
                subjects=["tiktok"])
+    done_study(session, "topics", [
+        StudyItem(subject="nba", label="NBA", category_id=games.id, monetization_score=20, monetization_level="baixo",
+                  details={"value": value, "networks": {"tiktok": {"score": 99}}})], country="US",
+               subjects=["tiktok"])
     session.commit()
 
     from app.services.categories import RankCategoryCombinations
@@ -420,9 +428,12 @@ def test_categories_rank_country_and_network_combinations_from_current_studies(c
     assert combos[0].score == round((20 * 35 + 60 * 25 + 80 * 20 + 90 * 20) / 100)
     assert combos[1].missing == ["Potencial do país"]
     assert combos[1].score == round((20 * 35 + 80 * 20 + 70 * 20) / 75)
-    assert overviews["games"].topics == 2 and overviews["games"].studies == 2
+    assert overviews["games"].topics == 3 and overviews["games"].studies == 3
+    assert overviews["games"].blocked == ["US · TikTok"] and combos[1].posting is None
     assert overviews["musica"].combinations == []
 
     page = client.get("/studies/categories").text
     assert "Games" in page and "Melhores combinações" in page and "Sem estudo: potencial do país" in page
     assert "Música" in page and "Sem combinações" in page
+    assert "Postar daqui: alcance sim, ganho parcial" in page and "não pesquisado no estudo de Países" in page
+    assert "Fora do ranking" in page and "US · TikTok" in page

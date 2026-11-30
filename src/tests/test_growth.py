@@ -255,6 +255,22 @@ def test_an_existing_account_keeps_its_niche(client, session, database_url, tmp_
     assert session.query(Job).filter(Job.account_plan_id.is_not(None)).count() == 0
 
 
+def test_paths_drop_accounts_the_creator_cannot_reach_or_monetize(client, session, database_url, tmp_path, claude):
+    networks_study(session)
+    countries = Study(view="countries", instance="a", state=StudyState.DONE, subjects=["BR"],
+                      finished_at=datetime.now(UTC))
+    countries.items.append(StudyItem(subject="BR", label="Brasil", monetization_level="alto", monetization_score=60,
+                                     details={"posting": {"tiktok": {"reach": "não", "monetization": "não"}}}))
+    session.add(countries)
+    session.commit()
+    client.post("/growth", data={"goals": ["renda-rapida"]})
+    run_queue(session, database_url, tmp_path)
+    analysis = session.query(GrowthAnalysis).one()
+    assert analysis.context["countries"][0]["posting_from_creator_country"]["tiktok"]["reach"] == "não"
+    rapid = analysis.paths[0]
+    assert rapid["accounts"] == [] and "não alcança ou não ganha" in rapid["dropped"][0]
+
+
 def test_choosing_needs_a_ready_analysis_and_a_known_path(client, session, database_url, tmp_path, claude):
     analysis = analysis_with_path(client, session, database_url, tmp_path, claude)
     client.post(f"/growth/{analysis.id}/choose", data={"goal": "menos-trabalho"})

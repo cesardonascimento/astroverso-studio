@@ -80,7 +80,9 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
   assuntos e estudos cada categoria teve e o valor mais recente, e as melhores combinações de país e rede para cada
   uma, calculadas com os estudos atuais, sem pesquisa nova: a média ponderada do valor da categoria, do potencial do
   país, da monetização da rede e do quanto a categoria está em alta ali (pesos e quantas combinações mostrar em
-  `content/studies/categories.md`). Uma parte sem estudo fica de fora da conta e aparece como aviso.
+  `content/studies/categories.md`). Uma parte sem estudo fica de fora da conta e aparece como aviso. Uma combinação em
+  que o criador não alcança ou não ganha com o público postando do país dele (estudo de Países) sai do ranking e
+  aparece embaixo; com alcance ou ganho parcial, ou sem essa pesquisa, ganha um aviso.
 - **Crescimento:** análises que levam as contas até a monetização. Antes de rodar, você marca os objetivos (renda
   mais rápida, crescimento mais rápido, renda a longo prazo, menos trabalho; um `.md` cada em `content/growth/goals/`),
   diz quantos vídeos por semana consegue publicar e ajusta a pesquisa (o padrão é o modelo mais caprichado, com
@@ -97,7 +99,8 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
     (existentes ou novas) com rede, país, nicho (um por conta), público, linha editorial, ritmo e estratégias do
     catálogo, o prazo até monetizar, a renda estimada (marcada como inferida sem precedente), os riscos e as
     evidências de cada afirmação (estudo, precedente ou inferido). Uma conta numa rede fora do catálogo ou de outra
-    rede é descartada e aparece no card; o ritmo somado respeita os vídeos por semana informados.
+    rede é descartada e aparece no card, assim como uma conta num país e rede em que o criador não alcança ou não
+    ganha postando do país dele; o ritmo somado respeita os vídeos por semana informados.
   - **Escolher um caminho:** cada conta do caminho ganha um plano novo (as contas novas são cadastradas como
     **planejadas** até você preencher o @). A linha editorial vem do caminho e não muda: uma conta que já segue
     outro nicho fica de fora. Na fila, o Claude confere na web os requisitos atuais da rede e divide o caminho até a

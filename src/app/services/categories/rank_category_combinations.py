@@ -29,6 +29,7 @@ class Combination:
     score: int
     level: str
     parts: dict[str, Part]
+    posting: dict | None = None
 
     @property
     def missing(self) -> list[str]:
@@ -44,6 +45,7 @@ class CategoryOverview:
     value_country: str = ""
     value_study_id: int | None = None
     combinations: list[Combination] = field(default_factory=list)
+    blocked: list[str] = field(default_factory=list)
 
     @property
     def best(self) -> int:
@@ -94,6 +96,10 @@ class RankCategoryCombinations:
         country_item = self._item(countries, study.country)
         combinations = []
         for network in study.subjects:
+            posting = (country_item.details.get("posting") or {}).get(network) if country_item else None
+            if posting and "não" in (posting["reach"], posting["monetization"]):
+                overview.blocked.append(f"{study.country} · {labels.get(network, network)}")
+                continue
             hypes = [item.details.get("networks", {}).get(network, {}).get("score", 0) for item in items]
             network_item = self._item(networks, network)
             parts = {
@@ -110,7 +116,7 @@ class RankCategoryCombinations:
             score = round(sum(part.score * part.weight for part in known) / total)
             combinations.append(Combination(country=study.country, network=network,
                                             network_label=labels.get(network, network), score=score,
-                                            level=scale.level_for(score), parts=parts))
+                                            level=scale.level_for(score), parts=parts, posting=posting))
         return combinations
 
     def _item(self, study: Study | None, subject: str) -> StudyItem | None:
