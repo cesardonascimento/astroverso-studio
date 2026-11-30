@@ -248,7 +248,7 @@ def test_unknown_view_is_not_found(client):
 def test_countries_study_compares_value_once_and_profiles_each_country(client, session, database_url, research,
                                                                         tmp_path):
     page = client.get("/studies/countries/new").text
-    assert 'value="BR" checked' in page and 'value="DE" checked' not in page and 'value="DE"' in page
+    assert "[&#34;BR&#34;]" in page and "&#34;key&#34;: &#34;DE&#34;" in page
     assert "Buscas por país" in page and 'name="country_searches" min="1" max="15" value="4"' in page
 
     client.post("/studies/countries", data={"subjects": ["BR", "DE"], "comparison_searches": "3",

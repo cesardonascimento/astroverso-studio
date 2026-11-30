@@ -45,3 +45,10 @@ html[data-bs-theme="light"] .brand-mark-light { display: inline; }
   background: var(--tblr-bg-surface-secondary);
   padding: .25rem 0;
 }
+
+.combobox-flag {
+  font-size: 1.25rem;
+  line-height: 1;
+  width: 1.5rem;
+  text-align: center;
+}

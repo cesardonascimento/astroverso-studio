@@ -26,3 +26,39 @@
 {% set label, color = STATES.get(state, (state, "secondary")) %}
 <span class="badge bg-{{ color }}-lt">{% if color == "blue" %}<span class="status-dot status-dot-animated status-blue me-1"></span>{% endif %}{{ label }}</span>
 {%- endmacro %}
+
+{% macro combobox(name, options, selected, placeholder="Adicionar…") -%}
+{% set items = [] %}
+{% for option in options %}{% set _ = items.append({"key": option.key, "label": option.label, "flag": option.key | flag}) %}{% endfor %}
+<div class="combobox" x-data="combobox({{ items | tojson | forceescape }}, {{ selected | list | tojson | forceescape }})" @click.outside="open = false">
+  <template x-for="key in chosen" :key="key">
+    <input type="hidden" name="{{ name }}" :value="key">
+  </template>
+  <div class="list-group list-group-flush mb-2" x-show="chosen.length">
+    <template x-for="key in chosen" :key="key">
+      <div class="list-group-item d-flex align-items-center gap-2 px-0 py-1">
+        <span class="combobox-flag" x-text="find(key).flag"></span>
+        <span class="flex-fill" x-text="find(key).label"></span>
+        <span class="text-secondary small" x-text="key"></span>
+        <button type="button" class="btn btn-ghost-danger btn-icon btn-sm" title="Remover" @click="remove(key)">{{ icon("x") }}</button>
+      </div>
+    </template>
+  </div>
+  <div class="text-secondary mb-2" x-show="!chosen.length">Nenhum selecionado.</div>
+  <div class="position-relative">
+    <input class="form-control" type="search" placeholder="{{ placeholder }}" autocomplete="off" x-model="query"
+           @focus="open = true" @input="open = true; active = 0" @keydown.down.prevent="move(1)" @keydown.up.prevent="move(-1)"
+           @keydown.enter.prevent="pick(matches[active])" @keydown.escape="open = false">
+    <div class="dropdown-menu w-100 overflow-auto" :class="{ show: open && matches.length }" style="max-height: 16rem">
+      <template x-for="(item, index) in matches" :key="item.key">
+        <button type="button" class="dropdown-item gap-2" :class="{ active: index === active }"
+                @mouseenter="active = index" @click="pick(item)">
+          <span class="combobox-flag" x-text="item.flag"></span>
+          <span class="flex-fill" x-text="item.label"></span>
+          <span class="text-secondary small" x-text="item.key"></span>
+        </button>
+      </template>
+    </div>
+  </div>
+</div>
+{%- endmacro %}
