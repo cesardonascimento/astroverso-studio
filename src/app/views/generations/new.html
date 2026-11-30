@@ -1,5 +1,5 @@
 {% extends "layout.html" %}
-{% from "macros.html" import icon %}
+{% from "macros.html" import icon, network_logo %}
 {% from "generations/_parameters.html" import parameter_inputs %}
 {% block title %}Nova geração{% endblock %}
 {% block heading %}Nova geração{% endblock %}
@@ -67,7 +67,7 @@
           <div class="card-header">
             <label class="form-check form-switch m-0">
               <input class="form-check-input" type="checkbox" name="network" value="{{ network.id }}" x-model="on" checked>
-              <span class="form-check-label fw-bold">{{ network.name }}</span>
+              <span class="form-check-label fw-bold">{{ network_logo(network.id) }}{{ network.name }}</span>
             </label>
             <div class="card-actions text-secondary small">{{ network.min_duration_s }}–{{ network.max_duration_s }} s</div>
           </div>
