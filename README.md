@@ -76,6 +76,9 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
   uma, calculadas com os estudos atuais, sem pesquisa nova: a média ponderada do valor da categoria, do potencial do
   país, da monetização da rede e do quanto a categoria está em alta ali (pesos e quantas combinações mostrar em
   `content/studies/categories.md`). Uma parte sem estudo fica de fora da conta e aparece como aviso.
+- **Gasto do mês:** a barra do topo mostra o ícone do Claude e quanto o studio gastou com ele desde o dia 1 do mês
+  (no fuso de `TZ`), somando o custo de cada chamada registrada (tokens e buscas). Atualiza sozinho a cada minuto.
+  Gastos feitos com a mesma chave fora do studio não entram.
 - **Configurações:** a página mostra o que está no `.env` (segredos mascarados), se o Whisper está na GPU ou na CPU,
   e testa a conexão com o WebDAV.
 - **Estratégias editáveis pelo site:** criar, editar (com prévia do markdown), apagar, importar e exportar no formato
@@ -284,7 +287,7 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
     texto é escapado).
   - **`exports`:** põe o envio na fila e envia a versão (vídeo + `.txt`) sem sobrescrever.
   - **`settings`:** monta o resumo da página de configurações.
-  - **`jobs`**, **`events`**, **`costs`:** fila, histórico e custo das chamadas à IA.
+  - **`jobs`**, **`events`**, **`costs`:** fila, histórico e custo das chamadas à IA (`MonthSpend` soma o mês).
 - **`app/algorithms/`:** os algoritmos de geração. `base.py` define o contrato: campos do formulário, etapas de
   preparação (uma vez por geração), a etapa de roteiro, as etapas de render (uma vez por rede), o template que mostra
   o roteiro (`views/algorithms/<nome>/plan.html`), o editor que aplica as edições da página e os parâmetros
