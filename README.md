@@ -112,9 +112,9 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
     pesquisa de novo os requisitos e casos parecidos, ajusta fases, ritmo, estratégias (inclusive as novas do
     catálogo), prazos e metas, e diz o que mudou com os números que motivaram. Nicho, mercado e linha editorial
     ficam; a versão anterior vai para o histórico.
-- **Gasto do mês:** o rodapé da barra lateral mostra o ícone do Claude e quanto o studio gastou com ele
-  desde o dia 1 do mês (no fuso de `TZ`), somando o custo de cada chamada registrada (tokens e buscas). Atualiza
-  sozinho a cada minuto. Gastos feitos com a mesma chave fora do studio não entram.
+- **Gasto do mês:** um quadro logo abaixo do logo, na barra lateral, mostra o ícone do Claude e quanto o studio gastou
+  com ele desde o dia 1 do mês (no fuso de `TZ`), somando o custo de cada chamada registrada (tokens e buscas).
+  Atualiza sozinho a cada minuto. Gastos feitos com a mesma chave fora do studio não entram.
 - **Configurações:** a página mostra o que está no `.env` (segredos mascarados), se o Whisper está na GPU ou na CPU,
   e testa a conexão com o WebDAV.
 - **Estratégias editáveis pelo site:** criar, editar (com prévia do markdown), apagar, importar e exportar no formato

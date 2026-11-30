@@ -26,3 +26,7 @@ def test_sidebar_groups_the_menu_and_holds_the_month_spend(client):
         assert f'<li class="sidebar-section">{section}</li>' in page
     assert re.search(r'<li class="nav-item active">\s*<a class="nav-link" href="/growth">', page)
     assert 'hx-get="/costs/month"' in page and "status-bar" not in page
+    assert page.index('hx-get="/costs/month"') < page.index("sidebar-section")
+    footer = page[page.index('class="sidebar-footer"'):]
+    assert 'href="/settings"' in footer and '<span class="nav-link-title">Sair</span>' in footer
+    assert "sidebar-profile" in footer and "Tema claro/escuro" in footer

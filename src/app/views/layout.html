@@ -22,7 +22,6 @@
                ("/growth", "trending-up", "Crescimento", path.startswith("/growth")),
                ("/accounts", "users", "Contas", path.startswith("/accounts"))]),
   ("Conteúdo", [("/strategies", "bulb", "Estratégias", path.startswith("/strategies"))]),
-  ("", [("/settings", "adjustments", "Configurações", path.startswith("/settings"))]),
 ] %}
 <div class="page">
   <aside class="navbar navbar-vertical navbar-expand-lg d-print-none">
@@ -32,9 +31,13 @@
       </button>
       <a href="/" class="navbar-brand sidebar-brand">{{ brand_lockup() }}</a>
       <div class="collapse navbar-collapse" id="sidebar-menu">
-        <ul class="navbar-nav pt-lg-3">
+        <div class="sidebar-spend">
+          <span class="text-secondary">Gastos do mês</span>
+          <span class="d-flex align-items-center" hx-get="/costs/month" hx-trigger="load, every 60s" hx-swap="innerHTML"></span>
+        </div>
+        <ul class="navbar-nav">
           {% for title, links in sections %}
-          {% if title %}<li class="sidebar-section">{{ title }}</li>{% else %}<li class="sidebar-section"></li>{% endif %}
+          <li class="sidebar-section">{{ title }}</li>
           {% for href, name, label, active in links %}
           <li class="nav-item {% if active %}active{% endif %}">
             <a class="nav-link" href="{{ href }}">{{ icon(name, "nav-link-icon") }}<span class="nav-link-title">{{ label }}</span></a>
@@ -43,15 +46,24 @@
           {% endfor %}
         </ul>
         <div class="sidebar-footer">
-          <div class="text-secondary small mb-2">Gastos do mês</div>
-          <div class="d-flex align-items-center mb-3" hx-get="/costs/month" hx-trigger="load, every 60s" hx-swap="innerHTML"></div>
-          <div class="d-flex align-items-center gap-2">
-            <span class="badge bg-secondary-lt" title="Instância">{{ instance_name() }}</span>
-            <button class="btn btn-ghost-secondary btn-icon ms-auto" type="button" title="Tema claro/escuro"
+          <ul class="navbar-nav mb-3">
+            <li class="nav-item {% if path.startswith('/settings') %}active{% endif %}">
+              <a class="nav-link" href="/settings">{{ icon("adjustments", "nav-link-icon") }}<span class="nav-link-title">Configurações</span></a>
+            </li>
+            <li class="nav-item">
+              <form method="post" action="/logout">
+                <button class="nav-link sidebar-link-button">{{ icon("logout", "nav-link-icon") }}<span class="nav-link-title">Sair</span></button>
+              </form>
+            </li>
+          </ul>
+          <div class="sidebar-profile">
+            <span class="avatar avatar-sm bg-primary-lt">{{ instance_name()[:1] | upper }}</span>
+            <div class="flex-fill text-truncate">
+              <div class="fw-medium text-truncate">{{ instance_name() }}</div>
+              <div class="text-secondary small">Instância</div>
+            </div>
+            <button class="btn btn-ghost-secondary btn-icon" type="button" title="Tema claro/escuro"
                     onclick="const t = document.documentElement.dataset.bsTheme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.bsTheme = t; localStorage.setItem('theme', t)">{{ icon("sun", "icon theme-icon-sun") }}{{ icon("moon", "icon theme-icon-moon") }}</button>
-            <form method="post" action="/logout">
-              <button class="btn btn-ghost-secondary btn-icon" title="Sair">{{ icon("logout") }}</button>
-            </form>
           </div>
         </div>
       </div>

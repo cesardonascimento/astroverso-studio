@@ -41,7 +41,32 @@ html[data-bs-theme="light"] .brand-mark-light { display: inline; }
 }
 
 .sidebar-brand {
-  padding: .75rem 0;
+  padding: 1.25rem 0 1rem;
+}
+
+.sidebar-brand .brand-mark {
+  height: 1.375rem;
+}
+
+.sidebar-brand .brand-sub {
+  font-size: .625rem;
+}
+
+.sidebar-spend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  margin: 0 .75rem .5rem;
+  padding: .625rem .75rem;
+  border: 1px solid var(--tblr-border-color);
+  border-radius: var(--tblr-border-radius);
+  font-size: .8125rem;
+}
+
+.sidebar-spend .icon {
+  width: 1rem;
+  height: 1rem;
 }
 
 .sidebar-section {
@@ -55,19 +80,24 @@ html[data-bs-theme="light"] .brand-mark-light { display: inline; }
 
 .sidebar-footer {
   margin-top: auto;
-  padding: 1.5rem .75rem 1rem;
+  padding: 1.5rem 0 1rem;
+}
+
+.sidebar-link-button {
+  width: 100%;
+  background: none;
+  border: 0;
+  text-align: start;
+}
+
+.sidebar-profile {
+  display: flex;
+  align-items: center;
+  gap: .75rem;
+  margin: 0 .75rem;
+  padding-top: 1rem;
   border-top: 1px solid var(--tblr-border-color);
-  font-size: .8125rem;
-}
-
-.sidebar-footer .icon {
-  width: 1rem;
-  height: 1rem;
-}
-
-.sidebar-footer .btn-icon .icon {
-  width: 1.25rem;
-  height: 1.25rem;
+  min-width: 0;
 }
 
 .combobox-flag,
