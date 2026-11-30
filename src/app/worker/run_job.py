@@ -13,6 +13,7 @@ from app.services.costs import RecordLlmCall
 from app.services.events import RecordEvent
 from app.worker.advance_flow import AdvanceFlow
 from app.worker.export_step import ExportStep
+from app.worker.run_study_job import RunStudyJob
 
 SYSTEM_STEPS = {ExportStep.name: ExportStep}
 
@@ -26,6 +27,11 @@ class RunJob:
         self.workspace = workspace
 
     def execute(self, job_id: int) -> None:
+        with open_session(self.database_url) as session:
+            study_id = session.get(Job, job_id).study_id
+        if study_id is not None:
+            RunStudyJob(self.database_url).execute(job_id)
+            return
         started = time.monotonic()
         try:
             with open_session(self.database_url) as session:

@@ -1,0 +1,9 @@
+{% set tabs = [("networks", "Redes", true), ("countries", "Países", false), ("topics", "Assuntos", false)] %}
+<ul class="nav nav-tabs mb-3">
+  {% for key, label, ready in tabs %}
+  <li class="nav-item">
+    {% if ready %}<a class="nav-link {% if key == view %}active{% endif %}" href="/studies/{{ key }}">{{ label }}</a>
+    {% else %}<span class="nav-link disabled">{{ label }} <span class="small">(em breve)</span></span>{% endif %}
+  </li>
+  {% endfor %}
+</ul>

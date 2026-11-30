@@ -1,0 +1,21 @@
+{% extends "layout.html" %}
+{% from "studies/_macros.html" import study_state %}
+{% block title %}Estudo #{{ study.id }}{% endblock %}
+{% block pretitle %}<div class="page-pretitle"><a href="/studies/{{ study.view }}">Estudos · {{ prompt.name }}</a></div>{% endblock %}
+{% block heading %}Estudo #{{ study.id }} {% if is_current %}<span class="badge bg-primary-lt">atual</span>{% elif study.state == "DONE" %}<span class="badge bg-secondary-lt">anterior</span>{% endif %}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3 text-secondary small">
+  {{ study_state(study.state) }}
+  <span>pedido em {{ study.created_at | local_time("%d/%m/%Y %H:%M") }}</span>
+  {% if study.finished_at %}<span>· pronto em {{ study.finished_at | local_time("%d/%m/%Y %H:%M") }}</span>{% endif %}
+  <span>· {{ study.web_searches }} buscas · US$ {{ "%.2f" | format(study.cost_usd) }}</span>
+  {% if study.model %}<span>· {{ study.model }}</span>{% endif %}
+</div>
+{% if study.state in active %}
+  {% with running = study %}{% include "studies/_running.html" %}{% endwith %}
+{% elif study.state == "FAILED" %}
+  <div class="alert alert-danger">O estudo falhou: {{ study.last_error }}</div>
+{% else %}
+  {% include "studies/_study.html" %}
+{% endif %}
+{% endblock %}

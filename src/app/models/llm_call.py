@@ -12,11 +12,13 @@ class LlmCall(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     generation_id: Mapped[int | None] = mapped_column(ForeignKey("generations.id", ondelete="SET NULL"), index=True)
+    study_id: Mapped[int | None] = mapped_column(ForeignKey("studies.id", ondelete="SET NULL"), index=True)
     step: Mapped[str] = mapped_column(String(64))
     model: Mapped[str] = mapped_column(String(64))
     input_tokens: Mapped[int] = mapped_column(default=0)
     output_tokens: Mapped[int] = mapped_column(default=0)
     cost_usd: Mapped[Decimal] = mapped_column(Numeric(10, 5), default=0)
+    web_searches: Mapped[int] = mapped_column(default=0, server_default="0")
     duration_ms: Mapped[int] = mapped_column(default=0)
     ok: Mapped[bool]
     error: Mapped[str | None] = mapped_column(Text)

@@ -1,6 +1,6 @@
 import json
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Generic, TypeVar
 
 import anthropic
@@ -23,16 +23,33 @@ class ClaudeUsage:
     output_tokens: int = 0
     duration_ms: int = 0
     error: str | None = None
+    web_searches: int = 0
 
     @property
     def cost_usd(self) -> float:
-        return cost_usd(self.model, self.input_tokens, self.output_tokens)
+        return cost_usd(self.model, self.input_tokens, self.output_tokens, self.web_searches)
+
+
+@dataclass
+class WebSearch:
+    max_uses: int
+    country: str = ""
+
+
+@dataclass
+class WebSource:
+    url: str
+    title: str
 
 
 @dataclass
 class StructuredResult(Generic[T]):
     value: T
     usage: ClaudeUsage
+    sources: list[WebSource] = field(default_factory=list)
+
+
+MAX_CONTINUATIONS = 5
 
 
 PERMANENT_ERRORS = (anthropic.AuthenticationError, anthropic.PermissionDeniedError, anthropic.BadRequestError,
@@ -53,28 +70,53 @@ class GenerateStructured(Generic[T]):
         self.effort = effort
         self.max_tokens = max_tokens
 
-    def execute(self, system: str, user: str, output: type[T]) -> StructuredResult[T]:
+    def execute(self, system: str, user: str, output: type[T],
+                web_search: WebSearch | None = None) -> StructuredResult[T]:
         usage = ClaudeUsage(model=self.model)
+        sources: dict[str, WebSource] = {}
         started = time.monotonic()
         try:
-            with self.client.messages.stream(
-                model=self.model, max_tokens=self.max_tokens, system=system,
-                messages=[{"role": "user", "content": user}],
-                output_config={"effort": self.effort,
-                               "format": {"type": "json_schema", "schema": BuildStrictSchema().execute(output)}},
-                extra_headers={"anthropic-beta": "server-side-fallback-2026-07-01"},
-                extra_body={"fallbacks": "default"},
-            ) as stream:
-                response = stream.get_final_message()
-            usage.input_tokens = response.usage.input_tokens
-            usage.output_tokens = response.usage.output_tokens
+            messages = [{"role": "user", "content": user}]
+            for _ in range(MAX_CONTINUATIONS):
+                response = self._request(system, messages, output, web_search)
+                self._count(response, usage, sources)
+                if response.stop_reason != "pause_turn":
+                    break
+                messages.append({"role": "assistant", "content": response.content})
             value = self._parse(response, output)
         except Exception as error:
             usage.duration_ms = int((time.monotonic() - started) * 1000)
             usage.error = repr(error)[:2000]
             raise ClaudeCallFailed(self._describe(error), usage, isinstance(error, PERMANENT_ERRORS)) from error
         usage.duration_ms = int((time.monotonic() - started) * 1000)
-        return StructuredResult(value=value, usage=usage)
+        return StructuredResult(value=value, usage=usage, sources=list(sources.values()))
+
+    def _request(self, system: str, messages: list, output: type[T], web_search: WebSearch | None):
+        extra = {"tools": [self._web_search_tool(web_search)]} if web_search else {}
+        with self.client.messages.stream(
+            model=self.model, max_tokens=self.max_tokens, system=system, messages=messages,
+            output_config={"effort": self.effort,
+                           "format": {"type": "json_schema", "schema": BuildStrictSchema().execute(output)}},
+            extra_headers={"anthropic-beta": "server-side-fallback-2026-07-01"},
+            extra_body={"fallbacks": "default"}, **extra,
+        ) as stream:
+            return stream.get_final_message()
+
+    def _web_search_tool(self, web_search: WebSearch) -> dict:
+        tool = {"type": "web_search_20260209", "name": "web_search", "max_uses": web_search.max_uses}
+        if web_search.country:
+            tool["user_location"] = {"type": "approximate", "country": web_search.country}
+        return tool
+
+    def _count(self, response, usage: ClaudeUsage, sources: dict[str, WebSource]) -> None:
+        usage.input_tokens += response.usage.input_tokens
+        usage.output_tokens += response.usage.output_tokens
+        server_tools = getattr(response.usage, "server_tool_use", None)
+        usage.web_searches += getattr(server_tools, "web_search_requests", 0) or 0
+        for block in response.content:
+            if block.type == "web_search_tool_result" and isinstance(block.content, list):
+                for result in block.content:
+                    sources.setdefault(result.url, WebSource(url=result.url, title=result.title or result.url))
 
     def _describe(self, error: Exception) -> str:
         if isinstance(error, anthropic.AuthenticationError):

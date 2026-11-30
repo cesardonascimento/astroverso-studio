@@ -1,0 +1,18 @@
+{% if study.summary %}<p class="lead">{{ study.summary }}</p>{% endif %}
+{% include "studies/_" ~ study.view ~ ".html" %}
+<div class="row mt-3 g-3">
+  {% if study.sources %}
+  <div class="col-lg-8">
+    <details>
+      <summary class="text-secondary">Todas as páginas que a pesquisa viu ({{ study.sources | length }})</summary>
+      <div class="mt-2">{% for source in study.sources %}<div class="small text-truncate"><a href="{{ source.url }}" target="_blank" rel="noopener">{{ source.title }}</a></div>{% endfor %}</div>
+    </details>
+  </div>
+  {% endif %}
+  <div class="col-lg-4">
+    <details>
+      <summary class="text-secondary">Prompt usado</summary>
+      <pre class="mt-2 small" style="white-space: pre-wrap">{{ study.prompt_text }}</pre>
+    </details>
+  </div>
+</div>

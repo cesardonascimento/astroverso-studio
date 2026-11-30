@@ -30,6 +30,9 @@ class Settings(BaseSettings):
 
     anthropic_api_key: str
     llm_model: str = "claude-opus-5-5"
+    study_model: str = "claude-opus-5-5"
+    study_web_searches: int = 15
+    creator_country: str = "BR"
 
     whisper_model: str = "medium"
     whisper_device: str = "auto"

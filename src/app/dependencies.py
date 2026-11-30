@@ -43,6 +43,11 @@ def generate_structured() -> GenerateStructured:
     return GenerateStructured(config.anthropic_api_key, config.llm_model)
 
 
+def study_generator() -> GenerateStructured:
+    config = settings()
+    return GenerateStructured(config.anthropic_api_key, config.study_model)
+
+
 def webdav_connection() -> WebdavConnection | None:
     config = settings()
     if not config.webdav_url:

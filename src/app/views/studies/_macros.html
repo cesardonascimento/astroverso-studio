@@ -1,0 +1,37 @@
+{% set LEVELS = {
+  "baixo": ("Baixo", "secondary"),
+  "medio": ("Médio", "yellow"),
+  "alto": ("Alto", "green"),
+  "bombando": ("Bombando", "red"),
+} %}
+{% set STUDY_STATES = {
+  "QUEUED": ("Na fila", "secondary"),
+  "RUNNING": ("Pesquisando", "blue"),
+  "DONE": ("Pronto", "green"),
+  "FAILED": ("Falhou", "red"),
+} %}
+
+{% macro thermometer(title, level, score) -%}
+{% set label, color = LEVELS.get(level, (level, "secondary")) %}
+<div class="mb-2">
+  <div class="d-flex justify-content-between small mb-1">
+    <span class="text-secondary">{{ title }}</span>
+    <span><span class="badge bg-{{ color }}-lt">{{ label }}</span> <span class="text-secondary">{{ score }}</span></span>
+  </div>
+  <div class="progress progress-sm"><div class="progress-bar bg-{{ color }}" style="width: {{ score }}%"></div></div>
+</div>
+{%- endmacro %}
+
+{% macro study_state(state) -%}
+{% set label, color = STUDY_STATES.get(state, (state, "secondary")) %}
+<span class="badge bg-{{ color }}-lt">{% if color == "blue" %}<span class="status-dot status-dot-animated status-blue me-1"></span>{% endif %}{{ label }}</span>
+{%- endmacro %}
+
+{% macro source_links(sources) -%}
+{% for source in sources %}
+<div class="small text-truncate">
+  <a href="{{ source.url }}" target="_blank" rel="noopener">{{ source.title or source.url }}</a>
+  {% if source.official %}<span class="badge bg-green-lt ms-1">oficial</span>{% endif %}
+</div>
+{% endfor %}
+{%- endmacro %}

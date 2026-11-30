@@ -39,6 +39,13 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
 - **Contas:** cada página ou canal que você tem nas redes, com várias contas na mesma rede. Cada conta tem os
   mercados-alvo (países) e um histórico de medições (seguidores e views em 30 dias), digitadas à mão por enquanto.
   Uma conta arquivada sai da lista, mas o histórico fica.
+- **Estudos de mercado:** o Claude pesquisa na web (busca da própria API) e dá a cada item um termômetro de 0 a 100,
+  que vira um nível: baixo, médio, alto ou bombando. Cada visão é atualizada à parte, com o botão **Atualizar
+  estudo**, e roda na fila. Cada atualização é um estudo novo: os anteriores ficam no histórico e o mais recente
+  aparece como **atual**. Cada estudo guarda as notas, a justificativa, as fontes (com selo de oficial), as páginas
+  vistas, o prompt usado, as buscas e o custo.
+  - **Redes:** a tendência de monetização de cada rede para vídeos curtos, com os programas de ganho, os requisitos,
+    quanto pagam e se valem para o país onde o criador mora (`CREATOR_COUNTRY`).
 - **Configurações:** a página mostra o que está no `.env` (segredos mascarados), se o Whisper está na GPU ou na CPU,
   e testa a conexão com o WebDAV.
 - **Estratégias editáveis pelo site:** criar, editar (com prévia do markdown), apagar, importar e exportar no formato
@@ -141,6 +148,9 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
 | `S3_*` | Endereço, porta, bucket, chaves e pasta de dados do S3. A porta de `S3_ENDPOINT` é a mesma de `S3_PORT` |
 | `ANTHROPIC_API_KEY` | Chave da API do Claude: https://console.anthropic.com → API Keys |
 | `LLM_MODEL` | Modelo do Claude |
+| `STUDY_MODEL` | Modelo do Claude nos estudos de mercado. O texto das páginas lidas pesa nos tokens: um modelo mais barato corta o custo |
+| `STUDY_WEB_SEARCHES` | Máximo de buscas na web por estudo (US$ 0,01 cada, mais os tokens das páginas lidas) |
+| `CREATOR_COUNTRY` | País onde o criador mora (código ISO, como `BR`): decide em que programas de ganho ele pode entrar |
 | `WHISPER_MODEL` | Modelo de transcrição: `small`, `medium` ou `large-v3` |
 | `WHISPER_DEVICE` | `auto` (GPU se houver), `cuda` ou `cpu` |
 | `WHISPER_COMPUTE_TYPE` | `auto` (`int8_float16` na GPU, `int8` na CPU) ou outro tipo do faster-whisper |
@@ -164,7 +174,9 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
     para a IA no corpo;
   - `networks/<rede>/strategies/*.md`: uma estratégia por arquivo, com `name` e `description` no cabeçalho e o texto
     no corpo;
-  - `subtitles/*.md`: um preset de legenda por arquivo (fonte, tamanho, cores, palavras por vez).
+  - `subtitles/*.md`: um preset de legenda por arquivo (fonte, tamanho, cores, palavras por vez);
+  - `studies/<visão>.md`: o prompt de cada visão de estudo, com `name`, `description` e `subjects` (o que estudar) no
+    cabeçalho; `studies/scale.md`: as faixas da nota para cada nível, iguais para todas as visões.
 
 ### Camadas do app
 
@@ -173,7 +185,9 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
   uma rede; `OutputVersion` guarda cada versão do roteiro com a estratégia usada e o vídeo; `Job` é a fila de
   etapas, sempre de uma instância; `Event` é o histórico mostrado na página; `Export` é um envio; `LlmCall` é o custo
   de cada chamada à IA. `Account` é uma conta numa rede, com os mercados-alvo; `AccountMetric` é uma medição dela,
-  com `source` (`manual` hoje) e `data` para o que cada rede tiver a mais.
+  com `source` (`manual` hoje) e `data` para o que cada rede tiver a mais. `Study` é um estudo de uma visão (e de um
+  país, quando a visão pede), com o prompt usado, as fontes e o custo; `StudyItem` é um item dele, com uma linha por
+  assunto, para dar para comparar as notas ao longo do tempo.
 - **`migrations/`:** migrações do Alembic, aplicadas sozinhas quando o app sobe. Depois de mudar um model, gere uma
   nova com `alembic revision --autogenerate -m "<o que mudou>"` (dentro da imagem de teste) e revise o arquivo.
 - **`app/lib/`:** integração com o que é de fora e não é IA. Recebe parâmetros e devolve resultados, sem conhecer
@@ -189,6 +203,8 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
   - **`lib/countries`:** a lista de países (código ISO 3166 e nome em português) usada nos mercados-alvo.
 - **`app/ai/`:** tudo que é IA, com a mesma regra da `lib/`.
   - **`ai/claude`:** uma chamada que devolve JSON validado por um model Pydantic, com o uso de tokens e o custo.
+    Com `WebSearch`, o Claude pesquisa na web (`web_search` da API, com limite de buscas e país opcional), a chamada
+    continua sozinha quando a API pausa a resposta e devolve as páginas vistas.
   - **`ai/whisper`:** transcrição com tempo por palavra (faster-whisper), na GPU quando houver.
 
 - **`app/controllers/`:** rotas por área. Recebem a requisição, chamam um service e renderizam uma view. Sem regra de
@@ -205,6 +221,8 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
   - **`catalog`:** lê redes, estratégias e presets de legenda de `content/`.
   - **`accounts`:** cria, edita e arquiva contas (a rede precisa existir em `content/` e os mercados na lista de
     países) e registra medições.
+  - **`studies`:** põe um estudo na fila (um por visão de cada vez), roda a pesquisa e grava os itens, com o nível
+    tirado da nota pela escala de `content/studies/scale.md`. Lista o histórico e acha o estudo atual.
   - **`generations`:** cria uma geração (valida os campos do algoritmo e as estratégias e põe a primeira etapa na fila),
     transforma o formulário em destinos (`BuildTargets`), lê e atualiza os parâmetros do algoritmo
     (`ReadParameters`, `UpdateParameters`), lista com filtros e apaga o original.
@@ -224,7 +242,8 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
   tentativas.
 - **`app/worker/`:** reserva o próximo job da instância (`FOR UPDATE SKIP LOCKED`), roda a etapa e decide a próxima:
   preparação → roteiro de cada rede → aprovação (ou direto, com `auto_approve` e nas revisões) → render → pronto →
-  envio WebDAV. O envio é uma etapa do sistema (`worker/export_step.py`), igual para todos os algoritmos.
+  envio WebDAV. O envio é uma etapa do sistema (`worker/export_step.py`), igual para todos os algoritmos. Um job com
+  `study_id` é um estudo de mercado (`worker/run_study_job.py`), com as mesmas tentativas.
 
 ### Como criar um algoritmo
 

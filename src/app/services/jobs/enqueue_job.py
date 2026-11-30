@@ -7,8 +7,9 @@ class EnqueueJob:
     def __init__(self, session: Session):
         self.session = session
 
-    def execute(self, instance: str, generation_id: int, step: str, output_id: int | None = None) -> Job:
-        job = Job(instance=instance, generation_id=generation_id, output_id=output_id, step=step)
+    def execute(self, instance: str, generation_id: int | None, step: str, output_id: int | None = None,
+                study_id: int | None = None) -> Job:
+        job = Job(instance=instance, generation_id=generation_id, output_id=output_id, study_id=study_id, step=step)
         self.session.add(job)
         return job
 

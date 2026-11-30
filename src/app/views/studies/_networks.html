@@ -1,0 +1,25 @@
+{% from "studies/_macros.html" import thermometer, source_links %}
+<div class="row row-cards">
+  {% for item in study.items %}
+  <div class="col-md-6 col-xl-4">
+    <div class="card h-100">
+      <div class="card-body">
+        <h3 class="card-title mb-2">{{ item.label }}</h3>
+        {{ thermometer("Monetização", item.monetization_level, item.monetization_score) }}
+        <p class="mb-2">{{ item.rationale }}</p>
+        {% if item.details.trend %}<p class="text-secondary small mb-2">{{ item.details.trend }}</p>{% endif %}
+        {% for program in item.details.programs or [] %}
+        <details class="mb-1">
+          <summary>{{ program.name }}
+            {% if program.eligible_from_creator_country %}<span class="badge bg-green-lt ms-1">disponível</span>{% else %}<span class="badge bg-secondary-lt ms-1">fora do seu país</span>{% endif %}
+          </summary>
+          <ul class="small mb-1 mt-1">{% for requirement in program.requirements %}<li>{{ requirement }}</li>{% endfor %}</ul>
+          <div class="small text-secondary mb-2">{{ program.payout }}</div>
+        </details>
+        {% endfor %}
+      </div>
+      {% if item.sources %}<div class="card-footer">{{ source_links(item.sources) }}</div>{% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>

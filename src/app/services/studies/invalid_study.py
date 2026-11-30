@@ -1,0 +1,2 @@
+class InvalidStudy(ValueError):
+    pass
