@@ -57,6 +57,15 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
     CPM e RPM costumam trazer vários países juntos), e cada país tem a própria pesquisa de perfil (usuários e
     crescimento de cada rede, tendências), com a leitura das páginas inteiras dos relatórios. Você escolhe os países
     (o Brasil vem marcado); um país que falhar é copiado do estudo anterior sem estragar os outros.
+  - **Assuntos:** o que está em alta agora num país e em cada rede. Você escolhe o país e as redes. Uma pesquisa acha
+    os assuntos em alta no país (notícias, buscas, redes sociais), uma por rede acha os da rede (hashtags, sons,
+    vídeos em alta) e reconhece os mesmos assuntos, e uma última dá o valor das categorias encontradas. Cada assunto
+    tem dois termômetros (em alta, no país e em cada rede; e a monetização da categoria), a evidência com o selo
+    medido ou inferido, por que está em alta e uma ideia de corte. A tela tem uma aba "No país" e uma por rede.
+    Assuntos não são copiados entre estudos; o atual é o mais recente de cada país.
+- **Categorias:** um assunto é do momento ("lançamento do GTA 6"); a categoria é o tema duradouro ("jogos"). A base de
+  categorias cresce sozinha com os estudos de Assuntos: o Claude recebe as que já existem e só cria uma nova quando
+  nenhuma serve. Cada assunto fica ligado à sua categoria.
 - **Configurações:** a página mostra o que está no `.env` (segredos mascarados), se o Whisper está na GPU ou na CPU,
   e testa a conexão com o WebDAV.
 - **Estratégias editáveis pelo site:** criar, editar (com prévia do markdown), apagar, importar e exportar no formato
@@ -190,7 +199,9 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
   - `studies/<visão>.md`: o prompt de cada visão de estudo, com `name` e `description` no cabeçalho, mais o que dá
     para estudar: `subjects` (uma lista) ou `options: countries` (todos os países) com `default` (os já marcados) e,
     se quiser, `parameters` (os padrões dos números da tela) e `weights` (os pesos das sub-notas);
-    `studies/countries_value.md`: o prompt da etapa de comparação de valor dos Países;
+    `studies/countries_value.md`: o prompt da etapa de comparação de valor dos Países; `studies/topics_network.md` e
+    `studies/topics_value.md`: as etapas por rede e do valor das categorias dos Assuntos (`options: networks` faz a
+    tela listar as redes; `default_country`, o país que vem marcado);
     `studies/scale.md`: as faixas da nota para cada nível, iguais para todas as visões.
 
 ### Camadas do app
@@ -202,7 +213,8 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
   de cada chamada à IA. `Account` é uma conta numa rede, com os mercados-alvo; `AccountMetric` é uma medição dela,
   com `source` (`manual` hoje) e `data` para o que cada rede tiver a mais. `Study` é um estudo de uma visão (e de um
   país, quando a visão pede), com o prompt usado, as fontes e o custo; `StudyItem` é um item dele, com uma linha por
-  assunto, para dar para comparar as notas ao longo do tempo.
+  assunto, para dar para comparar as notas ao longo do tempo. `Category` é a base global de categorias; um item de
+  Assuntos aponta para a sua com `category_id`.
 - **`migrations/`:** migrações do Alembic, aplicadas sozinhas quando o app sobe. Depois de mudar um model, gere uma
   nova com `alembic revision --autogenerate -m "<o que mudou>"` (dentro da imagem de teste) e revise o arquivo.
 - **`app/lib/`:** integração com o que é de fora e não é IA. Recebe parâmetros e devolve resultados, sem conhecer
@@ -239,9 +251,13 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
     países) e registra medições.
   - **`studies`:** põe um estudo na fila (um por visão de cada vez) com o que foi marcado e os parâmetros, roda a
     pesquisa com o medidor da visão (`MeasureNetworks`, uma chamada; `MeasureCountries`, a comparação de valor e um
-    perfil por país) e grava os itens, com o nível tirado da nota pela escala de `content/studies/scale.md`. Os
-    números da tela de cada visão estão em `VIEW_SPECS` e `NUMBER_PARAMETERS`. O que não foi marcado é copiado do estudo atual com `measured_in_study_id` apontando para o estudo em que foi medido: nas
-    métricas ao longo do tempo, só entram os itens com esse campo vazio. Lista o histórico e acha o estudo atual.
+    perfil por país; `MeasureTopics`, em alta no país, em cada rede e o valor das categorias) e grava os itens,
+    com o nível tirado da nota pela escala de `content/studies/scale.md`. Os números da tela de cada visão estão em
+    `VIEW_SPECS` e `NUMBER_PARAMETERS`. Nas visões que copiam (`carries_unselected`), o que não foi marcado é copiado
+    do estudo atual com `measured_in_study_id` apontando para o estudo em que foi medido: nas métricas ao longo do
+    tempo, só entram os itens com esse campo vazio. Lista o histórico e acha o estudo atual (por país, nas visões
+    com `needs_country`).
+  - **`categories`:** a base de categorias: `ResolveCategory` acha a categoria pelo identificador ou cria uma nova.
   - **`generations`:** cria uma geração (valida os campos do algoritmo e as estratégias e põe a primeira etapa na fila),
     transforma o formulário em destinos (`BuildTargets`), lê e atualiza os parâmetros do algoritmo
     (`ReadParameters`, `UpdateParameters`), lista com filtros e apaga o original.

@@ -1,10 +1,12 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.lib.countries import ListCountries
 from app.models import Study, StudyState
 from app.services.jobs import EnqueueJob
 from app.services.studies.invalid_study import InvalidStudy
 from app.services.studies.study_options import ListStudyOptions
+from app.services.studies.study_outputs import VIEW_SPECS
 from app.services.studies.study_parameters import StudyParameters
 from app.services.studies.study_prompt import LoadStudyPrompt
 
@@ -18,6 +20,11 @@ class RequestStudy:
     def execute(self, instance: str, view: str, subjects: list[str], parameters: StudyParameters,
                 country: str | None = None) -> Study:
         prompt = LoadStudyPrompt().execute(view)
+        if VIEW_SPECS[view].needs_country:
+            if country not in {item.code for item in ListCountries().execute()}:
+                raise InvalidStudy("escolha o país do estudo")
+        else:
+            country = None
         known = [option.key for option in ListStudyOptions(self.session).execute(view).options]
         chosen = [key for key in known if key in set(subjects)]
         if not chosen:

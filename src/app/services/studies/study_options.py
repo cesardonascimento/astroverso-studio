@@ -29,9 +29,12 @@ class ListStudyOptions:
 
     def execute(self, view: str) -> StudyOptions:
         prompt = LoadStudyPrompt().execute(view)
-        if prompt.country_options:
+        if prompt.options_source == "countries":
             countries = [StudyOption(country.code, country.name) for country in ListCountries().execute()]
             return StudyOptions(options=countries, selected=prompt.defaults)
+        if prompt.options_source == "networks":
+            networks = [StudyOption(subject_key(name), name) for name in LoadStudyPrompt().execute("networks").subjects]
+            return StudyOptions(options=networks, selected=[option.key for option in networks])
         options = [StudyOption(subject_key(name), name) for name in prompt.subjects]
         current = CurrentStudy(self.session).execute(view)
         known = {option.key for option in options}

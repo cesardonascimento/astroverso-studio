@@ -8,8 +8,18 @@
 <form method="post" action="/studies/{{ view }}">
   <div class="row g-3">
     <div class="col-lg-7">
+      {% if spec.needs_country %}
+      <div class="card mb-3">
+        <div class="card-header"><h3 class="card-title">País</h3></div>
+        <div class="card-body">
+          <select class="form-select" name="country">
+            {% for item in countries %}<option value="{{ item.code }}" {% if item.code == country %}selected{% endif %}>{{ item.name }} ({{ item.code }})</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+      {% endif %}
       <div class="card">
-        <div class="card-header"><h3 class="card-title">O que atualizar</h3></div>
+        <div class="card-header"><h3 class="card-title">{{ "Redes a pesquisar" if spec.needs_country else "O que atualizar" }}</h3></div>
         <div class="card-body">
           {% if options | length > 20 %}
           <div x-data="{ q: '' }">
@@ -33,7 +43,7 @@
             {% endfor %}
           </div>
           {% endif %}
-          <div class="form-hint mt-2">Quanto menos itens, mais barato. O que ficar de fora é copiado do estudo atual com a tag desatualizado.</div>
+          <div class="form-hint mt-2">Quanto menos itens, mais barato.{% if spec.carries_unselected %} O que ficar de fora é copiado do estudo atual com a tag desatualizado.{% else %} Cada rede marcada tem a própria pesquisa do que está em alta nela.{% endif %}</div>
         </div>
       </div>
     </div>

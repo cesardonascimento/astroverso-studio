@@ -18,6 +18,7 @@ class StudyState:
 class StudyView:
     NETWORKS = "networks"
     COUNTRIES = "countries"
+    TOPICS = "topics"
 
 
 class Study(Timestamps, Base):

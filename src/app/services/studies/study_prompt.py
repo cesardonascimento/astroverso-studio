@@ -22,7 +22,8 @@ class StudyPrompt:
     text: str
     scale: Scale
     subjects: list[str] = field(default_factory=list)
-    country_options: bool = False
+    options_source: str = ""
+    default_country: str = ""
     defaults: list[str] = field(default_factory=list)
     parameter_defaults: dict = field(default_factory=dict)
     weights: dict = field(default_factory=dict)
@@ -41,7 +42,8 @@ class LoadStudyPrompt:
                            description=str(document.meta.get("description", "")), text=document.body,
                            scale=Scale(levels=levels, text=scale.body),
                            subjects=self._list(document.meta.get("subjects", "")),
-                           country_options=document.meta.get("options") == "countries",
+                           options_source=str(document.meta.get("options", "")),
+                           default_country=str(document.meta.get("default_country", "")),
                            defaults=self._list(document.meta.get("default", "")),
                            parameter_defaults=dict(document.meta.get("parameters") or {}),
                            weights=dict(document.meta.get("weights") or {}))

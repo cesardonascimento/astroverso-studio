@@ -4,7 +4,9 @@ from app.ai.claude import ClaudeCallFailed, ClaudeUsage, StructuredResult, WebSo
 from app.config import settings
 from app.models import Job, LlmCall, Study, StudyState
 from app.services.studies import LoadStudyPrompt, ReadStudyParameters, RequestStudy
-from app.services.studies.study_outputs import CountryProfileOutput, ValueComparisonOutput
+from app.models import Category
+from app.services.studies.study_outputs import (CategoryValuesOutput, CountryProfileOutput, TrendsOutput,
+                                              ValueComparisonOutput)
 from app.worker import ClaimJob, RunJob
 
 RESULT = {"summary": "TikTok e YouTube pagam; Instagram está parado.", "items": [
@@ -36,6 +38,19 @@ PROFILES = {
            "sources": [{"url": "https://example.com/br", "title": "Digital 2026 Brazil", "official": False}]}}
 
 
+def topic(key, name, category, score, measured=True):
+    return {"key": key, "name": name, "category": {"key": category, "name": category.title(), "description": "d"},
+            "hype": sub(score, measured), "why": f"porque {name}", "angle": f"ângulo {name}",
+            "sources": [{"url": f"https://example.com/{key}", "title": name, "official": False}]}
+
+
+TOPICS = {
+    "country": [topic("gta-6", "Lançamento do GTA 6", "jogos", 90), topic("taxa-selic", "Taxa Selic", "financas", 60)],
+    "TikTok": [topic("gta-6", "GTA 6 no TikTok", "Jogos", 95), topic("danca-x", "Dança X", "jogos", 70, False)],
+    "YouTube": [topic("taxa-selic", "Selic", "finanças", 40)],
+}
+
+
 class FakeResearch:
     def __init__(self):
         self.calls = []
@@ -45,6 +60,16 @@ class FakeResearch:
     def execute(self, system, user, output, web_search=None):
         self.calls.append((system, user, web_search))
         usage = ClaudeUsage("claude-haiku-5-5", 20000, 3000, 1000, web_searches=7)
+        if output is TrendsOutput:
+            network = next((key for key in TOPICS if f"Rede estudada: {key}." in user), "country")
+            if network in self.failing:
+                raise ClaudeCallFailed("sem tendências", ClaudeUsage("claude-haiku-5-5", 500, 0, 5), permanent=True)
+            return StructuredResult(output.model_validate({"summary": "clima", "topics": TOPICS[network]}), usage,
+                                    [WebSource(f"https://example.com/trends-{network}", "Tendências")])
+        if output is CategoryValuesOutput:
+            items = [{"key": key, "value": sub(score), "raw_values": [f"CPM {key}"], "sources": []}
+                     for key, score in (("jogos", 45), ("financas", 90)) if f"- {key}:" in user]
+            return StructuredResult(output.model_validate({"summary": "finanças paga mais", "items": items}), usage, [])
         if output is ValueComparisonOutput:
             if "value" in self.failing:
                 raise ClaudeCallFailed("sem comparação", ClaudeUsage("claude-haiku-5-5", 500, 0, 5), permanent=True)
@@ -232,3 +257,47 @@ def test_countries_keep_unselected_and_survive_failures(client, session, databas
     client.post("/studies/countries", data={"subjects": ["BR", "DE"]})
     run_queue(session, database_url, tmp_path)
     assert session.query(Study).order_by(Study.id.desc()).first().state == StudyState.FAILED
+
+
+def test_topics_study_merges_country_and_networks_and_grows_the_category_base(client, session, database_url,
+                                                                             research, tmp_path):
+    page = client.get("/studies/topics/new").text
+    assert 'name="country"' in page and 'value="BR" selected' in page and 'value="tiktok" checked' in page
+    client.post("/studies/topics", data={"country": "BR", "subjects": ["tiktok", "youtube"]})
+    run_queue(session, database_url, tmp_path)
+
+    study = session.query(Study).one()
+    assert study.state == StudyState.DONE and study.country == "BR"
+    items = {item.subject: item for item in study.items}
+    assert set(items) == {"gta-6", "taxa-selic", "danca-x"}
+    assert items["gta-6"].hype_score == 90 and items["gta-6"].details["networks"]["tiktok"]["score"] == 95
+    assert items["danca-x"].details["country_hype"] is None and items["danca-x"].hype_score == 70
+    assert items["taxa-selic"].details["networks"]["youtube"]["score"] == 40
+    assert items["taxa-selic"].monetization_score == 90 and items["gta-6"].monetization_score == 45
+    assert {category.slug for category in session.query(Category)} == {"jogos", "financas"}
+    assert items["gta-6"].category_id == items["danca-x"].category_id
+
+    network_call = next(call[1] for call in research.calls if "Rede estudada: TikTok." in call[1])
+    assert "- gta-6: Lançamento do GTA 6" in network_call and "- jogos: Jogos" in network_call
+    page = client.get("/studies/topics?country=BR").text
+    assert "No país" in page and "TikTok" in page and "Ideia de corte" in page and "Jogos" in page
+
+    client.post("/studies/topics", data={"country": "BR", "subjects": ["tiktok"]})
+    run_queue(session, database_url, tmp_path)
+    assert session.query(Category).count() == 2
+    latest = session.query(Study).order_by(Study.id.desc()).first()
+    assert {item.subject for item in latest.items} == {"gta-6", "taxa-selic", "danca-x"}
+    assert all(item.measured_in_study_id is None for item in latest.items)
+
+
+def test_topics_need_a_country_and_survive_a_failing_network(client, session, database_url, research, tmp_path):
+    assert client.post("/studies/topics", data={"country": "", "subjects": ["tiktok"]}).status_code == 422
+    research.failing = {"TikTok"}
+    client.post("/studies/topics", data={"country": "DE", "subjects": ["tiktok", "youtube"]})
+    run_queue(session, database_url, tmp_path)
+
+    study = session.query(Study).one()
+    assert study.state == StudyState.DONE and "TikTok: sem tendências" in study.last_error
+    assert {item.subject for item in study.items} == {"gta-6", "taxa-selic"}
+    page = client.get("/studies/topics").text
+    assert "Alemanha" in page

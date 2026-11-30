@@ -72,12 +72,50 @@ class CountryProfileOutput(BaseModel):
     sources: list[SourceOutput]
 
 
+class CategoryChoiceOutput(BaseModel):
+    key: str = Field(description="o identificador de uma categoria da lista; ou um novo, curto, em minúsculas")
+    name: str
+    description: str = Field(description="o que entra nessa categoria, em uma frase")
+
+
+class TopicOutput(BaseModel):
+    key: str = Field(description="identificador curto do assunto, em minúsculas e com hífens; reaproveite o da "
+                                 "lista quando for o mesmo assunto")
+    name: str
+    category: CategoryChoiceOutput
+    hype: SubScoreOutput
+    why: str = Field(description="por que está em alta agora, em 1 ou 2 frases")
+    angle: str = Field(description="uma ideia de corte ou de ângulo para um vídeo curto sobre o assunto")
+    sources: list[SourceOutput]
+
+
+class TrendsOutput(BaseModel):
+    summary: str = Field(description="o clima do momento, em 2 ou 3 frases")
+    topics: list[TopicOutput]
+
+
+class CategoryValueOutput(BaseModel):
+    key: str = Field(description="o identificador da categoria, exatamente como veio no pedido")
+    value: SubScoreOutput
+    raw_values: list[str] = Field(description="valores achados, com rede, moeda e ano; vazio se não achou")
+    sources: list[SourceOutput]
+
+
+class CategoryValuesOutput(BaseModel):
+    summary: str = Field(description="quais nichos pagam mais, em 1 ou 2 frases")
+    items: list[CategoryValueOutput]
+
+
 @dataclass(frozen=True)
 class ViewSpec:
     number_parameters: tuple[str, ...]
+    needs_country: bool = False
+    carries_unselected: bool = True
 
 
 VIEW_SPECS = {
     StudyView.NETWORKS: ViewSpec(("web_searches",)),
     StudyView.COUNTRIES: ViewSpec(("comparison_searches", "country_searches", "web_pages")),
+    StudyView.TOPICS: ViewSpec(("topic_count", "trend_searches", "network_trend_searches", "category_searches",
+                                "web_pages"), needs_country=True, carries_unselected=False),
 }

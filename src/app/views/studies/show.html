@@ -2,7 +2,7 @@
 {% from "studies/_macros.html" import study_state %}
 {% block title %}Estudo #{{ study.id }}{% endblock %}
 {% block pretitle %}<div class="page-pretitle"><a href="/studies/{{ study.view }}">Estudos · {{ prompt.name }}</a></div>{% endblock %}
-{% block heading %}Estudo #{{ study.id }} {% if is_current %}<span class="badge bg-primary-lt">atual</span>{% elif study.state == "DONE" %}<span class="badge bg-secondary-lt">anterior</span>{% endif %}{% endblock %}
+{% block heading %}Estudo #{{ study.id }}{% if study.country %} · {{ country_names.get(study.country, study.country) }}{% endif %} {% if is_current %}<span class="badge bg-primary-lt">atual</span>{% elif study.state == "DONE" %}<span class="badge bg-secondary-lt">anterior</span>{% endif %}{% endblock %}
 {% block content %}
 <div class="d-flex flex-wrap align-items-center gap-2 mb-3 text-secondary small">
   {{ study_state(study.state) }}

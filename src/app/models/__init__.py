@@ -1,6 +1,7 @@
 from app.models.account import Account
 from app.models.account_metric import AccountMetric, MetricSource
 from app.models.base import Base
+from app.models.category import Category
 from app.models.event import Event
 from app.models.export import Export, ExportState
 from app.models.generation import Generation, GenerationState
@@ -11,6 +12,6 @@ from app.models.output_version import OutputVersion, VersionKind
 from app.models.study import Study, StudyState, StudyView
 from app.models.study_item import StudyItem
 
-__all__ = ["Account", "AccountMetric", "Base", "Event", "Export", "ExportState", "Generation", "GenerationState", "Job",
-           "JobState", "LlmCall", "MetricSource", "Output", "OutputState", "OutputVersion", "Study", "StudyItem",
-           "StudyState", "StudyView", "VersionKind"]
+__all__ = ["Account", "AccountMetric", "Base", "Category", "Event", "Export", "ExportState", "Generation",
+           "GenerationState", "Job", "JobState", "LlmCall", "MetricSource", "Output", "OutputState", "OutputVersion",
+           "Study", "StudyItem", "StudyState", "StudyView", "VersionKind"]
