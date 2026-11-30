@@ -4,15 +4,15 @@
   <div class="col-md-6 col-xl-4">
     <div class="card h-100">
       <div class="card-body">
-        <div class="d-flex align-items-center gap-2 mb-2">
+        <div class="d-flex align-items-center gap-2 mb-3">
           <h3 class="card-title m-0">{{ item.label }}</h3>
           {{ item_tags(item) }}
         </div>
         {{ thermometer("Monetização", item.monetization_level, item.monetization_score) }}
-        <p class="mb-2">{{ item.rationale }}</p>
-        {% if item.details.trend %}<p class="text-secondary small mb-2">{{ item.details.trend }}</p>{% endif %}
+        <p class="mb-3">{{ item.rationale }}</p>
+        {% if item.details.trend %}<p class="text-secondary small mb-3">{{ item.details.trend }}</p>{% endif %}
         {% for program in item.details.programs or [] %}
-        <details class="mb-1">
+        <details class="mb-2">
           <summary>{{ program.name }}
             {% if program.eligible_from_creator_country %}<span class="badge bg-green-lt ms-1">disponível</span>{% else %}<span class="badge bg-secondary-lt ms-1">fora do seu país</span>{% endif %}
           </summary>

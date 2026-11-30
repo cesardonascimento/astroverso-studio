@@ -13,8 +13,8 @@
 
 {% macro thermometer(title, level, score) -%}
 {% set label, color = LEVELS.get(level, (level, "secondary")) %}
-<div class="mb-2">
-  <div class="d-flex justify-content-between small mb-1">
+<div class="mb-4">
+  <div class="d-flex justify-content-between small mb-2">
     <span class="text-secondary">{{ title }}</span>
     <span><span class="badge bg-{{ color }}-lt">{{ label }}</span> <span class="text-secondary">{{ score }}/100</span></span>
   </div>
@@ -76,12 +76,12 @@
 
 {% macro subscore(sub) -%}
 {% set label, color = LEVELS.get(sub.level, (sub.level, "secondary")) %}
-<div class="mb-2">
+<div class="mb-3">
   <div class="d-flex justify-content-between align-items-center small">
     <span>{{ sub.label }} {% if sub.measured %}<span class="badge bg-green-lt" title="Vem de um dado com fonte desta pesquisa">medido</span>{% else %}<span class="badge bg-secondary-lt" title="Estimado por um sinal indireto">inferido</span>{% endif %}</span>
     <span><span class="badge bg-{{ color }}-lt">{{ label }}</span> <span class="text-secondary">{{ sub.score }}/100</span></span>
   </div>
-  <div class="progress study-bar mt-1"><div class="progress-bar bg-{{ color }}" style="width: {{ sub.score }}%"></div></div>
+  <div class="progress study-bar mt-2"><div class="progress-bar bg-{{ color }}" style="width: {{ sub.score }}%"></div></div>
   <div class="small text-secondary mt-1">{{ sub.evidence }} <span class="text-muted">· vale {{ sub.weight }}% do potencial</span></div>
 </div>
 {%- endmacro %}
