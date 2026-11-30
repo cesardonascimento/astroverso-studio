@@ -1,9 +1,13 @@
+import json
+
 import pytest
 from sqlalchemy import select
 
 from app.algorithms.base import Algorithm, Parameter, ParameterChoice
 from app.algorithms.corte.build_prompt import BuildCutPrompt
+from app.algorithms.corte.files import transcript_key
 from app.algorithms.corte.remove_silences import RemoveSilences
+from app.dependencies import upload_file
 from app.lib.ffmpeg import RenderVerticalCut, SubtitleStyle
 from app.lib.media import Segment, Word
 from app.models import Event, Generation, VersionKind
@@ -96,8 +100,11 @@ def test_custom_value_is_shown_as_custom(client, session):
     assert "choice: 'custom'" in page and 'value="0.8"' in page
 
 
-def test_approving_with_parameters_updates_generation(client, session):
+def test_approving_with_parameters_updates_generation(client, session, test_bucket, tmp_path):
     output = awaiting_approval(session)
+    transcript = tmp_path / "transcript.json"
+    transcript.write_text(json.dumps([Word(f"palavra{i}.", i * 0.5, i * 0.5 + 0.4).to_dict() for i in range(40)]))
+    upload_file().execute(transcript, transcript_key(output.generation_id))
     client.post(f"/outputs/{output.id}/approve", data={
         "title": "Título", "hook_text": "olha isso", "caption": "legenda", "hashtags": "#a #b",
         "segment_start": ["1.9", "9.9"], "segment_end": ["6.25", "14.25"],
