@@ -2,11 +2,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import GrowthAnalysis, GrowthState
+from app.services.growth.find_precedents import PRECEDENTS_STEP
 from app.services.growth.growth_parameters import GrowthParameters
 from app.services.growth.invalid_growth import InvalidGrowth
 from app.services.jobs import EnqueueJob
-
-GROWTH_STEP = "growth"
 
 
 class RequestGrowthAnalysis:
@@ -22,5 +21,5 @@ class RequestGrowthAnalysis:
                                   effort=parameters.effort, goals=parameters.goals, parameters=parameters.numbers)
         self.session.add(analysis)
         self.session.flush()
-        EnqueueJob(self.session).execute(instance, None, GROWTH_STEP, growth_analysis_id=analysis.id)
+        EnqueueJob(self.session).execute(instance, None, PRECEDENTS_STEP, growth_analysis_id=analysis.id)
         return analysis

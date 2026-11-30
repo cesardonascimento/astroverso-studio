@@ -1,0 +1,65 @@
+{% from "macros.html" import network_logo, country_flag %}
+{% set BASES = {"estudo": ("estudo", "green"), "precedente": ("precedente", "blue"), "inferido": ("inferido", "secondary")} %}
+{% if analysis.summary %}<p class="mb-4">{{ analysis.summary }}</p>{% endif %}
+<div class="row row-cards mb-4">
+  {% for path in analysis.paths %}
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header">
+        <div>
+          <div class="text-secondary small mb-1">{{ goal_names.get(path.goal, path.goal) }}</div>
+          <h3 class="card-title">{{ path.title }}</h3>
+        </div>
+      </div>
+      <div class="card-body">
+        <p class="mb-4">{{ path.pitch }}</p>
+        <div class="mb-4">
+          {% for account in path.accounts %}
+          <div class="mb-3">
+            <div>{{ network_logo(account.network) }}<strong>{{ account.name }}</strong>{% if account.is_new %} <span class="badge bg-yellow-lt">conta nova</span>{% endif %}</div>
+            <div class="text-secondary small mt-1">{{ country_flag(account.country) }}{{ country_names.get(account.country, account.country) }} · {{ account.niche_name }} · {{ account.videos_per_week }} vídeos por semana</div>
+          </div>
+          {% endfor %}
+        </div>
+        <div class="row g-3 mb-3">
+          <div class="col-sm-6">
+            <div class="text-secondary small">Até monetizar</div>
+            <div>{{ path.time_to_monetize }}</div>
+          </div>
+          <div class="col-sm-6">
+            <div class="text-secondary small">Renda depois</div>
+            <div>{{ path.income_range }}{% if not path.income_measured %} <span class="badge bg-secondary-lt">inferido</span>{% endif %}</div>
+          </div>
+        </div>
+        <details class="mb-2">
+          <summary>Linha editorial das contas</summary>
+          {% for account in path.accounts %}
+          <div class="mt-3 small">
+            <div class="fw-bold mb-1">{{ network_logo(account.network) }}{{ account.name }}</div>
+            <div class="mb-1"><span class="text-secondary">Papel:</span> {{ account.role }}</div>
+            <div class="mb-1"><span class="text-secondary">Público:</span> {{ account.audience }}</div>
+            <div class="mb-1"><span class="text-secondary">Linha:</span> {{ account.editorial_line }}</div>
+            {% if account.strategies %}<div><span class="text-secondary">Estratégias:</span> {{ account.strategies | join(", ") }}</div>{% endif %}
+          </div>
+          {% endfor %}
+        </details>
+        <details class="mb-2">
+          <summary>Riscos ({{ path.risks | length }})</summary>
+          <ul class="small mt-2 mb-0">{% for risk in path.risks %}<li>{{ risk }}</li>{% endfor %}</ul>
+        </details>
+        <details>
+          <summary>Evidências ({{ path.evidence | length }})</summary>
+          <ul class="list-unstyled small mt-2 mb-0">
+            {% for evidence in path.evidence %}
+            {% set label, color = BASES.get(evidence.basis, ("inferido", "secondary")) %}
+            <li class="mb-2"><span class="badge bg-{{ color }}-lt me-1">{{ label }}</span>{{ evidence.claim }}
+              {% if (evidence.reference.startswith("https://") or evidence.reference.startswith("http://")) %}<a href="{{ evidence.reference }}" target="_blank" rel="noopener">fonte</a>{% elif evidence.reference %}<span class="text-secondary">({{ evidence.reference }})</span>{% endif %}</li>
+            {% endfor %}
+          </ul>
+        </details>
+        {% if path.dropped %}<div class="text-secondary small mt-3">Contas descartadas: {{ path.dropped | join("; ") }}</div>{% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>

@@ -1,0 +1,30 @@
+{% from "macros.html" import network_logo, country_flag %}
+{% macro source(url) %}{% if url.startswith("https://") or url.startswith("http://") %} <a href="{{ url }}" target="_blank" rel="noopener">fonte</a>{% endif %}{% endmacro %}
+{% if analysis.precedents %}
+<div class="card mb-4">
+  <div class="card-header"><h3 class="card-title">Precedentes</h3></div>
+  <div class="card-body">
+    {% if analysis.context.precedents_summary %}<p>{{ analysis.context.precedents_summary }}</p>{% endif %}
+    {% for item in analysis.precedents %}
+    <details class="mb-3">
+      <summary>{{ item.category }} · {{ country_flag(item.country) }}{{ country_names.get(item.country, item.country) }} · {{ network_logo(item.network) }}{{ item.network }} ({{ item.cases | length }} casos){% if not item.verified %} <span class="badge bg-secondary-lt">não verificado</span>{% endif %}</summary>
+      <div class="small mt-2">
+        {% for case in item.cases %}
+        <div class="mb-2"><strong>{{ case.who }}</strong>: {{ case.what }}. {{ case.numbers }}{% if case.timeframe %} · {{ case.timeframe }}{% endif %}{{ source(case.source_url) }}</div>
+        {% endfor %}
+        {% for benchmark in item.benchmarks %}
+        <div class="mb-2"><span class="text-secondary">{{ benchmark.metric }}:</span> {{ benchmark.value }}{{ source(benchmark.source_url) }}</div>
+        {% endfor %}
+        {% if item.lessons %}<div class="text-secondary">{{ item.lessons }}</div>{% endif %}
+      </div>
+    </details>
+    {% endfor %}
+    {% if analysis.sources %}
+    <details>
+      <summary>Páginas vistas ({{ analysis.sources | length }})</summary>
+      <ul class="small mt-2 mb-0">{% for source in analysis.sources %}<li><a href="{{ source.url }}" target="_blank" rel="noopener">{{ source.title or source.url }}</a></li>{% endfor %}</ul>
+    </details>
+    {% endif %}
+  </div>
+</div>
+{% endif %}

@@ -84,6 +84,15 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
   studio junta, sem IA, os estudos atuais (Redes com programas e requisitos, Países, Assuntos e as melhores combinações
   das Categorias), as contas com a última medição e as estratégias do catálogo, e guarda essa cópia na análise, em
   **Dados usados**. Cada análise é nova e roda na fila; as anteriores ficam no histórico.
+  - **Precedentes:** o Claude pesquisa na web casos reais de contas que cresceram ou monetizaram nas melhores
+    combinações de nicho, país e rede (sem combinações, ele escolhe as mais promissoras), com os números, o prazo,
+    referências de mercado e a URL de cada fonte. Uma combinação sem caso com fonte desta pesquisa fica **não
+    verificada**.
+  - **Caminhos:** com os dados e os precedentes, o Claude monta um caminho por objetivo: a aposta, as contas
+    (existentes ou novas) com rede, país, nicho (um por conta), público, linha editorial, ritmo e estratégias do
+    catálogo, o prazo até monetizar, a renda estimada (marcada como inferida sem precedente), os riscos e as
+    evidências de cada afirmação (estudo, precedente ou inferido). Uma conta numa rede fora do catálogo ou de outra
+    rede é descartada e aparece no card; o ritmo somado respeita os vídeos por semana informados.
 - **Gasto do mês:** uma barra fina logo abaixo do topo mostra o ícone do Claude e quanto o studio gastou com ele
   desde o dia 1 do mês (no fuso de `TZ`), somando o custo de cada chamada registrada (tokens e buscas). Atualiza
   sozinho a cada minuto. Gastos feitos com a mesma chave fora do studio não entram.
@@ -230,7 +239,8 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
     `studies/scale.md`: as faixas da nota para cada nível, iguais para todas as visões.
   - `growth/analysis.md`: os prazos para um estudo ser considerado velho (`stale_days`), quantas combinações e
     assuntos entram no contexto e os padrões da tela; `growth/goals/*.md`: um objetivo por arquivo, com `name`,
-    `description` e `order` no cabeçalho e no corpo o que o caminho prioriza.
+    `description` e `order` no cabeçalho e no corpo o que o caminho prioriza; `growth/precedents.md` e
+    `growth/paths.md`: os prompts das etapas de precedentes e de caminhos.
 
 ### Camadas do app
 
@@ -293,8 +303,10 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
     com `needs_country`).
   - **`categories`:** a base de categorias: `ResolveCategory` acha a categoria pelo identificador ou cria uma nova, e
     `RankCategoryCombinations` monta as combinações de país e rede de cada uma com os estudos atuais.
-  - **`growth`:** põe uma análise de crescimento na fila (uma de cada vez) e monta o contexto dela
-    (`BuildGrowthContext`), com os avisos de estudo faltando ou velho.
+  - **`growth`:** põe uma análise de crescimento na fila (uma de cada vez) e roda as duas etapas, cada uma um job
+    (uma falha não refaz a anterior): `growth.precedents` monta o contexto (`BuildGrowthContext`, com os avisos de
+    estudo faltando ou velho) e pesquisa os precedentes (`FindPrecedents`); `growth.paths` monta os caminhos
+    (`DraftPaths`), validando contas, redes, países e estratégias contra o catálogo.
   - **`generations`:** cria uma geração (valida os campos do algoritmo e as estratégias e põe a primeira etapa na fila),
     transforma o formulário em destinos (`BuildTargets`), lê e atualiza os parâmetros do algoritmo
     (`ReadParameters`, `UpdateParameters`), lista com filtros e apaga o original.

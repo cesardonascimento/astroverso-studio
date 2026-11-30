@@ -1,4 +1,12 @@
 {% with context = analysis.context, warnings = analysis.context.warnings %}
 {% include "growth/_warnings.html" %}
+{% include "growth/_paths.html" %}
+{% include "growth/_precedents.html" %}
 {% include "growth/_context.html" %}
 {% endwith %}
+{% if analysis.prompt_text %}
+<details class="mt-4">
+  <summary>Prompt usado</summary>
+  <pre class="mt-2 small" style="white-space: pre-wrap">{{ analysis.prompt_text }}</pre>
+</details>
+{% endif %}

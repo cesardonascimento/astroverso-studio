@@ -24,7 +24,7 @@ class RunGrowthJob:
         try:
             with open_session(self.database_url) as session:
                 job = session.get(Job, job_id)
-                RunGrowthAnalysis(session).execute(session.get(GrowthAnalysis, job.growth_analysis_id))
+                RunGrowthAnalysis(session).execute(session.get(GrowthAnalysis, job.growth_analysis_id), job.step)
                 job.state = JobState.DONE
                 job.locked_until = None
                 job.last_error = None
