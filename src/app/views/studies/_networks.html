@@ -4,11 +4,11 @@
   <div class="col-md-6 col-xl-4">
     <div class="card h-100">
       <div class="card-body">
-        <div class="d-flex align-items-center gap-2 mb-3">
+        <div class="d-flex align-items-center gap-2 mb-1">
           <h3 class="card-title m-0">{{ item.label }}</h3>
           {{ item_tags(item) }}
-          {{ updated_at(item) }}
         </div>
+        {{ updated_at(item) }}
         {{ thermometer("Monetização", item.monetization_level, item.monetization_score) }}
         <p class="mb-3">{{ item.rationale }}</p>
         {% if item.details.trend %}<p class="text-secondary small mb-3">{{ item.details.trend }}</p>{% endif %}

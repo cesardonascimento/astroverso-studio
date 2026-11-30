@@ -44,7 +44,7 @@
 
 {% macro updated_at(item) -%}
 {% set label = "atualizado em " ~ (item.updated_at | local_time("%d/%m/%Y")) %}
-<span class="ms-auto d-inline-flex align-items-center gap-1 text-secondary small text-nowrap">{{ icon("clock", "icon") }}{% if item.measured_in_study_id %}<a class="text-reset" href="/studies/{{ item.measured_in_study_id }}" title="Medido no estudo #{{ item.measured_in_study_id }}">{{ label }}</a>{% else %}{{ label }}{% endif %}</span>
+<div class="d-flex align-items-center gap-1 text-secondary small mb-3">{{ icon("clock", "icon") }}{% if item.measured_in_study_id %}<a class="text-reset" href="/studies/{{ item.measured_in_study_id }}" title="Medido no estudo #{{ item.measured_in_study_id }}">{{ label }}</a>{% else %}{{ label }}{% endif %}</div>
 {%- endmacro %}
 
 {% macro item_tags(item) -%}
