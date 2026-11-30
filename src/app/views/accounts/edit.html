@@ -1,0 +1,44 @@
+{% extends "layout.html" %}
+{% from "macros.html" import icon %}
+{% block title %}Conta{% endblock %}
+{% block pretitle %}<div class="page-pretitle">Contas</div>{% endblock %}
+{% block heading %}{{ form.name if account_id else "Nova conta" }}{% endblock %}
+{% block content %}
+{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+<form method="post" action="/accounts{% if account_id %}/{{ account_id }}{% endif %}">
+  <div class="row g-3">
+    <div class="col-md-4">
+      <label class="form-label required" for="network">Rede</label>
+      <select class="form-select" id="network" name="network">
+        {% for network in networks %}<option value="{{ network.id }}" {% if network.id == form.network %}selected{% endif %}>{{ network.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label required" for="name">Nome</label>
+      <input class="form-control" id="name" name="name" value="{{ form.name }}" placeholder="como você chama esta conta">
+    </div>
+    <div class="col-md-4">
+      <label class="form-label" for="handle">@ na rede</label>
+      <div class="input-group">
+        <span class="input-group-text">@</span>
+        <input class="form-control" id="handle" name="handle" value="{{ form.handle }}">
+      </div>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label required" for="markets">Mercados-alvo</label>
+      <select class="form-select" id="markets" name="markets" multiple size="10">
+        {% for country in countries %}<option value="{{ country.code }}" {% if country.code in form.markets %}selected{% endif %}>{{ country.name }} ({{ country.code }})</option>{% endfor %}
+      </select>
+      <div class="form-hint">Os países para onde o conteúdo desta conta é feito. Segure Ctrl para marcar mais de um.</div>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label" for="notes">Notas</label>
+      <textarea class="form-control" id="notes" name="notes" rows="10" placeholder="nicho, público, o que quiser lembrar">{{ form.notes }}</textarea>
+    </div>
+  </div>
+  <div class="mt-3 d-flex gap-2">
+    <button class="btn btn-primary">{{ icon("check", "icon me-1") }}Salvar</button>
+    <a class="btn" href="{{ '/accounts/%d' % account_id if account_id else '/accounts' }}">Voltar</a>
+  </div>
+</form>
+{% endblock %}

@@ -36,6 +36,9 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
 - **Envio por WebDAV:** quando um vídeo fica pronto, ele vai sozinho para a pasta `WEBDAV_DIR` do Nextcloud (ou outro
   WebDAV) como `yyyyMMddHHmm - título.mp4`, com um `.txt` ao lado com a legenda do post e as hashtags. Nunca
   sobrescreve: um nome repetido ganha ` (2)`. Uma falha no envio não estraga o vídeo e dá para enviar de novo.
+- **Contas:** cada página ou canal que você tem nas redes, com várias contas na mesma rede. Cada conta tem os
+  mercados-alvo (países) e um histórico de medições (seguidores e views em 30 dias), digitadas à mão por enquanto.
+  Uma conta arquivada sai da lista, mas o histórico fica.
 - **Configurações:** a página mostra o que está no `.env` (segredos mascarados), se o Whisper está na GPU ou na CPU,
   e testa a conexão com o WebDAV.
 - **Estratégias editáveis pelo site:** criar, editar (com prévia do markdown), apagar, importar e exportar no formato
@@ -169,7 +172,8 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
 - **`app/models/`:** as tabelas (SQLAlchemy), só dados. `Generation` é um pedido; `Output` é o resultado dele para
   uma rede; `OutputVersion` guarda cada versão do roteiro com a estratégia usada e o vídeo; `Job` é a fila de
   etapas, sempre de uma instância; `Event` é o histórico mostrado na página; `Export` é um envio; `LlmCall` é o custo
-  de cada chamada à IA.
+  de cada chamada à IA. `Account` é uma conta numa rede, com os mercados-alvo; `AccountMetric` é uma medição dela,
+  com `source` (`manual` hoje) e `data` para o que cada rede tiver a mais.
 - **`migrations/`:** migrações do Alembic, aplicadas sozinhas quando o app sobe. Depois de mudar um model, gere uma
   nova com `alembic revision --autogenerate -m "<o que mudou>"` (dentro da imagem de teste) e revise o arquivo.
 - **`app/lib/`:** integração com o que é de fora e não é IA. Recebe parâmetros e devolve resultados, sem conhecer
@@ -182,6 +186,7 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
   - **`lib/webdav`:** cria pastas, confere se um arquivo existe, envia e testa a conexão.
   - **`lib/media.py`:** `Word` e `Segment`, os tipos que circulam entre `lib/` e `ai/`.
   - **`lib/content`:** lê e grava os `.md` com cabeçalho (frontmatter).
+  - **`lib/countries`:** a lista de países (código ISO 3166 e nome em português) usada nos mercados-alvo.
 - **`app/ai/`:** tudo que é IA, com a mesma regra da `lib/`.
   - **`ai/claude`:** uma chamada que devolve JSON validado por um model Pydantic, com o uso de tokens e o custo.
   - **`ai/whisper`:** transcrição com tempo por palavra (faster-whisper), na GPU quando houver.
@@ -198,6 +203,8 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
   YouTube). Nos testes, é aqui que se troca uma peça por uma falsa.
 - **`app/services/<domínio>/`:** as regras do studio, uma classe por feature com um método `execute`.
   - **`catalog`:** lê redes, estratégias e presets de legenda de `content/`.
+  - **`accounts`:** cria, edita e arquiva contas (a rede precisa existir em `content/` e os mercados na lista de
+    países) e registra medições.
   - **`generations`:** cria uma geração (valida os campos do algoritmo e as estratégias e põe a primeira etapa na fila),
     transforma o formulário em destinos (`BuildTargets`), lê e atualiza os parâmetros do algoritmo
     (`ReadParameters`, `UpdateParameters`), lista com filtros e apaga o original.

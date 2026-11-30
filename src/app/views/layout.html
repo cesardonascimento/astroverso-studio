@@ -29,6 +29,9 @@
           <li class="nav-item {% if path == '/generations/new' %}active{% endif %}">
             <a class="nav-link" href="/generations/new">{{ icon("plus", "nav-link-icon") }}<span class="nav-link-title">Nova geração</span></a>
           </li>
+          <li class="nav-item {% if path.startswith('/accounts') %}active{% endif %}">
+            <a class="nav-link" href="/accounts">{{ icon("users", "nav-link-icon") }}<span class="nav-link-title">Contas</span></a>
+          </li>
           <li class="nav-item {% if path.startswith('/strategies') %}active{% endif %}">
             <a class="nav-link" href="/strategies">{{ icon("bulb", "nav-link-icon") }}<span class="nav-link-title">Estratégias</span></a>
           </li>

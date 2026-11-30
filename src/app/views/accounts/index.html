@@ -1,0 +1,40 @@
+{% extends "layout.html" %}
+{% from "macros.html" import icon %}
+{% block title %}Contas{% endblock %}
+{% block heading %}Contas{% endblock %}
+{% block actions %}<a class="btn btn-primary" href="/accounts/new">{{ icon("plus", "icon me-1") }}Nova conta</a>{% endblock %}
+{% block content %}
+{% if not accounts %}
+<div class="empty">
+  <p class="empty-title">Nenhuma conta ainda</p>
+  <p class="empty-subtitle text-secondary">Cadastre cada página ou canal que você tem nas redes, com os países que ela mira.</p>
+  <div class="empty-action"><a class="btn btn-primary" href="/accounts/new">{{ icon("plus", "icon me-1") }}Nova conta</a></div>
+</div>
+{% else %}
+{% for network, group in accounts | groupby("network") %}
+<h3 class="mt-4 mb-2">{{ networks.get(network, network) }}</h3>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table">
+      <thead><tr><th>Conta</th><th>Mercados</th><th class="text-end">Seguidores</th><th class="text-end">Views em 30 dias</th><th>Medição</th></tr></thead>
+      <tbody>
+      {% for account in group %}
+        {% set latest = account.metrics[0] if account.metrics else none %}
+        <tr>
+          <td>
+            <a href="/accounts/{{ account.id }}">{{ account.name }}</a>
+            {% if account.handle %}<div class="text-secondary small">@{{ account.handle }}</div>{% endif %}
+          </td>
+          <td>{% for code in account.markets %}<span class="badge bg-secondary-lt me-1" title="{{ countries.get(code, code) }}">{{ code }}</span>{% endfor %}</td>
+          <td class="text-end">{{ (latest.followers if latest else none) | thousands }}</td>
+          <td class="text-end">{{ (latest.views_30d if latest else none) | thousands }}</td>
+          <td class="text-secondary">{{ latest.measured_at | local_time("%d/%m/%Y") if latest else "nunca" }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endfor %}
+{% endif %}
+{% endblock %}

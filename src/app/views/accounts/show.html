@@ -1,0 +1,37 @@
+{% extends "layout.html" %}
+{% from "macros.html" import icon %}
+{% block title %}{{ account.name }}{% endblock %}
+{% block pretitle %}<div class="page-pretitle">Contas · {{ networks.get(account.network, account.network) }}</div>{% endblock %}
+{% block heading %}{{ account.name }}{% if account.handle %} <span class="text-secondary fw-normal">@{{ account.handle }}</span>{% endif %}{% endblock %}
+{% block actions %}
+<div class="d-flex gap-2">
+  <a class="btn" href="/accounts/{{ account.id }}/edit">{{ icon("pencil", "icon me-1") }}Editar</a>
+  {% if not account.archived_at %}
+  <form method="post" action="/accounts/{{ account.id }}/archive" onsubmit="return confirm('Arquivar a conta {{ account.name }}? Ela some da lista, mas o histórico fica.')">
+    <button class="btn btn-ghost-danger" title="Arquivar">{{ icon("archive") }}</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}
+{% block content %}
+{% if account.archived_at %}<div class="alert alert-secondary">Conta arquivada em {{ account.archived_at | local_time("%d/%m/%Y") }}.</div>{% endif %}
+<div class="row row-cards">
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-body">
+        <div class="mb-3">
+          <div class="text-secondary small">Mercados-alvo</div>
+          {% for code in account.markets %}<span class="badge bg-secondary-lt me-1">{{ countries.get(code, code) }}</span>{% endfor %}
+        </div>
+        {% if account.notes %}
+        <div class="text-secondary small">Notas</div>
+        <div style="white-space: pre-line">{{ account.notes }}</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-8" id="metrics">
+    {% include "accounts/_metrics.html" %}
+  </div>
+</div>
+{% endblock %}

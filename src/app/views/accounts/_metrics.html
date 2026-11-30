@@ -1,0 +1,38 @@
+<div class="card">
+  <div class="card-header"><h3 class="card-title">Medições</h3></div>
+  <div class="card-body">
+    {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+    <form class="row g-2 align-items-end" hx-post="/accounts/{{ account.id }}/metrics" hx-target="#metrics">
+      <div class="col-sm">
+        <label class="form-label" for="followers">Seguidores</label>
+        <input class="form-control" id="followers" name="followers" inputmode="numeric">
+      </div>
+      <div class="col-sm">
+        <label class="form-label" for="views_30d">Views em 30 dias</label>
+        <input class="form-control" id="views_30d" name="views_30d" inputmode="numeric">
+      </div>
+      <div class="col-sm-auto">
+        <button class="btn btn-primary">{{ icon_svg("plus", "icon me-1") }}Registrar</button>
+      </div>
+    </form>
+  </div>
+  {% if account.metrics %}
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table">
+      <thead><tr><th>Quando</th><th class="text-end">Seguidores</th><th class="text-end">Views em 30 dias</th><th>Origem</th></tr></thead>
+      <tbody>
+      {% for metric in account.metrics %}
+        <tr>
+          <td class="text-secondary">{{ metric.measured_at | local_time("%d/%m/%Y %H:%M") }}</td>
+          <td class="text-end">{{ metric.followers | thousands }}</td>
+          <td class="text-end">{{ metric.views_30d | thousands }}</td>
+          <td class="text-secondary">{{ "à mão" if metric.source == "manual" else metric.source }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="card-body pt-0 text-secondary">Nenhuma medição ainda. Copie os números do painel da rede.</div>
+  {% endif %}
+</div>

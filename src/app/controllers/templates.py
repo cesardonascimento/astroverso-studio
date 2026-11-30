@@ -39,6 +39,13 @@ def clock(seconds: float | None) -> str:
 templates.env.filters["clock"] = clock
 
 
+def thousands(value: int | None) -> str:
+    return "—" if value is None else f"{value:,}".replace(",", ".")
+
+
+templates.env.filters["thousands"] = thousands
+
+
 @lru_cache
 def icon_svg(name: str, css_class: str) -> Markup:
     svg = (APP_DIR / "views" / "icons" / f"{name}.svg").read_text(encoding="utf-8")
