@@ -57,8 +57,7 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
     `countries.md`. O estudo tem duas etapas: uma pesquisa só compara o valor de todos os países marcados (tabelas de
     CPM e RPM costumam trazer vários países juntos), e cada país tem a própria pesquisa de perfil (usuários e
     crescimento de cada rede, tendências), com a leitura das páginas inteiras dos relatórios. Você escolhe os países
-    (vêm marcados os que já têm estudo, ou o Brasil no primeiro); um país que falhar é copiado do estudo anterior sem
-    estragar os outros.
+    (o Brasil vem marcado); um país que falhar é copiado do estudo anterior sem estragar os outros.
   - **Assuntos:** o que está em alta agora num país e em cada rede. Você escolhe o país e as redes. Antes de chamar
     o Claude, o studio lê as buscas em alta no Google do país (Google Trends, com o volume), as manchetes (Google
     Notícias), os artigos mais lidos da Wikipedia no país e, com `YOUTUBE_API_KEY`, os vídeos mais populares do

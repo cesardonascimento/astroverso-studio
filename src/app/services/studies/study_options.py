@@ -31,9 +31,7 @@ class ListStudyOptions:
         prompt = LoadStudyPrompt().execute(view)
         if prompt.options_source == "countries":
             countries = [StudyOption(country.code, country.name) for country in ListCountries().execute()]
-            current = CurrentStudy(self.session).execute(view)
-            studied = [item.subject for item in current.items] if current else []
-            return StudyOptions(options=countries, selected=studied or prompt.defaults)
+            return StudyOptions(options=countries, selected=prompt.defaults)
         if prompt.options_source == "networks":
             networks = [StudyOption(subject_key(name), name) for name in LoadStudyPrompt().execute("networks").subjects]
             return StudyOptions(options=networks, selected=[option.key for option in networks])
