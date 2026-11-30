@@ -30,7 +30,7 @@ class Settings(BaseSettings):
 
     anthropic_api_key: str
     llm_model: str = "claude-opus-5-5"
-    study_model: str = "claude-haiku-5-5"
+    study_model: str = "claude-sonnet-5-5"
     study_web_searches: int = 8
     study_effort: str = "medium"
     creator_country: str = "BR"

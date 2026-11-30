@@ -49,6 +49,9 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
   custo. Um item sem fontes nesta pesquisa (as buscas acabaram antes) ganha a tag **não verificado**.
   - **Redes:** a tendência de monetização de cada rede para vídeos curtos, com os programas de ganho, os requisitos,
     quanto pagam e se valem para o país onde o criador mora (`CREATOR_COUNTRY`).
+  - **Países:** que país está pagando mais pelo público de vídeos curtos: quanto rendem mil views em cada rede, o
+    idioma, o tamanho do público e como alcançá-lo morando no país do criador. Você escolhe os países (o Brasil vem
+    marcado).
 - **Configurações:** a página mostra o que está no `.env` (segredos mascarados), se o Whisper está na GPU ou na CPU,
   e testa a conexão com o WebDAV.
 - **Estratégias editáveis pelo site:** criar, editar (com prévia do markdown), apagar, importar e exportar no formato
@@ -179,8 +182,9 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
   - `networks/<rede>/strategies/*.md`: uma estratégia por arquivo, com `name` e `description` no cabeçalho e o texto
     no corpo;
   - `subtitles/*.md`: um preset de legenda por arquivo (fonte, tamanho, cores, palavras por vez);
-  - `studies/<visão>.md`: o prompt de cada visão de estudo, com `name`, `description` e `subjects` (o que estudar) no
-    cabeçalho; `studies/scale.md`: as faixas da nota para cada nível, iguais para todas as visões.
+  - `studies/<visão>.md`: o prompt de cada visão de estudo, com `name` e `description` no cabeçalho, mais o que dá
+    para estudar: `subjects` (uma lista) ou `options: countries` (todos os países) com `default` (os já marcados);
+    `studies/scale.md`: as faixas da nota para cada nível, iguais para todas as visões.
 
 ### Camadas do app
 

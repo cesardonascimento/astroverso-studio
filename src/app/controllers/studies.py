@@ -11,7 +11,7 @@ from app.services.studies import (EFFORTS, MODELS, WEB_SEARCH_LIMITS, CurrentStu
                                   StudyParameters)
 
 router = APIRouter()
-VIEWS = [StudyView.NETWORKS]
+VIEWS = [StudyView.NETWORKS, StudyView.COUNTRIES]
 ACTIVE = {StudyState.QUEUED, StudyState.RUNNING}
 
 

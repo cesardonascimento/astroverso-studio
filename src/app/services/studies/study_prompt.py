@@ -22,6 +22,8 @@ class StudyPrompt:
     text: str
     scale: Scale
     subjects: list[str] = field(default_factory=list)
+    country_options: bool = False
+    defaults: list[str] = field(default_factory=list)
 
 
 class LoadStudyPrompt:
@@ -33,7 +35,12 @@ class LoadStudyPrompt:
         scale = ReadMarkdown().execute(CONTENT_DIR / "studies" / "scale.md")
         levels = sorted(((str(name), int(minimum)) for name, minimum in scale.meta["levels"].items()),
                         key=lambda level: level[1])
-        subjects = [item.strip() for item in str(document.meta.get("subjects", "")).split(",") if item.strip()]
         return StudyPrompt(view=view, name=str(document.meta.get("name", view)),
                            description=str(document.meta.get("description", "")), text=document.body,
-                           scale=Scale(levels=levels, text=scale.body), subjects=subjects)
+                           scale=Scale(levels=levels, text=scale.body),
+                           subjects=self._list(document.meta.get("subjects", "")),
+                           country_options=document.meta.get("options") == "countries",
+                           defaults=self._list(document.meta.get("default", "")))
+
+    def _list(self, value) -> list[str]:
+        return [item.strip() for item in str(value).split(",") if item.strip()]

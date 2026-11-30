@@ -4,10 +4,10 @@ from app.ai.claude import ClaudeCallFailed, ClaudeUsage, StructuredResult, WebSo
 from app.config import settings
 from app.models import Job, LlmCall, Study, StudyState
 from app.services.studies import LoadStudyPrompt, ReadStudyParameters, RequestStudy
-from app.services.studies.networks_output import NetworksOutput
+from app.services.studies.study_outputs import CountriesOutput
 from app.worker import ClaimJob, RunJob
 
-RESULT = {"summary": "TikTok e YouTube pagam; Instagram está parado.", "networks": [
+RESULT = {"summary": "TikTok e YouTube pagam; Instagram está parado.", "items": [
     {"key": "tiktok", "name": "TikTok", "verified": True, "monetization_score": 80,
      "rationale": "programa aberto no Brasil", "trend": "subindo",
      "programs": [{"name": "Creator Rewards", "requirements": ["10 mil seguidores"], "payout": "US$ 0,30 por mil",
@@ -17,6 +17,14 @@ RESULT = {"summary": "TikTok e YouTube pagam; Instagram está parado.", "network
      "rationale": "Shorts paga pouco", "trend": "estável", "programs": [], "sources": []},
     {"key": "kwai", "name": "Kwai", "verified": False, "monetization_score": 130,
      "rationale": "nota fora da escala", "trend": "", "programs": [], "sources": []}]}
+COUNTRIES = {"summary": "Alemanha paga mais.", "items": [
+    {"key": "DE", "name": "Alemanha", "verified": True, "monetization_score": 85, "rationale": "CPM alto",
+     "trend": "subindo", "language": "alemão", "audience": "grande", "reach": "legendas em alemão",
+     "payouts": [{"network": "TikTok", "payout": "US$ 0,80 por mil"}],
+     "sources": [{"url": "https://example.com/de", "title": "RPM por país", "official": False}]},
+    {"key": "BR", "name": "Brasil", "verified": True, "monetization_score": 30, "rationale": "CPM baixo",
+     "trend": "estável", "language": "português", "audience": "enorme", "reach": "é o país do criador",
+     "payouts": [], "sources": [{"url": "https://example.com/br", "title": "RPM Brasil", "official": False}]}]}
 
 
 class FakeResearch:
@@ -27,11 +35,11 @@ class FakeResearch:
     def execute(self, system, user, output, web_search=None):
         self.calls.append((system, user, web_search))
         usage = ClaudeUsage("claude-haiku-5-5", 20000, 3000, 1000, web_searches=7)
-        result = {**RESULT, "networks": [{**network, "monetization_score": self.scores.get(network["key"],
-                                                                                         network["monetization_score"])}
-                                         for network in RESULT["networks"]]}
-        return StructuredResult(NetworksOutput.model_validate(result), usage,
-                                [WebSource("https://example.com/a", "Página A")])
+        base = COUNTRIES if output is CountriesOutput else RESULT
+        result = {**base, "items": [{**item, "monetization_score": self.scores.get(item["key"],
+                                                                                   item["monetization_score"])}
+                                    for item in base["items"]]}
+        return StructuredResult(output.model_validate(result), usage, [WebSource("https://example.com/a", "Página A")])
 
 
 class FailingResearch:
@@ -111,7 +119,7 @@ def test_partial_update_copies_the_rest_with_the_original_study(client, session,
 
 def test_form_uses_cheap_defaults_and_refuses_bad_input(client, session, research):
     page = client.get("/studies/networks/new").text
-    assert 'value="claude-haiku-5-5" selected' in page and 'value="tiktok" checked' in page
+    assert 'value="claude-sonnet-5-5" selected' in page and 'value="tiktok" checked' in page
     assert client.post("/studies/networks", data={"subjects": []}).status_code == 422
     assert client.post("/studies/networks", data={**ALL, "web_searches": "99"}).status_code == 422
     assert client.post("/studies/networks", data={**ALL, "model": "gpt"}).status_code == 422
@@ -153,3 +161,24 @@ def test_failed_study_keeps_the_error_and_the_cost(client, session, database_url
 
 def test_unknown_view_is_not_found(client):
     assert client.get("/studies/planetas").status_code == 404
+
+
+def test_countries_study_starts_with_brazil_and_keeps_the_others(client, session, database_url, research, tmp_path):
+    page = client.get("/studies/countries/new").text
+    assert 'value="BR" checked' in page and 'value="DE" checked' not in page and 'value="DE"' in page
+
+    client.post("/studies/countries", data={"subjects": ["BR", "DE"]})
+    run_queue(session, database_url, tmp_path)
+    research.scores = {"BR": 40}
+    client.post("/studies/countries", data={"subjects": ["BR"]})
+    run_queue(session, database_url, tmp_path)
+
+    first, second = session.query(Study).order_by(Study.id).all()
+    assert [(item.subject, item.monetization_score, item.measured_in_study_id) for item in second.items] == [
+        ("DE", 85, first.id), ("BR", 40, None)]
+    germany = second.items[0]
+    assert germany.details["payouts"][0]["network"] == "TikTok" and germany.details["language"] == "alemão"
+    assert "Redes de vídeo curto que interessam: TikTok" in research.calls[0][1]
+    assert "- DE: Alemanha" in research.calls[0][1] and "países" in research.calls[0][1]
+    page = client.get("/studies/countries").text
+    assert "Alemanha" in page and "desatualizado" in page and "US$ 0,80 por mil" in page

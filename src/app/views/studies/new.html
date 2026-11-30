@@ -11,6 +11,19 @@
       <div class="card">
         <div class="card-header"><h3 class="card-title">O que atualizar</h3></div>
         <div class="card-body">
+          {% if options | length > 20 %}
+          <div x-data="{ q: '' }">
+            <input class="form-control mb-2" type="search" placeholder="Buscar…" x-model="q">
+            <div class="row g-1 overflow-auto" style="max-height: 22rem">
+              {% for option in options %}
+              <label class="form-check col-sm-6 m-0" data-name="{{ option.label | lower }} {{ option.key | lower }}" x-show="!q || $el.dataset.name.includes(q.toLowerCase())">
+                <input class="form-check-input" type="checkbox" name="subjects" value="{{ option.key }}" {% if option.key in selected %}checked{% endif %}>
+                <span class="form-check-label">{{ option.label }} <span class="text-secondary">({{ option.key }})</span></span>
+              </label>
+              {% endfor %}
+            </div>
+          </div>
+          {% else %}
           <div class="d-flex flex-wrap gap-3">
             {% for option in options %}
             <label class="form-check m-0">
@@ -19,6 +32,7 @@
             </label>
             {% endfor %}
           </div>
+          {% endif %}
           <div class="form-hint mt-2">Quanto menos itens, mais barato. O que ficar de fora é copiado do estudo atual com a tag desatualizado.</div>
         </div>
       </div>

@@ -44,3 +44,32 @@
 {% macro carried_tag(item) -%}
 <a class="badge bg-orange-lt" href="/studies/{{ item.measured_in_study_id }}" title="Não foi atualizado neste estudo: os números vêm do estudo #{{ item.measured_in_study_id }}">desatualizado · {{ item.measured_in.finished_at | local_time("%d/%m") if item.measured_in else "" }} (#{{ item.measured_in_study_id }})</a>
 {%- endmacro %}
+
+{% macro item_tags(item) -%}
+{% if item.is_carried %}{{ carried_tag(item) }}{% endif %}
+{% if item.details.verified == false %}<span class="badge bg-secondary-lt" title="A pesquisa não achou fontes para este item: a nota não foi confirmada">não verificado</span>{% endif %}
+{%- endmacro %}
+
+{% macro sources_button(item) -%}
+{% if item.sources %}
+<div class="card-footer">
+  <button class="btn btn-sm btn-ghost-secondary" type="button" data-bs-toggle="modal" data-bs-target="#sources-{{ item.id }}">Ver fontes ({{ item.sources | length }})</button>
+</div>
+{% endif %}
+{%- endmacro %}
+
+{% macro sources_modals(items) -%}
+{% for item in items if item.sources %}
+<div class="modal fade" id="sources-{{ item.id }}" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Fontes · {{ item.label }}</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+      </div>
+      <div class="modal-body">{{ source_links(item.sources) }}</div>
+    </div>
+  </div>
+</div>
+{% endfor %}
+{%- endmacro %}

@@ -1,0 +1,32 @@
+{% from "studies/_macros.html" import thermometer, item_tags, sources_button, sources_modals %}
+<div class="row row-cards">
+  {% for item in study.items %}
+  <div class="col-md-6 col-xl-4">
+    <div class="card h-100">
+      <div class="card-body">
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <h3 class="card-title m-0">{{ item.label }} <span class="text-secondary fw-normal">{{ item.subject }}</span></h3>
+          {{ item_tags(item) }}
+        </div>
+        {{ thermometer("Monetização", item.monetization_level, item.monetization_score) }}
+        <p class="mb-2">{{ item.rationale }}</p>
+        {% if item.details.trend %}<p class="text-secondary small mb-2">{{ item.details.trend }}</p>{% endif %}
+        {% if item.details.payouts %}
+        <table class="table table-sm small mb-2">
+          <tbody>
+          {% for payout in item.details.payouts %}<tr><td class="text-secondary">{{ payout.network }}</td><td>{{ payout.payout }}</td></tr>{% endfor %}
+          </tbody>
+        </table>
+        {% endif %}
+        <dl class="small mb-0">
+          {% if item.details.language %}<dt>Idioma</dt><dd>{{ item.details.language }}</dd>{% endif %}
+          {% if item.details.audience %}<dt>Público</dt><dd>{{ item.details.audience }}</dd>{% endif %}
+          {% if item.details.reach %}<dt>Como alcançar</dt><dd class="mb-0">{{ item.details.reach }}</dd>{% endif %}
+        </dl>
+      </div>
+      {{ sources_button(item) }}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{{ sources_modals(study.items) }}

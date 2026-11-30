@@ -2,6 +2,7 @@ from dataclasses import dataclass, field
 
 from sqlalchemy.orm import Session
 
+from app.lib.countries import ListCountries
 from app.services.studies.current_study import CurrentStudy
 from app.services.studies.study_prompt import LoadStudyPrompt
 
@@ -28,6 +29,9 @@ class ListStudyOptions:
 
     def execute(self, view: str) -> StudyOptions:
         prompt = LoadStudyPrompt().execute(view)
+        if prompt.country_options:
+            countries = [StudyOption(country.code, country.name) for country in ListCountries().execute()]
+            return StudyOptions(options=countries, selected=prompt.defaults)
         options = [StudyOption(subject_key(name), name) for name in prompt.subjects]
         current = CurrentStudy(self.session).execute(view)
         known = {option.key for option in options}
