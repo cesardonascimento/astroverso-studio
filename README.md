@@ -51,7 +51,8 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
     quanto pagam e se valem para o país onde o criador mora (`CREATOR_COUNTRY`).
   - **Países:** que país está pagando mais pelo público de vídeos curtos: quanto rendem mil views em cada rede, o
     idioma, o tamanho do público e como alcançá-lo morando no país do criador. Você escolhe os países (o Brasil vem
-    marcado).
+    marcado), e cada país tem a própria pesquisa, com as próprias buscas: o custo cresce com o número de países, e um
+    país que falhar é copiado do estudo anterior sem estragar os outros.
 - **Configurações:** a página mostra o que está no `.env` (segredos mascarados), se o Whisper está na GPU ou na CPU,
   e testa a conexão com o WebDAV.
 - **Estratégias editáveis pelo site:** criar, editar (com prévia do markdown), apagar, importar e exportar no formato
@@ -183,7 +184,8 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
     no corpo;
   - `subtitles/*.md`: um preset de legenda por arquivo (fonte, tamanho, cores, palavras por vez);
   - `studies/<visão>.md`: o prompt de cada visão de estudo, com `name` e `description` no cabeçalho, mais o que dá
-    para estudar: `subjects` (uma lista) ou `options: countries` (todos os países) com `default` (os já marcados);
+    para estudar: `subjects` (uma lista) ou `options: countries` (todos os países) com `default` (os já marcados) e,
+    se quiser, `web_searches` (o padrão de buscas daquela visão);
     `studies/scale.md`: as faixas da nota para cada nível, iguais para todas as visões.
 
 ### Camadas do app
@@ -230,7 +232,7 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
   - **`accounts`:** cria, edita e arquiva contas (a rede precisa existir em `content/` e os mercados na lista de
     países) e registra medições.
   - **`studies`:** põe um estudo na fila (um por visão de cada vez) com o que foi marcado e os parâmetros, roda a
-    pesquisa e grava os itens, com o nível tirado da nota pela escala de `content/studies/scale.md`. O que não foi
+    pesquisa (numa chamada só ou uma por item, conforme `VIEW_SPECS`) e grava os itens, com o nível tirado da nota pela escala de `content/studies/scale.md`. O que não foi
     marcado é copiado do estudo atual com `measured_in_study_id` apontando para o estudo em que foi medido: nas
     métricas ao longo do tempo, só entram os itens com esse campo vazio. Lista o histórico e acha o estudo atual.
   - **`generations`:** cria uma geração (valida os campos do algoritmo e as estratégias e põe a primeira etapa na fila),

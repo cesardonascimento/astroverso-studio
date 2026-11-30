@@ -20,7 +20,8 @@ class StudyParameters:
 
 
 class ReadStudyParameters:
-    def execute(self, model: str = "", web_searches: str = "", effort: str = "") -> StudyParameters:
+    def execute(self, model: str = "", web_searches: str = "", effort: str = "",
+                default_web_searches: int | None = None) -> StudyParameters:
         config = settings()
         model = model or config.study_model
         effort = effort or config.study_effort
@@ -28,7 +29,7 @@ class ReadStudyParameters:
             raise InvalidStudy(f"modelo desconhecido: {model}")
         if effort not in EFFORTS:
             raise InvalidStudy(f"esforço desconhecido: {effort}")
-        searches = str(web_searches).strip() or str(config.study_web_searches)
+        searches = str(web_searches).strip() or str(default_web_searches or config.study_web_searches)
         if not searches.isdigit() or not WEB_SEARCH_LIMITS[0] <= int(searches) <= WEB_SEARCH_LIMITS[1]:
             raise InvalidStudy(f"buscas: use um número de {WEB_SEARCH_LIMITS[0]} a {WEB_SEARCH_LIMITS[1]}")
         return StudyParameters(model=model, web_searches=int(searches), effort=effort)

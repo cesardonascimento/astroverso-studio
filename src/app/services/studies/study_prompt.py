@@ -24,6 +24,7 @@ class StudyPrompt:
     subjects: list[str] = field(default_factory=list)
     country_options: bool = False
     defaults: list[str] = field(default_factory=list)
+    web_searches: int | None = None
 
 
 class LoadStudyPrompt:
@@ -40,7 +41,8 @@ class LoadStudyPrompt:
                            scale=Scale(levels=levels, text=scale.body),
                            subjects=self._list(document.meta.get("subjects", "")),
                            country_options=document.meta.get("options") == "countries",
-                           defaults=self._list(document.meta.get("default", "")))
+                           defaults=self._list(document.meta.get("default", "")),
+                           web_searches=document.meta.get("web_searches"))
 
     def _list(self, value) -> list[str]:
         return [item.strip() for item in str(value).split(",") if item.strip()]

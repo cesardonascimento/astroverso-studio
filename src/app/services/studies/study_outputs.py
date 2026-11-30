@@ -1,3 +1,5 @@
+from dataclasses import dataclass
+
 from pydantic import BaseModel, Field
 
 from app.models import StudyView
@@ -47,10 +49,15 @@ class NetworksOutput(BaseModel):
     items: list[NetworkOutput]
 
 
-class CountriesOutput(BaseModel):
-    summary: str = Field(description="o panorama dos países estudados, em 2 ou 3 frases")
-    items: list[CountryOutput]
+@dataclass(frozen=True)
+class ViewSpec:
+    output: type[BaseModel]
+    one_call_per_subject: bool
+    searches_label: str
 
 
-OUTPUTS = {StudyView.NETWORKS: (NetworksOutput, "redes"), StudyView.COUNTRIES: (CountriesOutput, "países")}
+VIEW_SPECS = {
+    StudyView.NETWORKS: ViewSpec(NetworksOutput, False, "Máximo de buscas"),
+    StudyView.COUNTRIES: ViewSpec(CountryOutput, True, "Buscas por país"),
+}
 COMMON_FIELDS = {"key", "name", "verified", "monetization_score", "rationale", "sources"}

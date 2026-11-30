@@ -2,7 +2,7 @@ from datetime import UTC, datetime
 
 from sqlalchemy.orm import Session
 
-from app.ai.claude import WebSearch
+from app.ai.claude import ClaudeCallFailed, WebSearch
 from app.config import settings
 from app.dependencies import study_generator
 from app.lib.countries import ListCountries
@@ -10,7 +10,7 @@ from app.models import Study, StudyItem, StudyState
 from app.services.costs import RecordLlmCall
 from app.services.studies.current_study import CurrentStudy
 from app.services.studies.study_options import ListStudyOptions
-from app.services.studies.study_outputs import COMMON_FIELDS, OUTPUTS
+from app.services.studies.study_outputs import COMMON_FIELDS, VIEW_SPECS, ViewSpec
 from app.services.studies.study_prompt import LoadStudyPrompt, StudyPrompt
 
 
@@ -24,29 +24,43 @@ class RunStudy:
 
     def execute(self, study: Study) -> str:
         prompt = LoadStudyPrompt().execute(study.view)
+        spec = VIEW_SPECS[study.view]
         previous = CurrentStudy(self.session).execute(study.view, study.country)
         system = f"{prompt.text}\n\n## Escala\n{prompt.scale.text}"
         study.prompt_text = system
-        output, subject_word = OUTPUTS[study.view]
-        result = study_generator(study.model, study.effort).execute(
-            system, self._request(study, subject_word), output, WebSearch(study.max_web_searches))
-        RecordLlmCall(self.session).execute(None, f"study.{study.view}", result.usage, study)
-        study.summary = result.value.summary
-        study.sources = [{"url": source.url, "title": source.title} for source in result.sources]
-        measured = self._measured_items(study, prompt, result.value)
+        batches = [[key] for key in study.subjects] if spec.one_call_per_subject else [list(study.subjects)]
+        measured, summaries, sources, failures = [], [], {}, []
+        for keys in batches:
+            try:
+                result = study_generator(study.model, study.effort).execute(
+                    system, self._request(study, keys), spec.output, WebSearch(study.max_web_searches))
+            except ClaudeCallFailed as error:
+                if not spec.one_call_per_subject:
+                    raise
+                RecordLlmCall(self.session).execute(None, f"study.{study.view}.{keys[0]}", error.usage, study)
+                failures.append(f"{keys[0]}: {error}")
+                continue
+            RecordLlmCall(self.session).execute(None, f"study.{study.view}", result.usage, study)
+            found = getattr(result.value, "items", [result.value])
+            summaries.append(getattr(result.value, "summary", ""))
+            sources.update({source.url: {"url": source.url, "title": source.title} for source in result.sources})
+            measured += self._measured_items(keys, prompt, found)
         carried = self._carried_items(previous, {item.subject for item in measured})
+        study.summary = " ".join(summary for summary in summaries if summary)
+        study.sources = list(sources.values())
+        study.last_error = "; ".join(failures)[:4000] or None
         study.items.clear()
         for position, item in enumerate(sorted(measured + carried, key=lambda item: -item.monetization_score)):
             item.position = position
             study.items.append(item)
-        study.state = StudyState.DONE
+        study.state = StudyState.DONE if measured else StudyState.FAILED
         study.finished_at = datetime.now(UTC)
-        return f"{len(measured)} medidos, {len(carried)} copiados, {result.usage.web_searches} buscas"
+        return f"{len(measured)} medidos, {len(carried)} copiados, {len(failures)} falharam"
 
-    def _measured_items(self, study: Study, prompt: StudyPrompt, output) -> list[StudyItem]:
-        wanted = set(study.subjects)
+    def _measured_items(self, keys: list[str], prompt: StudyPrompt, found_items: list) -> list[StudyItem]:
+        wanted = set(keys)
         items = {}
-        for found in output.items:
+        for found in found_items:
             key = found.key.strip()
             if key not in wanted or key in items:
                 continue
@@ -69,17 +83,16 @@ class RunStudy:
                           measured_in_study_id=item.measured_in_study_id or previous.id)
                 for item in previous.items if item.subject not in measured]
 
-    def _request(self, study: Study, subject_word: str) -> str:
+    def _request(self, study: Study, keys: list[str]) -> str:
         config = settings()
         countries = {country.code: country.name for country in ListCountries().execute()}
         labels = {option.key: option.label for option in ListStudyOptions(self.session).execute(study.view).options}
         creator = countries.get(config.creator_country, config.creator_country)
         today = datetime.now(UTC).date().isoformat()
-        subjects = "\n".join(f"- {key}: {labels.get(key, key)}" for key in study.subjects)
+        subjects = "\n".join(f"- {key}: {labels.get(key, key)}" for key in keys)
         networks = LoadStudyPrompt().execute("networks").subjects
         lines = [f"Data de hoje: {today}.", f"O criador mora em: {creator} ({config.creator_country}).",
                  f"Redes de vídeo curto que interessam: {', '.join(networks)}.",
-                 f"Você tem até {study.max_web_searches} buscas na web para {len(study.subjects)} {subject_word}.",
-                 f"Estude só estes {subject_word} (identificador: nome) e devolva cada um com o identificador exato:",
-                 subjects]
+                 f"Você tem até {study.max_web_searches} buscas na web.",
+                 "Estude só estes itens (identificador: nome) e devolva cada um com o identificador exato:", subjects]
         return "\n".join(lines)

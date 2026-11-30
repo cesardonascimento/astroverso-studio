@@ -1,4 +1,5 @@
 {% from "studies/_macros.html" import source_links %}
+{% if study.state == "DONE" and study.last_error %}<div class="alert alert-warning">Parte do estudo falhou, e o que falhou foi copiado do estudo anterior: {{ study.last_error }}</div>{% endif %}
 {% if study.summary %}<p class="lead">{{ study.summary }}</p>{% endif %}
 {% include "studies/_" ~ study.view ~ ".html" %}
 <div class="accordion mt-3" id="study-extra-{{ study.id }}">

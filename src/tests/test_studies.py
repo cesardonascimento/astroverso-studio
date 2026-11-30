@@ -4,7 +4,7 @@ from app.ai.claude import ClaudeCallFailed, ClaudeUsage, StructuredResult, WebSo
 from app.config import settings
 from app.models import Job, LlmCall, Study, StudyState
 from app.services.studies import LoadStudyPrompt, ReadStudyParameters, RequestStudy
-from app.services.studies.study_outputs import CountriesOutput
+from app.services.studies.study_outputs import CountryOutput
 from app.worker import ClaimJob, RunJob
 
 RESULT = {"summary": "TikTok e YouTube pagam; Instagram está parado.", "items": [
@@ -31,14 +31,21 @@ class FakeResearch:
     def __init__(self):
         self.calls = []
         self.scores = {}
+        self.failing = set()
 
     def execute(self, system, user, output, web_search=None):
         self.calls.append((system, user, web_search))
         usage = ClaudeUsage("claude-haiku-5-5", 20000, 3000, 1000, web_searches=7)
-        base = COUNTRIES if output is CountriesOutput else RESULT
-        result = {**base, "items": [{**item, "monetization_score": self.scores.get(item["key"],
-                                                                                   item["monetization_score"])}
-                                    for item in base["items"]]}
+        if output is CountryOutput:
+            item = next(item for item in COUNTRIES["items"] if f"- {item['key']}:" in user)
+            if item["key"] in self.failing:
+                raise ClaudeCallFailed("sem resposta", ClaudeUsage("claude-haiku-5-5", 500, 0, 5), permanent=True)
+            score = self.scores.get(item["key"], item["monetization_score"])
+            return StructuredResult(output.model_validate({**item, "monetization_score": score}), usage,
+                                    [WebSource(f"https://example.com/{item['key']}", "Página")])
+        result = {**RESULT, "items": [{**item, "monetization_score": self.scores.get(item["key"],
+                                                                                     item["monetization_score"])}
+                                      for item in RESULT["items"]]}
         return StructuredResult(output.model_validate(result), usage, [WebSource("https://example.com/a", "Página A")])
 
 
@@ -166,6 +173,7 @@ def test_unknown_view_is_not_found(client):
 def test_countries_study_starts_with_brazil_and_keeps_the_others(client, session, database_url, research, tmp_path):
     page = client.get("/studies/countries/new").text
     assert 'value="BR" checked' in page and 'value="DE" checked' not in page and 'value="DE"' in page
+    assert "Buscas por país" in page and 'name="web_searches" min="1" max="30" value="5"' in page
 
     client.post("/studies/countries", data={"subjects": ["BR", "DE"]})
     run_queue(session, database_url, tmp_path)
@@ -178,7 +186,32 @@ def test_countries_study_starts_with_brazil_and_keeps_the_others(client, session
         ("DE", 85, first.id), ("BR", 40, None)]
     germany = second.items[0]
     assert germany.details["payouts"][0]["network"] == "TikTok" and germany.details["language"] == "alemão"
-    assert "Redes de vídeo curto que interessam: TikTok" in research.calls[0][1]
-    assert "- DE: Alemanha" in research.calls[0][1] and "países" in research.calls[0][1]
+    assert len(research.calls) == 3 and all(call[2].max_uses == 5 for call in research.calls)
+    germany_call = research.calls[0][1]
+    assert "Redes de vídeo curto que interessam: TikTok" in germany_call
+    assert "- DE: Alemanha" in germany_call and "- BR:" not in germany_call
+    assert session.query(LlmCall).filter(LlmCall.study_id == first.id).count() == 2
     page = client.get("/studies/countries").text
     assert "Alemanha" in page and "desatualizado" in page and "US$ 0,80 por mil" in page
+
+
+def test_a_failing_country_keeps_the_others_and_the_previous_value(client, session, database_url, research,
+                                                                   tmp_path):
+    client.post("/studies/countries", data={"subjects": ["BR", "DE"]})
+    run_queue(session, database_url, tmp_path)
+    research.failing = {"DE"}
+    research.scores = {"BR": 50}
+    client.post("/studies/countries", data={"subjects": ["BR", "DE"]})
+    run_queue(session, database_url, tmp_path)
+
+    first, second = session.query(Study).order_by(Study.id).all()
+    assert second.state == StudyState.DONE and "DE: sem resposta" in second.last_error
+    assert {item.subject: item.measured_in_study_id for item in second.items} == {"DE": first.id, "BR": None}
+    assert session.query(LlmCall).filter(LlmCall.study_id == second.id).count() == 2
+    assert "Parte do estudo falhou" in client.get(f"/studies/{second.id}").text
+
+    research.failing = {"BR", "DE"}
+    client.post("/studies/countries", data={"subjects": ["BR", "DE"]})
+    run_queue(session, database_url, tmp_path)
+    third = session.query(Study).order_by(Study.id.desc()).first()
+    assert third.state == StudyState.FAILED
