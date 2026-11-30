@@ -77,6 +77,13 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
   uma, calculadas com os estudos atuais, sem pesquisa nova: a média ponderada do valor da categoria, do potencial do
   país, da monetização da rede e do quanto a categoria está em alta ali (pesos e quantas combinações mostrar em
   `content/studies/categories.md`). Uma parte sem estudo fica de fora da conta e aparece como aviso.
+- **Crescimento:** análises que levam as contas até a monetização. Antes de rodar, você marca os objetivos (renda
+  mais rápida, crescimento mais rápido, renda a longo prazo, menos trabalho; um `.md` cada em `content/growth/goals/`),
+  diz quantos vídeos por semana consegue publicar e ajusta a pesquisa (o padrão é o modelo mais caprichado, com
+  esforço alto). A tela avisa quando falta um estudo ou ele está velho (prazos em `content/growth/analysis.md`). O
+  studio junta, sem IA, os estudos atuais (Redes com programas e requisitos, Países, Assuntos e as melhores combinações
+  das Categorias), as contas com a última medição e as estratégias do catálogo, e guarda essa cópia na análise, em
+  **Dados usados**. Cada análise é nova e roda na fila; as anteriores ficam no histórico.
 - **Gasto do mês:** uma barra fina logo abaixo do topo mostra o ícone do Claude e quanto o studio gastou com ele
   desde o dia 1 do mês (no fuso de `TZ`), somando o custo de cada chamada registrada (tokens e buscas). Atualiza
   sozinho a cada minuto. Gastos feitos com a mesma chave fora do studio não entram.
@@ -185,6 +192,9 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
 | `STUDY_MODEL` | Modelo padrão dos estudos de mercado (dá para trocar na tela). O texto das páginas lidas pesa nos tokens: um modelo mais barato corta o custo |
 | `STUDY_WEB_SEARCHES` | Máximo padrão de buscas na web por estudo (US$ 0,01 cada, mais os tokens das páginas lidas) |
 | `STUDY_EFFORT` | Esforço padrão dos estudos: `low`, `medium` ou `high` |
+| `GROWTH_MODEL` | Modelo padrão das análises de crescimento (dá para trocar na tela) |
+| `GROWTH_WEB_SEARCHES` | Máximo padrão de buscas de precedentes por análise |
+| `GROWTH_EFFORT` | Esforço padrão das análises de crescimento: `low`, `medium` ou `high` |
 | `CREATOR_COUNTRY` | País onde o criador mora (código ISO, como `BR`): decide em que programas de ganho ele pode entrar |
 | `WHISPER_MODEL` | Modelo de transcrição: `small`, `medium` ou `large-v3` |
 | `WHISPER_DEVICE` | `auto` (GPU se houver), `cuda` ou `cpu` |
@@ -218,6 +228,9 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
     `studies/topics_value.md`: as etapas por rede e do valor das categorias dos Assuntos (`options: networks` faz a
     tela listar as redes; `default_country`, o país que vem marcado);
     `studies/scale.md`: as faixas da nota para cada nível, iguais para todas as visões.
+  - `growth/analysis.md`: os prazos para um estudo ser considerado velho (`stale_days`), quantas combinações e
+    assuntos entram no contexto e os padrões da tela; `growth/goals/*.md`: um objetivo por arquivo, com `name`,
+    `description` e `order` no cabeçalho e no corpo o que o caminho prioriza.
 
 ### Camadas do app
 
@@ -230,7 +243,8 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
   país, quando a visão pede), com o prompt usado, as fontes, os dados coletados das fontes diretas (`signals`) e o
   custo; `StudyItem` é um item dele, com uma linha por
   assunto, para dar para comparar as notas ao longo do tempo. `Category` é a base global de categorias; um item de
-  Assuntos aponta para a sua com `category_id`.
+  Assuntos aponta para a sua com `category_id`. `GrowthAnalysis` é uma análise de crescimento, com os objetivos,
+  os parâmetros e a cópia dos dados usados (`context`).
 - **`migrations/`:** migrações do Alembic, aplicadas sozinhas quando o app sobe. Depois de mudar um model, gere uma
   nova com `alembic revision --autogenerate -m "<o que mudou>"` (dentro da imagem de teste) e revise o arquivo.
 - **`app/lib/`:** integração com o que é de fora e não é IA. Recebe parâmetros e devolve resultados, sem conhecer
@@ -279,6 +293,8 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
     com `needs_country`).
   - **`categories`:** a base de categorias: `ResolveCategory` acha a categoria pelo identificador ou cria uma nova, e
     `RankCategoryCombinations` monta as combinações de país e rede de cada uma com os estudos atuais.
+  - **`growth`:** põe uma análise de crescimento na fila (uma de cada vez) e monta o contexto dela
+    (`BuildGrowthContext`), com os avisos de estudo faltando ou velho.
   - **`generations`:** cria uma geração (valida os campos do algoritmo e as estratégias e põe a primeira etapa na fila),
     transforma o formulário em destinos (`BuildTargets`), lê e atualiza os parâmetros do algoritmo
     (`ReadParameters`, `UpdateParameters`), lista com filtros e apaga o original.

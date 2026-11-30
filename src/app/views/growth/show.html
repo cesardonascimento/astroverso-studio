@@ -1,0 +1,22 @@
+{% extends "layout.html" %}
+{% from "studies/_macros.html" import study_state %}
+{% block title %}Análise #{{ analysis.id }}{% endblock %}
+{% block pretitle %}<div class="page-pretitle"><a href="/growth">Crescimento</a></div>{% endblock %}
+{% block heading %}Análise #{{ analysis.id }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3 text-secondary small">
+  {{ study_state(analysis.state) }}
+  <span>pedida em {{ analysis.created_at | local_time("%d/%m/%Y %H:%M") }}</span>
+  {% if analysis.finished_at %}<span>· pronta em {{ analysis.finished_at | local_time("%d/%m/%Y %H:%M") }}</span>{% endif %}
+  <span>· {{ analysis.web_searches }} buscas · US$ {{ "%.2f" | format(analysis.cost_usd) }}</span>
+  <span>· {{ analysis.model }}, esforço {{ analysis.effort }}{% for name, value in analysis.parameters.items() %}, {{ number_labels.get(name, name) | lower }}: {{ value }}{% endfor %}</span>
+</div>
+<div class="mb-3 text-secondary small">Objetivos: {% for goal in analysis.goals %}{{ goal_names.get(goal, goal) }}{% if not loop.last %}, {% endif %}{% endfor %}</div>
+{% if analysis.state in active %}
+  {% with running = analysis %}{% include "growth/_running.html" %}{% endwith %}
+{% elif analysis.state == "FAILED" %}
+  <div class="alert alert-danger">A análise falhou: {{ analysis.last_error }}</div>
+{% else %}
+  {% include "growth/_analysis.html" %}
+{% endif %}
+{% endblock %}

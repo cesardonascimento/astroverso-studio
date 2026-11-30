@@ -33,6 +33,9 @@
           <li class="nav-item {% if path.startswith('/studies') %}active{% endif %}">
             <a class="nav-link" href="/studies">{{ icon("chart-line", "nav-link-icon") }}<span class="nav-link-title">Estudos</span></a>
           </li>
+          <li class="nav-item {% if path.startswith('/growth') %}active{% endif %}">
+            <a class="nav-link" href="/growth">{{ icon("trending-up", "nav-link-icon") }}<span class="nav-link-title">Crescimento</span></a>
+          </li>
           <li class="nav-item {% if path.startswith('/accounts') %}active{% endif %}">
             <a class="nav-link" href="/accounts">{{ icon("users", "nav-link-icon") }}<span class="nav-link-title">Contas</span></a>
           </li>

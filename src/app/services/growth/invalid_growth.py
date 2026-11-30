@@ -1,0 +1,2 @@
+class InvalidGrowth(ValueError):
+    pass

@@ -1,0 +1,6 @@
+{% from "studies/_macros.html" import study_state %}
+<div class="alert alert-info d-flex align-items-center gap-2" hx-get="/growth/{{ running.id }}/state" hx-trigger="every 5s" hx-swap="outerHTML">
+  {{ study_state(running.state) }}
+  <span>Análise #{{ running.id }} {{ "em andamento" if running.state == "RUNNING" else "na fila" }}. Leva alguns minutos; a página atualiza sozinha.</span>
+  {% if running.last_error %}<span class="text-danger small">Última tentativa: {{ running.last_error }}</span>{% endif %}
+</div>

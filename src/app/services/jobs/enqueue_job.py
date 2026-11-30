@@ -8,8 +8,9 @@ class EnqueueJob:
         self.session = session
 
     def execute(self, instance: str, generation_id: int | None, step: str, output_id: int | None = None,
-                study_id: int | None = None) -> Job:
-        job = Job(instance=instance, generation_id=generation_id, output_id=output_id, study_id=study_id, step=step)
+                study_id: int | None = None, growth_analysis_id: int | None = None) -> Job:
+        job = Job(instance=instance, generation_id=generation_id, output_id=output_id, study_id=study_id,
+                  growth_analysis_id=growth_analysis_id, step=step)
         self.session.add(job)
         return job
 

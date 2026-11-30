@@ -5,6 +5,7 @@ from app.models.category import Category
 from app.models.event import Event
 from app.models.export import Export, ExportState
 from app.models.generation import Generation, GenerationState
+from app.models.growth_analysis import GrowthAnalysis, GrowthState
 from app.models.job import Job, JobState
 from app.models.llm_call import LlmCall
 from app.models.output import Output, OutputState
@@ -13,5 +14,5 @@ from app.models.study import Study, StudyState, StudyView
 from app.models.study_item import StudyItem
 
 __all__ = ["Account", "AccountMetric", "Base", "Category", "Event", "Export", "ExportState", "Generation",
-           "GenerationState", "Job", "JobState", "LlmCall", "MetricSource", "Output", "OutputState", "OutputVersion",
+           "GenerationState", "GrowthAnalysis", "GrowthState", "Job", "JobState", "LlmCall", "MetricSource", "Output", "OutputState", "OutputVersion",
            "Study", "StudyItem", "StudyState", "StudyView", "VersionKind"]

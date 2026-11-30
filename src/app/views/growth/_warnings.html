@@ -1,0 +1,8 @@
+{% from "macros.html" import icon %}
+{% if warnings %}
+<div class="alert alert-warning">
+  <div class="d-flex align-items-center gap-2 mb-2">{{ icon("alert-triangle") }}<strong>Estudos que faltam ou estão velhos</strong></div>
+  <ul class="mb-2">{% for warning in warnings %}<li>{{ warning }}</li>{% endfor %}</ul>
+  <div class="small">A análise roda mesmo assim, mas os caminhos ficam mais fracos sem dados atuais. Atualize em <a href="/studies">Estudos</a>.</div>
+</div>
+{% endif %}

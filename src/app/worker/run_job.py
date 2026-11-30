@@ -13,6 +13,7 @@ from app.services.costs import RecordLlmCall
 from app.services.events import RecordEvent
 from app.worker.advance_flow import AdvanceFlow
 from app.worker.export_step import ExportStep
+from app.worker.run_growth_job import RunGrowthJob
 from app.worker.run_study_job import RunStudyJob
 
 SYSTEM_STEPS = {ExportStep.name: ExportStep}
@@ -28,9 +29,13 @@ class RunJob:
 
     def execute(self, job_id: int) -> None:
         with open_session(self.database_url) as session:
-            study_id = session.get(Job, job_id).study_id
+            job = session.get(Job, job_id)
+            study_id, growth_analysis_id = job.study_id, job.growth_analysis_id
         if study_id is not None:
             RunStudyJob(self.database_url).execute(job_id)
+            return
+        if growth_analysis_id is not None:
+            RunGrowthJob(self.database_url).execute(job_id)
             return
         started = time.monotonic()
         try:

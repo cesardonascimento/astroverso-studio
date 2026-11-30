@@ -34,6 +34,9 @@ class Settings(BaseSettings):
     study_web_searches: int = 8
     study_effort: str = "medium"
     creator_country: str = "BR"
+    growth_model: str = "claude-opus-5-5"
+    growth_web_searches: int = 12
+    growth_effort: str = "high"
 
     whisper_model: str = "medium"
     whisper_device: str = "auto"

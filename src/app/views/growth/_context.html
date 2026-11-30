@@ -1,0 +1,43 @@
+{% from "macros.html" import network_logo, country_flag %}
+<div class="card">
+  <div class="card-header"><h3 class="card-title">Dados usados</h3></div>
+  <div class="card-body">
+    <p class="text-secondary">O que o studio juntou dos estudos e das contas, sem IA, para a análise.</p>
+    {% set studies = context.studies or {} %}
+    <div class="d-flex flex-wrap gap-2 mb-4">
+      {% if studies.networks %}<a class="badge bg-secondary-lt" href="/studies/{{ studies.networks.id }}">Redes #{{ studies.networks.id }}</a>{% endif %}
+      {% if studies.countries %}<a class="badge bg-secondary-lt" href="/studies/{{ studies.countries.id }}">Países #{{ studies.countries.id }}</a>{% endif %}
+      {% for code, study in (studies.topics or {}).items() %}<a class="badge bg-secondary-lt" href="/studies/{{ study.id }}">{{ code | flag }} Assuntos #{{ study.id }}</a>{% endfor %}
+    </div>
+    <details class="mb-3">
+      <summary>Redes ({{ context.networks | length }})</summary>
+      <ul class="list-unstyled mt-2 mb-0">
+        {% for network in context.networks %}<li class="mb-1">{{ network_logo(network.key) }}{{ network.name }} <span class="text-secondary">· monetização {{ network.score }}/100</span></li>{% endfor %}
+      </ul>
+    </details>
+    <details class="mb-3">
+      <summary>Países ({{ context.countries | length }})</summary>
+      <ul class="list-unstyled mt-2 mb-0">
+        {% for country in context.countries %}<li class="mb-1">{{ country_flag(country.code) }}{{ country.name }} <span class="text-secondary">· potencial {{ country.score }}/100</span></li>{% endfor %}
+      </ul>
+    </details>
+    <details class="mb-3">
+      <summary>Melhores combinações de nicho, país e rede ({{ context.combinations | length }})</summary>
+      <ul class="list-unstyled mt-2 mb-0">
+        {% for combination in context.combinations %}<li class="mb-1">{{ combination.category_name }} · {{ country_flag(combination.country) }}{{ country_names.get(combination.country, combination.country) }} · {{ network_logo(combination.network) }}{{ combination.network }} <span class="text-secondary">· {{ combination.score }}/100</span></li>{% endfor %}
+      </ul>
+    </details>
+    <details class="mb-3">
+      <summary>Contas ({{ context.accounts | length }})</summary>
+      <ul class="list-unstyled mt-2 mb-0">
+        {% for account in context.accounts %}<li class="mb-1">{{ network_logo(account.network) }}{{ account.name }} <span class="text-secondary">· {{ account.followers | thousands }} seguidores · {{ account.views_30d | thousands }} views em 30 dias</span></li>{% else %}<li class="text-secondary">Nenhuma conta cadastrada: os caminhos vão sugerir contas novas.</li>{% endfor %}
+      </ul>
+    </details>
+    <details>
+      <summary>Estratégias do catálogo</summary>
+      <ul class="list-unstyled mt-2 mb-0">
+        {% for network in context.catalog %}<li class="mb-1">{{ network_logo(network.network) }}{{ network.name }}: <span class="text-secondary">{{ network.strategies | map(attribute="name") | join(", ") }}</span></li>{% endfor %}
+      </ul>
+    </details>
+  </div>
+</div>

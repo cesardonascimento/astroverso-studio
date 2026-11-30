@@ -13,6 +13,8 @@ class LlmCall(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     generation_id: Mapped[int | None] = mapped_column(ForeignKey("generations.id", ondelete="SET NULL"), index=True)
     study_id: Mapped[int | None] = mapped_column(ForeignKey("studies.id", ondelete="SET NULL"), index=True)
+    growth_analysis_id: Mapped[int | None] = mapped_column(ForeignKey("growth_analyses.id", ondelete="SET NULL"),
+                                                           index=True)
     step: Mapped[str] = mapped_column(String(64))
     model: Mapped[str] = mapped_column(String(64))
     input_tokens: Mapped[int] = mapped_column(default=0)
