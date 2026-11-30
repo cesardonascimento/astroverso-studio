@@ -26,7 +26,8 @@
         {% endif %}
         {% set networks = item.details.networks or item.details.payouts or [] %}
         {% if networks %}
-        <table class="table table-sm small mb-3">
+        <details class="mb-3 small"><summary>{{ "Redes sociais" if item.details.networks else "Ganho por rede" }} ({{ networks | length }})</summary>
+        <table class="table table-sm small mt-1 mb-0">
           <thead><tr><th>Rede</th>{% if item.details.networks %}<th>Usuários</th><th>Crescimento</th>{% else %}<th>Ganho</th>{% endif %}</tr></thead>
           <tbody>
           {% for network in networks %}
@@ -35,6 +36,7 @@
           {% endfor %}
           </tbody>
         </table>
+        </details>
         {% endif %}
         {% if item.details.trend %}<p class="text-secondary small mb-3">{{ item.details.trend }}</p>{% endif %}
         <dl class="small mb-0">
