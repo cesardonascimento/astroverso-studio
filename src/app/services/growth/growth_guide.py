@@ -13,6 +13,7 @@ class GrowthGuide:
     top_combinations: int = 8
     topics_per_country: int = 10
     parameter_defaults: dict[str, int] = field(default_factory=dict)
+    plan_parameters: dict[str, int] = field(default_factory=dict)
 
 
 class LoadGrowthGuide:
@@ -25,4 +26,6 @@ class LoadGrowthGuide:
                            top_combinations=int(meta.get("top_combinations", 8)),
                            topics_per_country=int(meta.get("topics_per_country", 10)),
                            parameter_defaults={key: int(value)
-                                               for key, value in (meta.get("parameters") or {}).items()})
+                                               for key, value in (meta.get("parameters") or {}).items()},
+                           plan_parameters={key: int(value)
+                                            for key, value in (meta.get("plan_parameters") or {}).items()})

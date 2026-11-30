@@ -16,7 +16,9 @@ class Account(Timestamps, Base):
     handle: Mapped[str] = mapped_column(String(120), default="")
     markets: Mapped[list] = mapped_column(JSONB, default=list)
     notes: Mapped[str] = mapped_column(Text, default="")
+    planned: Mapped[bool] = mapped_column(default=False)
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     metrics: Mapped[list["AccountMetric"]] = relationship(back_populates="account",
                                                           order_by="AccountMetric.measured_at.desc()")
+    plans: Mapped[list["AccountPlan"]] = relationship(back_populates="account", order_by="AccountPlan.version.desc()")

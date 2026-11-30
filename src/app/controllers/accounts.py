@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Form, HTTPException, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, Response
 from sqlalchemy.orm import Session
 
 from app.controllers.database import DatabaseSession
@@ -10,6 +10,7 @@ from app.models import Account
 from app.services.accounts import (AccountForm, ArchiveAccount, GetAccount, InvalidAccount, ListAccounts,
                                    RecordMetrics, SaveAccount)
 from app.services.catalog import ListNetworks
+from app.services.growth import GetAccountPlans
 
 router = APIRouter()
 
@@ -58,7 +59,7 @@ def create(request: Request, session: DatabaseSession, network: str = Form(""), 
 @router.get("/accounts/{account_id}", response_class=HTMLResponse)
 def show(request: Request, account_id: int, session: DatabaseSession):
     return templates.TemplateResponse(request, "accounts/show.html", {
-        "account": load(session, account_id),
+        "account": load(session, account_id), "plans": GetAccountPlans(session).execute(account_id),
         "networks": {network.id: network.name for network in ListNetworks().execute()},
         "countries": {country.code: country.name for country in ListCountries().execute()}})
 
@@ -95,3 +96,11 @@ def metrics(request: Request, account_id: int, session: DatabaseSession, followe
         error = str(invalid)
     return templates.TemplateResponse(request, "accounts/_metrics.html", {
         "account": GetAccount(session).execute(account_id), "error": error})
+
+
+@router.get("/accounts/{account_id}/plan/state", response_class=HTMLResponse)
+def plan_state(request: Request, account_id: int, session: DatabaseSession):
+    plans = GetAccountPlans(session).execute(account_id)
+    if plans.drafting is None:
+        return Response(headers={"HX-Refresh": "true"})
+    return templates.TemplateResponse(request, "accounts/_plan_drafting.html", {"plan": plans.drafting})

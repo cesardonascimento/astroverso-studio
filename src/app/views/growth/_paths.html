@@ -59,6 +59,18 @@
         </details>
         {% if path.dropped %}<div class="text-secondary small mt-3">Contas descartadas: {{ path.dropped | join("; ") }}</div>{% endif %}
       </div>
+      {% if path.accounts %}
+      <div class="card-footer">
+        {% if analysis.chosen_goal == path.goal %}
+        <span class="badge bg-green-lt">Escolhido em {{ analysis.chosen_at | local_time("%d/%m/%Y") }}</span>
+        {% else %}
+        <form method="post" action="/growth/{{ analysis.id }}/choose" onsubmit="return confirm('Escolher este caminho? Cada conta ganha um plano novo; as contas novas são cadastradas como planejadas.')">
+          <input type="hidden" name="goal" value="{{ path.goal }}">
+          <button class="btn btn-primary btn-sm">Escolher este caminho</button>
+        </form>
+        {% endif %}
+      </div>
+      {% endif %}
     </div>
   </div>
   {% endfor %}

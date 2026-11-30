@@ -22,7 +22,7 @@
         {% set latest = account.metrics[0] if account.metrics else none %}
         <tr>
           <td>
-            <a href="/accounts/{{ account.id }}">{{ account.name }}</a>
+            <a href="/accounts/{{ account.id }}">{{ account.name }}</a>{% if account.planned %} <span class="badge bg-yellow-lt">planejada</span>{% endif %}
             {% if account.handle %}<div class="text-secondary small">@{{ account.handle }}</div>{% endif %}
           </td>
           <td>{% for code in account.markets %}<span class="badge bg-secondary-lt me-1" title="{{ countries.get(code, code) }}">{{ code | flag }} {{ code }}</span>{% endfor %}</td>

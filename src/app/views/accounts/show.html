@@ -14,6 +14,7 @@
 </div>
 {% endblock %}
 {% block content %}
+{% if account.planned %}<div class="alert alert-warning">Conta planejada: ainda não existe na rede. Crie a conta e preencha o @ em Editar.</div>{% endif %}
 {% if account.archived_at %}<div class="alert alert-secondary">Conta arquivada em {{ account.archived_at | local_time("%d/%m/%Y") }}.</div>{% endif %}
 <div class="row row-cards">
   <div class="col-lg-4">
@@ -30,8 +31,11 @@
       </div>
     </div>
   </div>
-  <div class="col-lg-8" id="metrics">
-    {% include "accounts/_metrics.html" %}
+  <div class="col-lg-8">
+    {% include "accounts/_plan.html" %}
+    <div id="metrics">
+      {% include "accounts/_metrics.html" %}
+    </div>
   </div>
 </div>
 {% endblock %}

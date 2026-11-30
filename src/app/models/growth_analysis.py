@@ -36,3 +36,5 @@ class GrowthAnalysis(Timestamps, Base):
     cost_usd: Mapped[Decimal] = mapped_column(Numeric(10, 5), default=0)
     last_error: Mapped[str | None] = mapped_column(Text)
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    chosen_goal: Mapped[str | None] = mapped_column(String(64))
+    chosen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

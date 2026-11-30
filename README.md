@@ -93,6 +93,12 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
     catálogo, o prazo até monetizar, a renda estimada (marcada como inferida sem precedente), os riscos e as
     evidências de cada afirmação (estudo, precedente ou inferido). Uma conta numa rede fora do catálogo ou de outra
     rede é descartada e aparece no card; o ritmo somado respeita os vídeos por semana informados.
+  - **Escolher um caminho:** cada conta do caminho ganha um plano novo (as contas novas são cadastradas como
+    **planejadas** até você preencher o @). A linha editorial vem do caminho e não muda: uma conta que já segue
+    outro nicho fica de fora. Na fila, o Claude confere na web os requisitos atuais da rede e divide o caminho até a
+    monetização em fases, cada uma com foco, conteúdo, ritmo, estratégias, prazo, ponto de checagem e marcos com
+    números (seguidores, views em 30 dias ou marcados à mão), dizendo de onde veio cada número. A conta mostra o
+    plano na página dela.
 - **Gasto do mês:** uma barra fina logo abaixo do topo mostra o ícone do Claude e quanto o studio gastou com ele
   desde o dia 1 do mês (no fuso de `TZ`), somando o custo de cada chamada registrada (tokens e buscas). Atualiza
   sozinho a cada minuto. Gastos feitos com a mesma chave fora do studio não entram.
@@ -240,7 +246,8 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
   - `growth/analysis.md`: os prazos para um estudo ser considerado velho (`stale_days`), quantas combinações e
     assuntos entram no contexto e os padrões da tela; `growth/goals/*.md`: um objetivo por arquivo, com `name`,
     `description` e `order` no cabeçalho e no corpo o que o caminho prioriza; `growth/precedents.md` e
-    `growth/paths.md`: os prompts das etapas de precedentes e de caminhos.
+    `growth/paths.md`: os prompts das etapas de precedentes e de caminhos; `growth/plan.md`: o prompt das fases do
+    plano de uma conta.
 
 ### Camadas do app
 
@@ -254,7 +261,10 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
   custo; `StudyItem` é um item dele, com uma linha por
   assunto, para dar para comparar as notas ao longo do tempo. `Category` é a base global de categorias; um item de
   Assuntos aponta para a sua com `category_id`. `GrowthAnalysis` é uma análise de crescimento, com os objetivos,
-  os parâmetros e a cópia dos dados usados (`context`).
+  os parâmetros, a cópia dos dados usados (`context`) e o caminho escolhido. `AccountPlan` é uma versão do plano de
+  uma conta: a linha editorial (país, nicho, público, linha, ritmo, estratégias), as fases com os marcos (JSONB), a
+  fase atual e a situação (`DRAFTING`, `ACTIVE`, `SUPERSEDED`, `FAILED`); só uma fica ativa. `Account.planned` marca
+  uma conta sugerida que ainda não existe na rede.
 - **`migrations/`:** migrações do Alembic, aplicadas sozinhas quando o app sobe. Depois de mudar um model, gere uma
   nova com `alembic revision --autogenerate -m "<o que mudou>"` (dentro da imagem de teste) e revise o arquivo.
 - **`app/lib/`:** integração com o que é de fora e não é IA. Recebe parâmetros e devolve resultados, sem conhecer
@@ -306,7 +316,8 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
   - **`growth`:** põe uma análise de crescimento na fila (uma de cada vez) e roda as duas etapas, cada uma um job
     (uma falha não refaz a anterior): `growth.precedents` monta o contexto (`BuildGrowthContext`, com os avisos de
     estudo faltando ou velho) e pesquisa os precedentes (`FindPrecedents`); `growth.paths` monta os caminhos
-    (`DraftPaths`), validando contas, redes, países e estratégias contra o catálogo.
+    (`DraftPaths`), validando contas, redes, países e estratégias contra o catálogo. `ChooseGrowthPath` cria as
+    versões dos planos e põe um job `growth.plan` para cada uma; `DraftAccountPlan` monta as fases e ativa a versão.
   - **`generations`:** cria uma geração (valida os campos do algoritmo e as estratégias e põe a primeira etapa na fila),
     transforma o formulário em destinos (`BuildTargets`), lê e atualiza os parâmetros do algoritmo
     (`ReadParameters`, `UpdateParameters`), lista com filtros e apaga o original.

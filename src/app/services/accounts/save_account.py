@@ -35,6 +35,7 @@ class SaveAccount:
         account.network = form.network
         account.name = name
         account.handle = form.handle.strip().lstrip("@")
+        account.planned = account.planned and not account.handle
         account.markets = markets
         account.notes = form.notes.strip()
         self.session.add(account)

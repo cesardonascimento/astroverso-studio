@@ -1,0 +1,5 @@
+<div class="alert alert-info d-flex align-items-center gap-2" hx-get="/accounts/{{ plan.account_id }}/plan/state" hx-trigger="every 5s" hx-swap="outerHTML">
+  <span class="status-dot status-dot-animated status-blue"></span>
+  <span>Plano v{{ plan.version }} sendo montado: o Claude confere os requisitos da rede e divide o caminho em fases. Leva alguns minutos; a página atualiza sozinha.</span>
+  {% if plan.last_error %}<span class="text-danger small">Última tentativa: {{ plan.last_error }}</span>{% endif %}
+</div>

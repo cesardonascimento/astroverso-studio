@@ -10,4 +10,7 @@ topics_per_country: 10
 parameters:
   videos_per_week: 7
   web_pages: 3
+plan_parameters:
+  web_searches: 5
+  web_pages: 2
 ---

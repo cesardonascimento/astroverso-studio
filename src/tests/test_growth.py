@@ -4,9 +4,10 @@ import pytest
 
 from app.ai.claude import ClaudeCallFailed, ClaudeUsage, StructuredResult, WebSource
 from app.config import settings
-from app.models import (Account, AccountMetric, GrowthAnalysis, GrowthState, Job, LlmCall, Study, StudyItem,
-                        StudyState)
+from app.models import (Account, AccountMetric, AccountPlan, GrowthAnalysis, GrowthState, Job, LlmCall, PlanState,
+                        Study, StudyItem, StudyState)
 from app.services.growth.growth_outputs import PathsOutput, PrecedentsOutput
+from app.services.growth.plan_outputs import PlanOutput
 from app.worker import ClaimJob, RunJob
 
 PRECEDENTS = {"summary": "Curiosidades crescem rápido no TikTok.", "items": [
@@ -30,6 +31,26 @@ def path(goal, account_id=0, network="tiktok", strategies=("viral", "inexistente
                           "role": "principal"}]}
 
 
+def milestone(label, metric, target, basis="oficial"):
+    return {"label": label, "metric": metric, "target": target, "basis": basis,
+            "source_url": "https://example.com/rede" if basis == "oficial" else ""}
+
+
+def phase(name, weeks, milestones, strategies=("viral",)):
+    return {"name": name, "focus": f"foco {name}", "content_focus": f"conteúdo {name}", "videos_per_week": 7,
+            "expected_weeks": weeks, "strategies": list(strategies), "milestones": milestones,
+            "checkpoint": f"se atrasar {name}, mude o gancho"}
+
+
+PLAN = {"summary": "Três fases até o Creator Rewards.", "current_phase": 9, "phases": [
+    phase("Arranque", 4, [milestone("1.000 seguidores", "followers", 1000, "precedente")]),
+    phase("Qualificação", 8, [milestone("10 mil seguidores", "followers", 10000),
+                              milestone("100 mil views em 30 dias", "views_30d", 100000),
+                              milestone("18 anos e conta comercial", "idade", 0, "chute")],
+          strategies=("viral", "inexistente")),
+    phase("Monetização", 12, [milestone("entrar no programa", "manual", 0)])]}
+
+
 class FakeClaude:
     def __init__(self):
         self.calls = []
@@ -42,6 +63,8 @@ class FakeClaude:
         if output is PrecedentsOutput:
             return StructuredResult(output.model_validate(PRECEDENTS), usage,
                                     [WebSource("https://example.com/caso", "Caso")])
+        if output is PlanOutput:
+            return StructuredResult(output.model_validate(PLAN), usage, [WebSource("https://example.com/rede", "Rede")])
         if self.fail_paths:
             raise ClaudeCallFailed("fora do ar", ClaudeUsage("claude-opus-5-5", 100, 0, 5), permanent=True)
         paths = [path("renda-rapida", self.account_id), path("menos-trabalho", network="youtube"),
@@ -176,3 +199,62 @@ def test_refuses_bad_input_and_a_second_analysis(client, session):
     analysis = session.query(GrowthAnalysis).one()
     assert (analysis.model, analysis.effort) == (settings().growth_model, settings().growth_effort)
     assert analysis.parameters["web_searches"] == settings().growth_web_searches
+
+
+def analysis_with_path(client, session, database_url, tmp_path, claude, account_id=0):
+    networks_study(session)
+    claude.account_id = account_id
+    client.post("/growth", data={"goals": ["renda-rapida"]})
+    run_queue(session, database_url, tmp_path)
+    return session.query(GrowthAnalysis).one()
+
+
+def test_choosing_a_path_creates_planned_accounts_and_drafts_their_plans(client, session, database_url, tmp_path,
+                                                                         claude):
+    analysis = analysis_with_path(client, session, database_url, tmp_path, claude)
+    response = client.post(f"/growth/{analysis.id}/choose", data={"goal": "renda-rapida"}, follow_redirects=False)
+    assert response.status_code == 303 and response.headers["location"] == "/accounts"
+    account = session.query(Account).one()
+    assert (account.name, account.network, account.markets, account.planned) == ("Fatos BR", "tiktok", ["BR"], True)
+    plan = session.query(AccountPlan).one()
+    assert (plan.state, plan.version, plan.origin, plan.niche_key) == (PlanState.DRAFTING, 1, "path", "curiosidades")
+    assert plan.parameters == {"web_searches": 5, "web_pages": 2} and plan.model == analysis.model
+    assert "sendo montado" in client.get(f"/accounts/{account.id}").text
+
+    run_queue(session, database_url, tmp_path)
+    session.refresh(plan)
+    assert plan.state == PlanState.ACTIVE and plan.current_phase == 2 and plan.phase_started_at is not None
+    assert [phase["name"] for phase in plan.phases] == ["Arranque", "Qualificação", "Monetização"]
+    qualification = plan.phases[1]
+    assert qualification["strategies"] == ["viral"]
+    assert [(item["metric"], item["basis"]) for item in qualification["milestones"]] == [
+        ("followers", "oficial"), ("views_30d", "oficial"), ("manual", "inferido")]
+    system, user, output, web_search = claude.calls[-1]
+    assert output is PlanOutput and web_search.max_uses == 5 and web_search.country == "BR"
+    assert "Creator Rewards" in user and "@fatos no TikTok" in user and "fatos curtos" in user
+    assert session.query(LlmCall).filter_by(account_plan_id=plan.id).count() == 1 and plan.cost_usd > 0
+    page = client.get(f"/accounts/{account.id}").text
+    assert "Plano de crescimento" in page and "Curiosidades" in page and "Conta planejada" in page
+    assert "Escolhido em" in client.get(f"/growth/{analysis.id}").text
+
+    client.post(f"/accounts/{account.id}", data={"network": "tiktok", "name": "Fatos BR", "handle": "@fatosbr",
+                                                 "markets": ["BR"]})
+    session.refresh(account)
+    assert account.planned is False
+
+
+def test_an_existing_account_keeps_its_niche(client, session, database_url, tmp_path, claude):
+    existing = account(session)
+    session.add(AccountPlan(account_id=existing.id, version=1, origin="manual", state=PlanState.ACTIVE, instance="a",
+                            country="BR", niche_key="financas", niche_name="Finanças"))
+    session.commit()
+    analysis = analysis_with_path(client, session, database_url, tmp_path, claude, existing.id)
+    client.post(f"/growth/{analysis.id}/choose", data={"goal": "renda-rapida"})
+    assert session.query(AccountPlan).count() == 1
+    assert session.query(Job).filter(Job.account_plan_id.is_not(None)).count() == 0
+
+
+def test_choosing_needs_a_ready_analysis_and_a_known_path(client, session, database_url, tmp_path, claude):
+    analysis = analysis_with_path(client, session, database_url, tmp_path, claude)
+    client.post(f"/growth/{analysis.id}/choose", data={"goal": "menos-trabalho"})
+    assert session.query(AccountPlan).count() == 0
