@@ -1,18 +1,23 @@
+{% from "studies/_macros.html" import source_links %}
 {% if study.summary %}<p class="lead">{{ study.summary }}</p>{% endif %}
 {% include "studies/_" ~ study.view ~ ".html" %}
-<div class="row mt-3 g-3">
+<div class="accordion mt-3" id="study-extra-{{ study.id }}">
   {% if study.sources %}
-  <div class="col-lg-8">
-    <details>
-      <summary class="text-secondary">Todas as páginas que a pesquisa viu ({{ study.sources | length }})</summary>
-      <div class="mt-2">{% for source in study.sources %}<div class="small text-truncate"><a href="{{ source.url }}" target="_blank" rel="noopener">{{ source.title }}</a></div>{% endfor %}</div>
-    </details>
+  <div class="accordion-item">
+    <h2 class="accordion-header">
+      <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#study-pages-{{ study.id }}">Todas as páginas que a pesquisa viu ({{ study.sources | length }})</button>
+    </h2>
+    <div id="study-pages-{{ study.id }}" class="accordion-collapse collapse">
+      <div class="accordion-body">{{ source_links(study.sources) }}</div>
+    </div>
   </div>
   {% endif %}
-  <div class="col-lg-4">
-    <details>
-      <summary class="text-secondary">Prompt usado</summary>
-      <pre class="mt-2 small" style="white-space: pre-wrap">{{ study.prompt_text }}</pre>
-    </details>
+  <div class="accordion-item">
+    <h2 class="accordion-header">
+      <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#study-prompt-{{ study.id }}">Prompt usado</button>
+    </h2>
+    <div id="study-prompt-{{ study.id }}" class="accordion-collapse collapse">
+      <div class="accordion-body"><pre class="small m-0" style="white-space: pre-wrap">{{ study.prompt_text }}</pre></div>
+    </div>
   </div>
 </div>

@@ -28,12 +28,17 @@
 {%- endmacro %}
 
 {% macro source_links(sources) -%}
-{% for source in sources %}
-<div class="small text-truncate">
-  <a href="{{ source.url }}" target="_blank" rel="noopener">{{ source.title or source.url }}</a>
-  {% if source.official %}<span class="badge bg-green-lt ms-1">oficial</span>{% endif %}
+<div class="list-group list-group-flush">
+  {% for source in sources %}
+  <a class="list-group-item list-group-item-action" href="{{ source.url }}" target="_blank" rel="noopener">
+    <div class="d-flex align-items-center gap-2">
+      <span>{{ source.title or source.url }}</span>
+      {% if source.official %}<span class="badge bg-green-lt">oficial</span>{% endif %}
+    </div>
+    <div class="small text-secondary text-break">{{ source.url }}</div>
+  </a>
+  {% endfor %}
 </div>
-{% endfor %}
 {%- endmacro %}
 
 {% macro carried_tag(item) -%}

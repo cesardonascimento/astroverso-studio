@@ -22,8 +22,25 @@
         </details>
         {% endfor %}
       </div>
-      {% if item.sources %}<div class="card-footer">{{ source_links(item.sources) }}</div>{% endif %}
+      {% if item.sources %}
+      <div class="card-footer">
+        <button class="btn btn-sm btn-ghost-secondary" type="button" data-bs-toggle="modal" data-bs-target="#sources-{{ item.id }}">Ver fontes ({{ item.sources | length }})</button>
+      </div>
+      {% endif %}
     </div>
   </div>
   {% endfor %}
 </div>
+{% for item in study.items if item.sources %}
+<div class="modal fade" id="sources-{{ item.id }}" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Fontes · {{ item.label }}</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+      </div>
+      <div class="modal-body">{{ source_links(item.sources) }}</div>
+    </div>
+  </div>
+</div>
+{% endfor %}

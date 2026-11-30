@@ -32,8 +32,8 @@
       <tbody>
       {% for study in history %}
         <tr>
-          <td><a href="/studies/{{ study.id }}">{{ study.id }}</a>{% if current and study.id == current.id %} <span class="badge bg-primary-lt">atual</span>{% endif %}</td>
-          <td>{{ study_state(study.state) }}</td>
+          <td><a href="/studies/{{ study.id }}">{{ study.id }}</a></td>
+          <td>{{ study_state(study.state) }}{% if current and study.id == current.id %} <span class="badge bg-primary-lt">atual</span>{% endif %}</td>
           <td class="text-secondary small">{{ study.subjects | join(", ") }}</td>
           <td class="text-secondary small">{{ study.model }}</td>
           <td class="text-secondary">{{ study.finished_at | local_time("%d/%m/%Y %H:%M") }}</td>
