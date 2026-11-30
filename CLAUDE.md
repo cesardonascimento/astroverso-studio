@@ -8,6 +8,30 @@ Regras para desenvolver o Astroverso Studio. O contexto da instalação atual (m
 O studio é um projeto próprio, independente do Astroverso, que roda em qualquer máquina com GPU. A prova de conceito
 antiga (módulo `cortes`, ponte com o Discord, n8n) fica no histórico do git.
 
+## Objetivo
+
+Gerar uma renda mensal extra com vídeos curtos no TikTok, Instagram e YouTube, com pouco trabalho manual e conteúdo
+original feito com apoio de IA. Além da pipeline, o studio é uma suíte para levar cada conta até a monetização.
+
+- **Nada de estratégia "de cabeça" nem fixada no código.** Metas, requisitos, fases e diretrizes de conteúdo vêm de
+  pesquisas (Claude com busca na web), guardadas com fontes e data, e são refeitas quando o mercado muda.
+- **Algoritmos (pipeline):** cada algoritmo é uma receita de vídeo, fácil de adicionar. Cortes de vídeos de
+  terceiros arriscam direitos autorais e a regra de conteúdo reutilizado, que bloqueia a monetização: a prioridade
+  de longo prazo são algoritmos de conteúdo original.
+- **Contas:** pode haver várias contas (páginas, canais) na mesma rede. Fase, métricas e plano são de cada conta, não
+  da rede.
+- **Planos de crescimento:** para cada conta, conhecer os requisitos de monetização da rede (verificados em fontes
+  oficiais), saber em que fase a conta está e ajustar o conteúdo à fase (primeiro alcance e seguidores, depois o que
+  monetiza). Os vídeos gerados seguem o plano da conta. Os dados vêm do que está em alta na rede, das buscas
+  populares, das notícias e do contexto social do mercado.
+- **Mercados-alvo:** cada conta mira um ou mais países, e todas as pesquisas são feitas para eles. Há dois níveis:
+  tendências mundiais (que mercado escolher) e nacionais (o que fazer no país escolhido). A elegibilidade depende de
+  onde o criador mora e de onde a conta está registrada; o ganho por mil views depende do país do público. Nunca usar
+  VPN nem registro falso de país.
+- **Por ora:** pesquisas só quando o usuário pede; o vídeo-fonte já está no idioma do mercado (tradução e dublagem
+  ficam para um algoritmo futuro); métricas digitadas à mão, e depois lidas das contas conectadas para um painel de
+  crescimento que ajusta as estratégias.
+
 ## Arquitetura decidida
 
 - **Guarda-chuva:** um repositório com três peças e um `compose.yaml` com perfis. `src/` é o app (perfil
