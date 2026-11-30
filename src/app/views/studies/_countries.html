@@ -36,9 +36,10 @@
           {% endfor %}
           </tbody>
         </table>
+        {% if item.details.trend %}<p class="text-secondary mt-2 mb-0">{{ item.details.trend }}</p>{% endif %}
         </details>
+        {% elif item.details.trend %}<p class="text-secondary small mb-3">{{ item.details.trend }}</p>
         {% endif %}
-        {% if item.details.trend %}<p class="text-secondary small mb-3">{{ item.details.trend }}</p>{% endif %}
         <dl class="small mb-0">
           {% if item.details.language %}<dt>Idioma</dt><dd>{{ item.details.language }}</dd>{% endif %}
           {% if item.details.audience is string %}<dt>Público</dt><dd>{{ item.details.audience }}</dd>{% endif %}
