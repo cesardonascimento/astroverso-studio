@@ -1,10 +1,13 @@
-{% from "studies/_macros.html" import thermometer, source_links %}
+{% from "studies/_macros.html" import thermometer, source_links, carried_tag %}
 <div class="row row-cards">
   {% for item in study.items %}
   <div class="col-md-6 col-xl-4">
     <div class="card h-100">
       <div class="card-body">
-        <h3 class="card-title mb-2">{{ item.label }}</h3>
+        <div class="d-flex align-items-center gap-2 mb-2">
+          <h3 class="card-title m-0">{{ item.label }}</h3>
+          {% if item.is_carried %}{{ carried_tag(item) }}{% endif %}
+        </div>
         {{ thermometer("Monetização", item.monetization_level, item.monetization_score) }}
         <p class="mb-2">{{ item.rationale }}</p>
         {% if item.details.trend %}<p class="text-secondary small mb-2">{{ item.details.trend }}</p>{% endif %}

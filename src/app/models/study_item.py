@@ -21,5 +21,11 @@ class StudyItem(Base):
     rationale: Mapped[str] = mapped_column(Text, default="")
     details: Mapped[dict] = mapped_column(JSONB, default=dict)
     sources: Mapped[list] = mapped_column(JSONB, default=list)
+    measured_in_study_id: Mapped[int | None] = mapped_column(ForeignKey("studies.id", ondelete="SET NULL"))
 
-    study: Mapped["Study"] = relationship(back_populates="items")
+    study: Mapped["Study"] = relationship(back_populates="items", foreign_keys=[study_id])
+    measured_in: Mapped["Study | None"] = relationship(foreign_keys=[measured_in_study_id])
+
+    @property
+    def is_carried(self) -> bool:
+        return self.measured_in_study_id is not None

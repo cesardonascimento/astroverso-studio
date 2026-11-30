@@ -4,6 +4,8 @@ from sqlalchemy.orm import Session
 from app.models import Study, StudyState
 from app.services.jobs import EnqueueJob
 from app.services.studies.invalid_study import InvalidStudy
+from app.services.studies.study_options import ListStudyOptions
+from app.services.studies.study_parameters import StudyParameters
 from app.services.studies.study_prompt import LoadStudyPrompt
 
 RUN_STEP = "study"
@@ -13,14 +15,23 @@ class RequestStudy:
     def __init__(self, session: Session):
         self.session = session
 
-    def execute(self, instance: str, view: str, country: str | None = None) -> Study:
+    def execute(self, instance: str, view: str, subjects: list[str], parameters: StudyParameters,
+                country: str | None = None) -> Study:
         prompt = LoadStudyPrompt().execute(view)
+        known = [option.key for option in ListStudyOptions(self.session).execute(view).options]
+        chosen = [key for key in known if key in set(subjects)]
+        if not chosen:
+            raise InvalidStudy("marque pelo menos um item para estudar")
+        unknown = sorted(set(subjects) - set(known))
+        if unknown:
+            raise InvalidStudy(f"item desconhecido: {', '.join(unknown)}")
         running = self.session.scalars(select(Study).where(
             Study.view == view, Study.country.is_(None) if country is None else Study.country == country,
             Study.state.in_([StudyState.QUEUED, StudyState.RUNNING]))).first()
         if running is not None:
             raise InvalidStudy(f"já tem um estudo de {prompt.name} em andamento")
-        study = Study(view=view, country=country, instance=instance, state=StudyState.QUEUED)
+        study = Study(view=view, country=country, instance=instance, state=StudyState.QUEUED, subjects=chosen,
+                      model=parameters.model, effort=parameters.effort, max_web_searches=parameters.web_searches)
         self.session.add(study)
         self.session.flush()
         EnqueueJob(self.session).execute(instance, None, RUN_STEP, study_id=study.id)

@@ -15,6 +15,7 @@ class ProgramOutput(BaseModel):
 
 
 class NetworkOutput(BaseModel):
+    key: str = Field(description="o identificador da rede, exatamente como veio no pedido")
     name: str
     monetization_score: int = Field(description="0 a 100, pela escala")
     rationale: str = Field(description="por que essa nota, em 2 ou 3 frases")
@@ -24,5 +25,5 @@ class NetworkOutput(BaseModel):
 
 
 class NetworksOutput(BaseModel):
-    summary: str = Field(description="o panorama geral, em 2 ou 3 frases")
+    summary: str = Field(description="o panorama das redes estudadas, em 2 ou 3 frases")
     networks: list[NetworkOutput]

@@ -27,7 +27,10 @@ class Study(Timestamps, Base):
     country: Mapped[str | None] = mapped_column(String(2))
     instance: Mapped[str] = mapped_column(String(64))
     state: Mapped[str] = mapped_column(String(16), default=StudyState.QUEUED)
+    subjects: Mapped[list] = mapped_column(JSONB, default=list)
     model: Mapped[str] = mapped_column(String(64), default="")
+    effort: Mapped[str] = mapped_column(String(16), default="")
+    max_web_searches: Mapped[int] = mapped_column(default=0)
     prompt_text: Mapped[str] = mapped_column(Text, default="")
     summary: Mapped[str] = mapped_column(Text, default="")
     sources: Mapped[list] = mapped_column(JSONB, default=list)
@@ -37,4 +40,5 @@ class Study(Timestamps, Base):
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     items: Mapped[list["StudyItem"]] = relationship(back_populates="study", order_by="StudyItem.position",
-                                                    cascade="all, delete-orphan")
+                                                    cascade="all, delete-orphan",
+                                                    foreign_keys="StudyItem.study_id")

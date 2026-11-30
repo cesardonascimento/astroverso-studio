@@ -41,9 +41,12 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
   Uma conta arquivada sai da lista, mas o histórico fica.
 - **Estudos de mercado:** o Claude pesquisa na web (busca da própria API) e dá a cada item um termômetro de 0 a 100,
   que vira um nível: baixo, médio, alto ou bombando. Cada visão é atualizada à parte, com o botão **Atualizar
-  estudo**, e roda na fila. Cada atualização é um estudo novo: os anteriores ficam no histórico e o mais recente
-  aparece como **atual**. Cada estudo guarda as notas, a justificativa, as fontes (com selo de oficial), as páginas
-  vistas, o prompt usado, as buscas e o custo.
+  estudo**, e roda na fila. Antes de rodar, você marca o que atualizar e ajusta a pesquisa (modelo, máximo de buscas
+  e esforço; o padrão é o mais barato). Cada atualização é um estudo novo: os anteriores ficam no histórico e o mais
+  recente aparece como **atual**. O que não foi marcado é copiado do estudo anterior com a tag **desatualizado**
+  (com a data e o estudo em que foi medido), para o estudo atual mostrar sempre tudo. Cada estudo guarda as notas, a
+  justificativa, as fontes (com selo de oficial), as páginas vistas, o prompt e os parâmetros usados, as buscas e o
+  custo.
   - **Redes:** a tendência de monetização de cada rede para vídeos curtos, com os programas de ganho, os requisitos,
     quanto pagam e se valem para o país onde o criador mora (`CREATOR_COUNTRY`).
 - **Configurações:** a página mostra o que está no `.env` (segredos mascarados), se o Whisper está na GPU ou na CPU,
@@ -148,8 +151,9 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
 | `S3_*` | Endereço, porta, bucket, chaves e pasta de dados do S3. A porta de `S3_ENDPOINT` é a mesma de `S3_PORT` |
 | `ANTHROPIC_API_KEY` | Chave da API do Claude: https://console.anthropic.com → API Keys |
 | `LLM_MODEL` | Modelo do Claude |
-| `STUDY_MODEL` | Modelo do Claude nos estudos de mercado. O texto das páginas lidas pesa nos tokens: um modelo mais barato corta o custo |
-| `STUDY_WEB_SEARCHES` | Máximo de buscas na web por estudo (US$ 0,01 cada, mais os tokens das páginas lidas) |
+| `STUDY_MODEL` | Modelo padrão dos estudos de mercado (dá para trocar na tela). O texto das páginas lidas pesa nos tokens: um modelo mais barato corta o custo |
+| `STUDY_WEB_SEARCHES` | Máximo padrão de buscas na web por estudo (US$ 0,01 cada, mais os tokens das páginas lidas) |
+| `STUDY_EFFORT` | Esforço padrão dos estudos: `low`, `medium` ou `high` |
 | `CREATOR_COUNTRY` | País onde o criador mora (código ISO, como `BR`): decide em que programas de ganho ele pode entrar |
 | `WHISPER_MODEL` | Modelo de transcrição: `small`, `medium` ou `large-v3` |
 | `WHISPER_DEVICE` | `auto` (GPU se houver), `cuda` ou `cpu` |
@@ -221,8 +225,10 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
   - **`catalog`:** lê redes, estratégias e presets de legenda de `content/`.
   - **`accounts`:** cria, edita e arquiva contas (a rede precisa existir em `content/` e os mercados na lista de
     países) e registra medições.
-  - **`studies`:** põe um estudo na fila (um por visão de cada vez), roda a pesquisa e grava os itens, com o nível
-    tirado da nota pela escala de `content/studies/scale.md`. Lista o histórico e acha o estudo atual.
+  - **`studies`:** põe um estudo na fila (um por visão de cada vez) com o que foi marcado e os parâmetros, roda a
+    pesquisa e grava os itens, com o nível tirado da nota pela escala de `content/studies/scale.md`. O que não foi
+    marcado é copiado do estudo atual com `measured_in_study_id` apontando para o estudo em que foi medido: nas
+    métricas ao longo do tempo, só entram os itens com esse campo vazio. Lista o histórico e acha o estudo atual.
   - **`generations`:** cria uma geração (valida os campos do algoritmo e as estratégias e põe a primeira etapa na fila),
     transforma o formulário em destinos (`BuildTargets`), lê e atualiza os parâmetros do algoritmo
     (`ReadParameters`, `UpdateParameters`), lista com filtros e apaga o original.

@@ -35,3 +35,7 @@
 </div>
 {% endfor %}
 {%- endmacro %}
+
+{% macro carried_tag(item) -%}
+<a class="badge bg-orange-lt" href="/studies/{{ item.measured_in_study_id }}" title="Não foi atualizado neste estudo: os números vêm do estudo #{{ item.measured_in_study_id }}">desatualizado · {{ item.measured_in.finished_at | local_time("%d/%m") if item.measured_in else "" }} (#{{ item.measured_in_study_id }})</a>
+{%- endmacro %}

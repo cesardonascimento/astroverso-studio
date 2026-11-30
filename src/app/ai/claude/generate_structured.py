@@ -6,7 +6,7 @@ from typing import Generic, TypeVar
 import anthropic
 from pydantic import BaseModel
 
-from app.ai.claude.prices import cost_usd
+from app.ai.claude.prices import cost_usd, is_long_prompt
 from app.ai.claude.strict_schema import BuildStrictSchema
 
 T = TypeVar("T", bound=BaseModel)
@@ -24,10 +24,13 @@ class ClaudeUsage:
     duration_ms: int = 0
     error: str | None = None
     web_searches: int = 0
+    long_input_tokens: int = 0
+    long_output_tokens: int = 0
 
     @property
     def cost_usd(self) -> float:
-        return cost_usd(self.model, self.input_tokens, self.output_tokens, self.web_searches)
+        return cost_usd(self.model, self.input_tokens, self.output_tokens, self.web_searches,
+                        self.long_input_tokens, self.long_output_tokens)
 
 
 @dataclass
@@ -111,6 +114,9 @@ class GenerateStructured(Generic[T]):
     def _count(self, response, usage: ClaudeUsage, sources: dict[str, WebSource]) -> None:
         usage.input_tokens += response.usage.input_tokens
         usage.output_tokens += response.usage.output_tokens
+        if is_long_prompt(self.model, response.usage.input_tokens):
+            usage.long_input_tokens += response.usage.input_tokens
+            usage.long_output_tokens += response.usage.output_tokens
         server_tools = getattr(response.usage, "server_tool_use", None)
         usage.web_searches += getattr(server_tools, "web_search_requests", 0) or 0
         for block in response.content:

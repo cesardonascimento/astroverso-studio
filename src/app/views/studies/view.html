@@ -4,19 +4,17 @@
 {% block title %}Estudos · {{ prompt.name }}{% endblock %}
 {% block heading %}Estudos{% endblock %}
 {% block actions %}
-<form method="post" action="/studies/{{ view }}">
-  <button class="btn btn-primary" {% if running %}disabled{% endif %}>{{ icon("refresh", "icon me-1") }}Atualizar estudo</button>
-</form>
+<a class="btn btn-primary {% if running %}disabled{% endif %}" href="/studies/{{ view }}/new">{{ icon("refresh", "icon me-1") }}Atualizar estudo</a>
 {% endblock %}
 {% block content %}
 {% include "studies/_tabs.html" %}
-<p class="text-secondary">{{ prompt.description }} Cada atualização vira um estudo novo; os anteriores ficam no histórico.</p>
+<p class="text-secondary">{{ prompt.description }} Cada atualização vira um estudo novo; os anteriores ficam no histórico. O que você não marcar para atualizar é copiado do estudo anterior, com a tag <span class="badge bg-orange-lt">desatualizado</span>.</p>
 {% if running %}{% include "studies/_running.html" %}{% endif %}
 {% if current %}
 <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
   <h3 class="m-0"><a href="/studies/{{ current.id }}">Estudo #{{ current.id }}</a></h3>
   <span class="badge bg-primary-lt">atual</span>
-  <span class="text-secondary small">{{ current.finished_at | local_time("%d/%m/%Y %H:%M") }} · {{ current.web_searches }} buscas · US$ {{ "%.2f" | format(current.cost_usd) }}</span>
+  <span class="text-secondary small">{{ current.finished_at | local_time("%d/%m/%Y %H:%M") }} · {{ current.model }} · {{ current.web_searches }} buscas · US$ {{ "%.2f" | format(current.cost_usd) }}</span>
 </div>
 {% with study = current %}{% include "studies/_study.html" %}{% endwith %}
 {% elif not running %}
@@ -30,13 +28,14 @@
 <div class="card">
   <div class="table-responsive">
     <table class="table table-vcenter card-table">
-      <thead><tr><th>#</th><th>Situação</th><th>Pedido</th><th>Pronto</th><th class="text-end">Buscas</th><th class="text-end">Custo</th></tr></thead>
+      <thead><tr><th>#</th><th>Situação</th><th>Atualizou</th><th>Modelo</th><th>Pronto</th><th class="text-end">Buscas</th><th class="text-end">Custo</th></tr></thead>
       <tbody>
       {% for study in history %}
         <tr>
           <td><a href="/studies/{{ study.id }}">{{ study.id }}</a>{% if current and study.id == current.id %} <span class="badge bg-primary-lt">atual</span>{% endif %}</td>
           <td>{{ study_state(study.state) }}</td>
-          <td class="text-secondary">{{ study.created_at | local_time("%d/%m/%Y %H:%M") }}</td>
+          <td class="text-secondary small">{{ study.subjects | join(", ") }}</td>
+          <td class="text-secondary small">{{ study.model }}</td>
           <td class="text-secondary">{{ study.finished_at | local_time("%d/%m/%Y %H:%M") }}</td>
           <td class="text-end text-secondary">{{ study.web_searches }}</td>
           <td class="text-end text-secondary">US$ {{ "%.2f" | format(study.cost_usd) }}</td>
