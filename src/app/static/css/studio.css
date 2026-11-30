@@ -9,8 +9,8 @@ video.vertical { max-height: 70vh; aspect-ratio: 9 / 16; background: #000; }
 
 .brand-lockup { display: inline-flex; vertical-align: middle; }
 .brand-mark { width: 12rem; height: auto; display: block; }
-.brand-lockup-lg .brand-mark { width: 20rem; }
-.brand-lockup-sidebar .brand-mark { width: 13rem; }
+.brand-lockup-lg .brand-mark { width: 18rem; }
+.brand-lockup-sidebar .brand-mark { width: 11.5rem; }
 .brand-mark-light { display: none; }
 html[data-bs-theme="light"] .brand-mark-dark { display: none; }
 html[data-bs-theme="light"] .brand-mark-light { display: block; }
@@ -32,7 +32,7 @@ html[data-bs-theme="light"] .brand-mark-light { display: block; }
   height: .625rem;
 }
 
-.navbar-vertical .sidebar-brand {
+.navbar-vertical.navbar-expand-lg .sidebar-brand {
   padding: 1.75rem 1rem .75rem;
 }
 
