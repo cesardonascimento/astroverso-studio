@@ -12,9 +12,7 @@
       <div class="card mb-3">
         <div class="card-header"><h3 class="card-title">País</h3></div>
         <div class="card-body">
-          <select class="form-select" name="country">
-            {% for item in countries %}<option value="{{ item.code }}" {% if item.code == country %}selected{% endif %}>{{ item.name }} ({{ item.code }})</option>{% endfor %}
-          </select>
+          {{ combobox("country", countries, [country] if country else [], "Escolher país…", key="code", label="name", single=true) }}
         </div>
       </div>
       {% endif %}

@@ -1,7 +1,7 @@
 document.addEventListener("alpine:init", () => {
   const plain = (text) => text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
 
-  Alpine.data("combobox", (items, selected) => ({
+  Alpine.data("combobox", (items, selected, single) => ({
     items: items.map((item) => ({ ...item, search: plain(`${item.label} ${item.key}`) })),
     chosen: selected,
     query: "",
@@ -20,9 +20,13 @@ document.addEventListener("alpine:init", () => {
     },
     pick(item) {
       if (!item) return;
-      this.chosen.push(item.key);
+      this.chosen = single ? [item.key] : [...this.chosen, item.key];
       this.query = "";
       this.active = 0;
+      if (single) {
+        this.open = false;
+        return;
+      }
       this.$nextTick(() => this.$root.querySelector("input[type=search]").focus());
     },
     remove(key) {

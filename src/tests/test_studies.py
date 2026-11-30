@@ -298,7 +298,7 @@ def test_countries_keep_unselected_and_survive_failures(client, session, databas
 def test_topics_study_merges_country_and_networks_and_grows_the_category_base(client, session, database_url,
                                                                              research, tmp_path):
     page = client.get("/studies/topics/new").text
-    assert 'name="country"' in page and 'value="BR" selected' in page and 'value="tiktok" checked' in page
+    assert 'name="country"' in page and "[&#34;BR&#34;], true)" in page and 'value="tiktok" checked' in page
     client.post("/studies/topics", data={"country": "BR", "subjects": ["tiktok", "youtube"]})
     run_queue(session, database_url, tmp_path)
 

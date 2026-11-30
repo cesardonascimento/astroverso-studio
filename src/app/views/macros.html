@@ -27,10 +27,10 @@
 <span class="badge bg-{{ color }}-lt">{% if color == "blue" %}<span class="status-dot status-dot-animated status-blue me-1"></span>{% endif %}{{ label }}</span>
 {%- endmacro %}
 
-{% macro combobox(name, options, selected, placeholder="Adicionar…") -%}
+{% macro combobox(name, options, selected, placeholder="Adicionar…", key="key", label="label", single=false) -%}
 {% set items = [] %}
-{% for option in options %}{% set _ = items.append({"key": option.key, "label": option.label, "flag": option.key | flag}) %}{% endfor %}
-<div class="combobox" x-data="combobox({{ items | tojson | forceescape }}, {{ selected | list | tojson | forceescape }})" @click.outside="open = false">
+{% for option in options %}{% set _ = items.append({"key": option[key], "label": option[label], "flag": option[key] | flag}) %}{% endfor %}
+<div class="combobox" x-data="combobox({{ items | tojson | forceescape }}, {{ selected | list | tojson | forceescape }}, {{ single | tojson }})" @click.outside="open = false">
   <template x-for="key in chosen" :key="key">
     <input type="hidden" name="{{ name }}" :value="key">
   </template>

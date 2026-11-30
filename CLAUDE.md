@@ -80,6 +80,17 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
 - Clean code e **nenhum comentário no código**. Nomes claros no lugar de comentários; armadilhas vão para a seção
   Armadilhas deste arquivo.
 
+## Interface
+
+- **Respiro:** espaçamento generoso entre e dentro dos componentes. Não encavalar muitos itens na mesma linha: o que
+  não cabe com folga vai para uma linha abaixo.
+- **Primeira vista enxuta:** só o mais relevante aparece de cara. Blocos grandes de informação (tabelas, listas,
+  textos longos) ficam recolhidos e abrem no clique (`<details>`).
+- **Seleção de países:** sempre o macro `combobox` de `views/macros.html` (selecionados com bandeira, nome, sigla e
+  botão de remover; busca embaixo para adicionar). `single=true` para um país só.
+- **Bandeiras e logos:** todo país mostra a bandeira (filtro `flag`) e toda rede social mostra a logo, à esquerda
+  do nome, em títulos de card, listas de seleção e qualquer componente que os apresente.
+
 ## Variáveis de ambiente
 
 - `src/app/config.py` é o único lugar que lê o ambiente.
