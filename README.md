@@ -76,7 +76,7 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
   uma, calculadas com os estudos atuais, sem pesquisa nova: a média ponderada do valor da categoria, do potencial do
   país, da monetização da rede e do quanto a categoria está em alta ali (pesos e quantas combinações mostrar em
   `content/studies/categories.md`). Uma parte sem estudo fica de fora da conta e aparece como aviso.
-- **Gasto do mês:** a barra do topo mostra o ícone do Claude e quanto o studio gastou com ele desde o dia 1 do mês
+- **Gasto do mês:** uma barra fina logo abaixo do topo mostra o ícone do Claude e quanto o studio gastou com ele desde o dia 1 do mês
   (no fuso de `TZ`), somando o custo de cada chamada registrada (tokens e buscas). Atualiza sozinho a cada minuto.
   Gastos feitos com a mesma chave fora do studio não entram.
 - **Configurações:** a página mostra o que está no `.env` (segredos mascarados), se o Whisper está na GPU ou na CPU,
