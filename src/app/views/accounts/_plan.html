@@ -8,7 +8,8 @@
 <div class="alert alert-warning">
   <div class="d-flex align-items-center gap-2 mb-2">{{ icon("alert-triangle") }}<strong>Fora do previsto</strong></div>
   <div class="mb-2">O prazo da fase {{ plan.phases[plan.current_phase].name }} venceu em {{ progress.deadline | local_time("%d/%m/%Y") }} sem todos os marcos.</div>
-  <div class="small"><span class="text-secondary">O plano diz:</span> {{ plan.phases[plan.current_phase].checkpoint }}</div>
+  <div class="small mb-2"><span class="text-secondary">O plano diz:</span> {{ plan.phases[plan.current_phase].checkpoint }}</div>
+  <div class="small">Para o Claude ajustar o plano pelos números, use <strong>Revisar plano</strong> no card abaixo.</div>
 </div>
 {% endif %}
 {% if plan %}
@@ -50,6 +51,17 @@
         {% if plan.role %}<div><span class="text-secondary">Papel no caminho:</span> {{ plan.role }}</div>{% endif %}
       </div>
     </details>
+    {% if not plans.drafting %}
+    <details class="mt-3" {% if progress.off_track %}open{% endif %}>
+      <summary>Revisar plano</summary>
+      <form class="mt-3" method="post" action="/accounts/{{ account.id }}/plan/revise">
+        <label class="form-label" for="instructions">O que mudar (opcional)</label>
+        <textarea class="form-control mb-2" id="instructions" name="instructions" rows="3" placeholder="Ex.: os vídeos de lista estão indo melhor; só consigo 5 por semana."></textarea>
+        <div class="form-hint mb-3">O Claude compara o progresso com o previsto, pesquisa de novo e monta a v{{ plan.version + 1 }}. Nicho, mercado e linha editorial ficam.</div>
+        <button class="btn btn-primary btn-sm">{{ icon("refresh", "icon me-1") }}Revisar com o Claude</button>
+      </form>
+    </details>
+    {% endif %}
   </div>
 </div>
 {% include "accounts/_phases.html" %}

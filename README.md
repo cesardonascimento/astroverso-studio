@@ -107,6 +107,11 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
     assistidas) são marcados à mão. Com todos os marcos, a fase termina e a próxima começa; na última, o plano fica
     concluído. Passado o prazo da fase sem os marcos, a conta mostra **Fora do previsto** com o ponto de checagem
     do plano. A lista de contas mostra o nicho e a fase de cada uma, e a página guarda o histórico do plano.
+  - **Revisão:** **Revisar plano** (aberto sozinho quando a conta está fora do previsto), com um pedido opcional, põe
+    na fila uma versão nova: o Claude recebe o plano atual com o progresso, as medições, o histórico e o pedido,
+    pesquisa de novo os requisitos e casos parecidos, ajusta fases, ritmo, estratégias (inclusive as novas do
+    catálogo), prazos e metas, e diz o que mudou com os números que motivaram. Nicho, mercado e linha editorial
+    ficam; a versão anterior vai para o histórico.
 - **Gasto do mês:** uma barra fina logo abaixo do topo mostra o ícone do Claude e quanto o studio gastou com ele
   desde o dia 1 do mês (no fuso de `TZ`), somando o custo de cada chamada registrada (tokens e buscas). Atualiza
   sozinho a cada minuto. Gastos feitos com a mesma chave fora do studio não entram.
@@ -255,7 +260,7 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
     assuntos entram no contexto e os padrões da tela; `growth/goals/*.md`: um objetivo por arquivo, com `name`,
     `description` e `order` no cabeçalho e no corpo o que o caminho prioriza; `growth/precedents.md` e
     `growth/paths.md`: os prompts das etapas de precedentes e de caminhos; `growth/plan.md`: o prompt das fases do
-    plano de uma conta.
+    plano de uma conta; `growth/revise.md`: o que se soma a ele numa revisão.
 
 ### Camadas do app
 
@@ -327,7 +332,8 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
     estudo faltando ou velho) e pesquisa os precedentes (`FindPrecedents`); `growth.paths` monta os caminhos
     (`DraftPaths`), validando contas, redes, países e estratégias contra o catálogo. `ChooseGrowthPath` cria as
     versões dos planos e põe um job `growth.plan` para cada uma; `DraftAccountPlan` monta as fases e ativa a versão;
-    `EditAccountPlan` salva uma edição à mão como versão nova. `AdvanceAccountPlan` marca os marcos pela última
+    `EditAccountPlan` salva uma edição à mão como versão nova; `RequestPlanRevision` põe uma revisão na fila (uma
+    por conta de cada vez), que o mesmo `DraftAccountPlan` monta. `AdvanceAccountPlan` marca os marcos pela última
     medição e avança as fases (roda depois de cada medição, de cada marco manual e quando uma versão é ativada);
     `DescribePlanProgress` calcula o prazo da fase, o aviso de fora do previsto e o histórico, sem gravar nada.
   - **`generations`:** cria uma geração (valida os campos do algoritmo e as estratégias e põe a primeira etapa na fila),

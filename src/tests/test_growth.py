@@ -359,3 +359,34 @@ def test_late_phase_is_off_track(client, session):
     page = client.get(f"/accounts/{item.id}").text
     assert "Fora do previsto" in page and "se atrasar Arranque, mude o gancho" in page
     assert "fase 1: Arranque" in client.get("/accounts").text
+
+
+def test_revision_drafts_a_new_version_with_the_progress_and_keeps_the_niche(client, session, database_url, tmp_path,
+                                                                             claude):
+    networks_study(session)
+    item, plan = active_plan(session, followers=10, started_days_ago=40)
+    client.post(f"/accounts/{item.id}/metrics", data={"followers": "1200"})
+    assert "Revisar plano" in client.get(f"/accounts/{item.id}").text
+    client.post(f"/accounts/{item.id}/plan/revise", data={"instructions": "só consigo 5 por semana; mude para finanças"})
+    response = client.post(f"/accounts/{item.id}/plan/revise", data={"instructions": ""}, follow_redirects=True)
+    assert "já tem uma versão do plano sendo montada" in response.text
+    revision = session.query(AccountPlan).filter_by(version=2).one()
+    assert (revision.state, revision.origin, revision.niche_key) == (PlanState.DRAFTING, "revision", "curiosidades")
+    assert revision.model == settings().growth_model
+
+    run_queue(session, database_url, tmp_path)
+    session.expire_all()
+    old, new = session.query(AccountPlan).order_by(AccountPlan.version).all()
+    assert old.state == PlanState.SUPERSEDED and new.state == PlanState.ACTIVE
+    system, user, output, web_search = claude.calls[-1]
+    assert "## Revisão" in system and "só consigo 5 por semana" in user
+    assert "Fase Arranque concluída" in user and '"current_phase": 1' in user
+    assert new.phases[0]["milestones"][0]["achieved_at"] is None
+    assert new.niche_key == "curiosidades" and new.request.startswith("só consigo")
+    assert "Pedido: só consigo" in client.get(f"/accounts/{item.id}").text
+
+
+def test_revision_needs_an_active_plan(client, session):
+    item = account(session)
+    response = client.post(f"/accounts/{item.id}/plan/revise", data={}, follow_redirects=True)
+    assert "a conta não tem plano ativo para revisar" in response.text

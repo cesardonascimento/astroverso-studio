@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.ai.claude import WebSearch
 from app.config import CONTENT_DIR, settings
 from app.lib.content import ReadMarkdown
-from app.models import AccountPlan, GrowthAnalysis, PlanOrigin, PlanState, StudyView
+from app.models import AccountEvent, AccountPlan, GrowthAnalysis, PlanOrigin, PlanState, StudyView
 from app.services.catalog import ListStrategies
 from app.services.growth.call_growth_research import CallGrowthResearch
 from app.services.growth.advance_account_plan import AdvanceAccountPlan
@@ -115,6 +115,10 @@ class DraftAccountPlan:
             AccountPlan.id != plan.id)).first()
         if previous is None:
             return {}
+        events = self.session.scalars(select(AccountEvent).where(AccountEvent.account_id == plan.account_id)
+                                      .order_by(AccountEvent.id.desc()).limit(30))
         return {"version": previous.version, "summary": previous.summary, "phases": previous.phases,
                 "current_phase": previous.current_phase,
-                "phase_started_at": previous.phase_started_at.isoformat() if previous.phase_started_at else None}
+                "phase_started_at": previous.phase_started_at.isoformat() if previous.phase_started_at else None,
+                "events": [{"date": event.created_at.date().isoformat(), "message": event.message}
+                           for event in events]}

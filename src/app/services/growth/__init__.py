@@ -12,6 +12,7 @@ from app.services.growth.growth_parameters import GROWTH_NUMBERS, GrowthParamete
 from app.services.growth.invalid_growth import InvalidGrowth
 from app.services.growth.list_growth_analyses import ListGrowthAnalyses
 from app.services.growth.request_growth_analysis import RequestGrowthAnalysis
+from app.services.growth.request_plan_revision import RequestPlanRevision
 from app.services.growth.run_growth_analysis import RunGrowthAnalysis
 from app.services.growth.toggle_manual_milestone import ToggleManualMilestone
 
@@ -19,4 +20,5 @@ __all__ = ["AccountPlans", "AdvanceAccountPlan", "BuildGrowthContext", "ChooseGr
            "DescribePlanProgress", "DraftAccountPlan", "EditAccountPlan", "GetAccountPlans", "GetGrowthAnalysis",
            "GROWTH_NUMBERS", "GrowthContext", "GrowthGoal", "GrowthGuide", "GrowthParameters", "InvalidGrowth",
            "ListGrowthAnalyses", "ListGrowthGoals", "LoadGrowthGuide", "PLAN_STEP", "PlanEdits", "PlanProgress",
-           "ReadGrowthParameters", "RequestGrowthAnalysis", "RunGrowthAnalysis", "ToggleManualMilestone"]
+           "ReadGrowthParameters", "RequestGrowthAnalysis", "RequestPlanRevision", "RunGrowthAnalysis",
+           "ToggleManualMilestone"]

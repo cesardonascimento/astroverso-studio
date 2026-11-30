@@ -171,3 +171,5 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
 - Na legenda automática do YouTube, as palavras são coladas (o fim de uma é o início da próxima). Qualquer folga
   depois da última palavra de um trecho pega o começo da seguinte ("e aí"): o `SnapSegments` limita a folga às
   palavras vizinhas.
+- O SQLAlchemy não percebe mudanças dentro de uma coluna JSONB (`plan.phases[0]["x"] = ...`). Copie com
+  `copy.deepcopy`, mude a cópia e atribua de volta (`plan.phases = phases`), como fazem os services de `growth`.

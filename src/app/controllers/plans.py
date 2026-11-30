@@ -1,12 +1,14 @@
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, Response
 
+from app.config import settings
 from app.controllers.database import DatabaseSession
 from app.controllers.flash import redirect_with_flash
 from app.controllers.templates import templates
 from app.services.accounts import GetAccount
 from app.services.catalog import ListStrategies
-from app.services.growth import EditAccountPlan, GetAccountPlans, InvalidGrowth, PlanEdits, ToggleManualMilestone
+from app.services.growth import (EditAccountPlan, GetAccountPlans, InvalidGrowth, PlanEdits, RequestPlanRevision,
+                                 ToggleManualMilestone)
 
 router = APIRouter()
 
@@ -67,3 +69,13 @@ def toggle_milestone(request: Request, account_id: int, phase_index: int, positi
     except InvalidGrowth as error:
         return redirect_with_flash(request, f"/accounts/{account_id}", str(error), "danger")
     return redirect_with_flash(request, f"/accounts/{account_id}", "Marco atualizado.")
+
+
+@router.post("/accounts/{account_id}/plan/revise")
+def revise(request: Request, account_id: int, session: DatabaseSession, instructions: str = Form("")):
+    try:
+        plan = RequestPlanRevision(session).execute(settings().instance_name, account_id, instructions)
+    except InvalidGrowth as error:
+        return redirect_with_flash(request, f"/accounts/{account_id}", str(error), "danger")
+    return redirect_with_flash(request, f"/accounts/{account_id}",
+                               f"Revisão na fila: a v{plan.version} aparece quando ficar pronta.")
