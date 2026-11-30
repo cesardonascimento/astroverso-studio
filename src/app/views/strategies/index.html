@@ -6,45 +6,39 @@
 <p class="text-secondary">Cada estratégia é um arquivo <code>.md</code> em <code>studio/content/networks/&lt;rede&gt;/strategies/</code>. A descrição é o que a IA lê no modo Auto para escolher; o texto é a orientação que ela segue.</p>
 {% set selected = networks | selectattr("id", "equalto", active) | first or networks | first %}
 {% if selected %}
-<div class="card mt-3">
-  <div class="card-header">
-    <ul class="nav nav-tabs card-header-tabs">
-      {% for network in networks %}
-      <li class="nav-item"><a class="nav-link {% if network.id == selected.id %}active{% endif %}" href="/strategies?network={{ network.id }}">{{ network_logo(network.id) }}{{ network.name }} <span class="badge bg-secondary-lt ms-1">{{ network.strategies | length }}</span></a></li>
-      {% endfor %}
-    </ul>
-  </div>
-  <div class="card-body">
-    <div class="d-flex flex-wrap justify-content-end gap-2 mb-3">
-      <form method="post" action="/strategies/{{ selected.id }}/import" enctype="multipart/form-data">
-        <label class="btn btn-ghost-secondary btn-sm mb-0">{{ icon("cloud-upload", "icon me-1") }}Importar .md
-          <input type="file" name="file" accept=".md,text/markdown" class="d-none" onchange="this.form.submit()">
-        </label>
-      </form>
-      <a class="btn btn-primary btn-sm" href="/strategies/{{ selected.id }}/new">{{ icon("plus", "icon me-1") }}Nova estratégia</a>
-    </div>
-    <div class="row row-cards">
-      {% for strategy in selected.strategies %}
-      <div class="col-md-6 col-lg-4">
-        <div class="card h-100">
-          <div class="card-body">
-            <h4 class="card-title mb-1">{{ strategy.name }}</h4>
-            <p class="text-secondary mb-0">{{ strategy.description }}</p>
-          </div>
-          <div class="card-footer d-flex gap-2">
-            <a class="btn btn-sm" href="/strategies/{{ selected.id }}/{{ strategy.name }}">{{ icon("pencil", "icon me-1") }}Editar</a>
-            <a class="btn btn-sm btn-ghost-secondary" href="/strategies/{{ selected.id }}/{{ strategy.name }}/export" title="Baixar como .md">{{ icon("download") }}</a>
-            <form method="post" action="/strategies/{{ selected.id }}/{{ strategy.name }}/delete" class="ms-auto" onsubmit="return confirm('Apagar a estratégia {{ strategy.name }}?')">
-              <button class="btn btn-sm btn-ghost-danger" title="Apagar">{{ icon("trash") }}</button>
-            </form>
-          </div>
-        </div>
+<ul class="nav nav-tabs mb-3">
+  {% for network in networks %}
+  <li class="nav-item"><a class="nav-link {% if network.id == selected.id %}active{% endif %}" href="/strategies?network={{ network.id }}">{{ network_logo(network.id) }}{{ network.name }}</a></li>
+  {% endfor %}
+</ul>
+<div class="d-flex flex-wrap justify-content-end gap-2 mb-3">
+  <form method="post" action="/strategies/{{ selected.id }}/import" enctype="multipart/form-data">
+    <label class="btn btn-ghost-secondary btn-sm mb-0">{{ icon("cloud-upload", "icon me-1") }}Importar .md
+      <input type="file" name="file" accept=".md,text/markdown" class="d-none" onchange="this.form.submit()">
+    </label>
+  </form>
+  <a class="btn btn-primary btn-sm" href="/strategies/{{ selected.id }}/new">{{ icon("plus", "icon me-1") }}Nova estratégia</a>
+</div>
+<div class="row row-cards">
+  {% for strategy in selected.strategies %}
+  <div class="col-md-6 col-lg-4">
+    <div class="card h-100">
+      <div class="card-body">
+        <h4 class="card-title mb-1">{{ strategy.name }}</h4>
+        <p class="text-secondary mb-0">{{ strategy.description }}</p>
       </div>
-      {% else %}
-      <div class="col-12 text-secondary">Nenhuma estratégia nesta rede ainda.</div>
-      {% endfor %}
+      <div class="card-footer d-flex gap-2">
+        <a class="btn btn-sm" href="/strategies/{{ selected.id }}/{{ strategy.name }}">{{ icon("pencil", "icon me-1") }}Editar</a>
+        <a class="btn btn-sm btn-ghost-secondary" href="/strategies/{{ selected.id }}/{{ strategy.name }}/export" title="Baixar como .md">{{ icon("download") }}</a>
+        <form method="post" action="/strategies/{{ selected.id }}/{{ strategy.name }}/delete" class="ms-auto" onsubmit="return confirm('Apagar a estratégia {{ strategy.name }}?')">
+          <button class="btn btn-sm btn-ghost-danger" title="Apagar">{{ icon("trash") }}</button>
+        </form>
+      </div>
     </div>
   </div>
+  {% else %}
+  <div class="col-12 text-secondary">Nenhuma estratégia nesta rede ainda.</div>
+  {% endfor %}
 </div>
 {% endif %}
 {% endblock %}
