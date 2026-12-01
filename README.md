@@ -147,6 +147,12 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
     **sem ficha**, com o botão **Descrever** (nada é gasto sem pedir). A página da ficha mostra o arquivo, deixa
     editar à mão e **Descrever de novo**. Renomear ou apagar pela página leva a ficha junto; um arquivo movido por
     fora aparece como novo. O custo entra no gasto do mês.
+  - **Momentos:** um vídeo com mais de 1 minuto ganha uma lista de trechos (início, fim, título, descrição e tags),
+    para um algoritmo usar só a parte certa. O Claude vê folhas de contato: 12 quadros por folha, com o tempo escrito
+    em cada um, um a cada 5 s (o intervalo cresce em vídeos longos, até 30 folhas). Vídeos de até 10 minutos ganham
+    os momentos junto com a ficha; os mais longos, só pelo botão **Marcar momentos** da ficha (até cerca de US$ 0,01
+    por vídeo com o Haiku). Clicar num momento leva o player até ele. **Descrever de novo** refaz os momentos só dos
+    vídeos de até 10 minutos.
 - **Configurações:** a página mostra o que está no `.env` (segredos mascarados), se o Whisper está na GPU ou na CPU,
   e testa a conexão com o WebDAV.
 - **Estratégias editáveis pelo site:** criar, editar (com prévia do markdown), apagar, importar e exportar no formato
@@ -307,7 +313,7 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
     `growth/paths.md`: os prompts das etapas de precedentes e de caminhos; `growth/revise_path.md`: o que se soma ao
     prompt dos caminhos num pedido de alteração; `growth/plan.md`: o prompt das fases do
     plano de uma conta; `growth/revise.md`: o que se soma a ele numa revisão.
-  - `acervo/describe.md`: o prompt da ficha de um arquivo do acervo.
+  - `acervo/describe.md`: o prompt da ficha de um arquivo do acervo; `acervo/moments.md`: o dos momentos de um vídeo.
 
 ### Camadas do app
 
@@ -326,7 +332,8 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
   fase atual e a situação (`DRAFTING`, `ACTIVE`, `SUPERSEDED`, `FAILED`); só uma fica ativa. `Account.planned` marca
   uma conta sugerida que ainda não existe na rede. `AccountEvent` é o histórico do plano de uma conta (marco
   alcançado, fase concluída, plano concluído). `MediaItem` é a ficha de um arquivo do acervo, ligada pelo caminho
-  dentro de `ACERVO_DIR`, com a situação da descrição (`PENDING`, `DESCRIBING`, `DONE`, `FAILED`).
+  dentro de `ACERVO_DIR`, com a situação da descrição (`PENDING`, `DESCRIBING`, `DONE`, `FAILED`) e os momentos
+  dos vídeos longos (`moments`, JSONB).
 - **`migrations/`:** migrações do Alembic, aplicadas sozinhas quando o app sobe. Depois de mudar um model, gere uma
   nova com `alembic revision --autogenerate -m "<o que mudou>"` (dentro da imagem de teste) e revise o arquivo.
 - **`app/lib/`:** integração com o que é de fora e não é IA. Recebe parâmetros e devolve resultados, sem conhecer
@@ -338,7 +345,8 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
     lê os vídeos mais populares de um país pela YouTube Data API (`FetchPopularVideos`).
   - **`lib/ffmpeg`:** mede vídeos, extrai o áudio, monta o corte vertical 1080x1920 (layouts `crop`, `fit_blur`,
     `split` ou `auto`), queima as legendas ASS palavra por palavra, normaliza o volume e confere a qualidade; tira
-    quadros em tempos escolhidos (`ExtractFrames`) e extrai o áudio com limite de duração.
+    quadros em tempos escolhidos (`ExtractFrames`), monta folhas de contato 4x3 com o tempo em cada quadro
+    (`BuildContactSheets`) e extrai o áudio com limite de duração.
   - **`lib/webdav`:** cria pastas, confere se um arquivo existe, envia, baixa, lista uma pasta (`PROPFIND`), lê com
     faixa de bytes, move, apaga e testa a conexão.
   - **`lib/storage.py`:** `ObjectStream` e `FolderEntry`, os tipos que o S3 e o WebDAV devolvem iguais.
@@ -409,7 +417,10 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
     pendente e põe um job `acervo.describe` na fila (só vídeo, imagem e áudio; um arquivo já na fila é pulado);
     `DescribeMediaItem` baixa o arquivo para a pasta de trabalho, mede, tira os quadros, transcreve e chama o Claude
     com o prompt de `content/acervo/describe.md`; `SaveMediaDetails` grava a edição à mão. Renomear e apagar
-    atualizam as fichas pelo caminho (a pasta inteira, quando é uma pasta).
+    atualizam as fichas pelo caminho (a pasta inteira, quando é uma pasta). `FindMoments` monta as folhas de contato
+    e pede os momentos (prompt `content/acervo/moments.md`), descartando trechos fora do vídeo ou com menos de 1 s;
+    `RequestMoments` põe um job `acervo.moments` na fila (`MarkMoments`). Os limites (1 minuto, 10 minutos
+    automáticos, 5 s entre quadros, 30 folhas) estão em `find_moments.py`.
   - **`jobs`**, **`events`**, **`costs`:** fila, histórico e custo das chamadas à IA (`MonthSpend` soma o mês).
 - **`app/algorithms/`:** os algoritmos de geração. `base.py` define o contrato: campos do formulário, etapas de
   preparação (uma vez por geração), a etapa de roteiro, as etapas de render (uma vez por rede), o template que mostra

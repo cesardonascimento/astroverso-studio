@@ -12,7 +12,7 @@ from app.lib.media import Word
 from app.lib.webdav import (DeleteFromWebdav, EnsureFolder, ListWebdavFolder, MoveOnWebdav, ReadWebdavFile,
                             UploadToWebdav)
 from app.models import Job, LlmCall, MediaItem
-from app.services.acervo import MediaDescription
+from app.services.acervo import MediaDescription, MomentsOutput
 from app.worker import ClaimJob, RunJob
 from tests.markers import needs_webdav
 
@@ -99,6 +99,12 @@ class FakeDescriber:
 
     def execute(self, system, user, output, web_search=None, images=None):
         self.calls.append((system, user, images or []))
+        if output is MomentsOutput:
+            value = MomentsOutput.model_validate({"moments": [
+                {"start": 40, "end": 200, "title": "Final", "description": "Fim.", "tags": ["Fim"]},
+                {"start": 0, "end": 40, "title": "Começo", "description": "Abertura.", "tags": ["abertura"]},
+                {"start": 50, "end": 50.5, "title": "Piscada", "description": "", "tags": []}]})
+            return StructuredResult(value, ClaudeUsage("claude-haiku-5-5", 3000, 200))
         value = MediaDescription(title="Homem gritando NÃO", description="Reação de desespero.",
                                  tags=["Decepção", "reação", "reação "])
         return StructuredResult(value, ClaudeUsage("claude-haiku-5-5", 2000, 100))
@@ -113,6 +119,7 @@ class FakeWhisper:
 def describer(monkeypatch):
     fake = FakeDescriber()
     monkeypatch.setattr("app.services.acervo.describe_media_item.acervo_describer", lambda: fake)
+    monkeypatch.setattr("app.services.acervo.find_moments.acervo_describer", lambda: fake)
     monkeypatch.setattr("app.services.acervo.describe_media_item.transcribe_audio", lambda: FakeWhisper())
     return fake
 
@@ -197,3 +204,57 @@ def test_describe_button_queues_only_files_without_details(client, session, acer
     assert "1 ficha(s) na fila" in client.post("/acervo/describe", data={"path": "imagens"}).text
     assert [item.path for item in session.scalars(select(MediaItem).where(MediaItem.state == "PENDING"))] == [
         "imagens/b.jpg"]
+
+
+def long_video(tmp_path, seconds):
+    return media_file(tmp_path, "gameplay.mp4", ["-f", "lavfi", "-i", f"testsrc=size=160x90:duration={seconds}:rate=2",
+                                                 "-pix_fmt", "yuv420p"])
+
+
+def moments_calls(describer):
+    return [(user, images) for system, user, images in describer.calls if "Intervalo entre quadros" in user]
+
+
+def test_short_long_videos_get_moments_automatically(client, session, database_url, acervo, describer, tmp_path):
+    client.post("/acervo/folders", data={"path": "", "name": "gameplay"})
+    send(client, "gameplay", long_video(tmp_path, 90))
+    run_jobs(session, database_url, tmp_path / "work")
+    item = session.scalars(select(MediaItem)).one()
+    assert [(moment["start"], moment["end"], moment["title"]) for moment in item.moments] == [
+        (0, 40, "Começo"), (40, 90, "Final")]
+    assert item.moments[1]["tags"] == ["fim"]
+    (user, sheets), = moments_calls(describer)
+    assert len(sheets) == 2 and "Intervalo entre quadros: 5.0 s" in user and "Homem gritando" in user
+    assert len(session.scalars(select(LlmCall)).all()) == 2
+    page = client.get("/acervo/item", params={"path": "gameplay/gameplay.mp4"}).text
+    assert "Começo" in page and "Marcar de novo" in page and "2 momentos" in client.get(
+        "/acervo", params={"path": "gameplay"}).text
+
+
+def test_long_videos_get_moments_only_on_request(client, session, database_url, acervo, describer, tmp_path,
+                                                 monkeypatch):
+    monkeypatch.setattr("app.services.acervo.describe_media_item.AUTOMATIC_MAX_SECONDS", 80)
+    client.post("/acervo/folders", data={"path": "", "name": "gameplay"})
+    send(client, "gameplay", long_video(tmp_path, 90))
+    run_jobs(session, database_url, tmp_path / "work")
+    item = session.scalars(select(MediaItem)).one()
+    assert item.moments == [] and moments_calls(describer) == []
+    assert "Marcar momentos" in client.get("/acervo/item", params={"path": "gameplay/gameplay.mp4"}).text
+
+    client.post("/acervo/item/moments", data={"path": "gameplay/gameplay.mp4"})
+    session.expire_all()
+    assert session.scalars(select(MediaItem)).one().state == "PENDING"
+    run_jobs(session, database_url, tmp_path / "work")
+    item = session.scalars(select(MediaItem)).one()
+    assert item.state == "DONE" and len(item.moments) == 2 and item.title == "Homem gritando NÃO"
+
+    client.post("/acervo/item/describe", data={"path": "gameplay/gameplay.mp4"})
+    run_jobs(session, database_url, tmp_path / "work")
+    assert len(session.scalars(select(MediaItem)).one().moments) == 2
+
+
+def test_moments_refused_for_short_or_undescribed_files(client, session, acervo):
+    client.post("/acervo/item", data={"path": "memes/curto.mp4", "title": "Curto", "description": "", "tags": ""})
+    assert "só vídeos com mais de 60 s" in client.post("/acervo/item/moments", data={"path": "memes/curto.mp4"}).text
+    assert "descreva o arquivo" in client.post("/acervo/item/moments", data={"path": "memes/outro.mp4"}).text
+    assert session.scalars(select(Job)).all() == []

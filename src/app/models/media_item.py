@@ -29,6 +29,7 @@ class MediaItem(Timestamps, Base):
     description: Mapped[str] = mapped_column(Text, default="")
     tags: Mapped[list] = mapped_column(JSONB, default=list)
     transcript: Mapped[str] = mapped_column(Text, default="")
+    moments: Mapped[list] = mapped_column(JSONB, default=list)
     state: Mapped[str] = mapped_column(String(16), default=MediaState.PENDING)
     last_error: Mapped[str | None] = mapped_column(Text)
     cost_usd: Mapped[Decimal] = mapped_column(Numeric(10, 5), default=0)

@@ -7,9 +7,10 @@ from app.config import settings
 from app.controllers.database import DatabaseSession
 from app.controllers.flash import redirect_with_flash
 from app.controllers.templates import templates
-from app.services.acervo import (AcervoUpload, CreateAcervoFolder, DeleteAcervoItem, DescribeAcervoFolder,
-                                 GetMediaItem, InvalidAcervoItem, ListAcervo, OpenAcervoFile, RenameAcervoItem,
-                                 RequestDescription, SaveMediaDetails, UploadToAcervo)
+from app.services.acervo import (AUTOMATIC_MAX_SECONDS, AcervoUpload, CreateAcervoFolder, DeleteAcervoItem,
+                                 DescribeAcervoFolder, GetMediaItem, InvalidAcervoItem, ListAcervo, OpenAcervoFile,
+                                 RenameAcervoItem, RequestDescription, RequestMoments, SaveMediaDetails,
+                                 UploadToAcervo, has_moments)
 from app.services.acervo.acervo_path import file_kind
 
 router = APIRouter()
@@ -98,7 +99,8 @@ def item(request: Request, session: DatabaseSession, path: str):
     path = path.strip("/")
     return templates.TemplateResponse(request, "acervo/item.html", {
         "path": path, "name": path.rsplit("/", 1)[-1], "folder": parent(path), "kind": file_kind(path),
-        "media": media, "crumbs": [(part, "/".join(path.split("/")[:index + 1]))
+        "media": media, "can_mark": media is not None and has_moments(media),
+        "automatic_max_minutes": AUTOMATIC_MAX_SECONDS // 60, "crumbs": [(part, "/".join(path.split("/")[:index + 1]))
                                    for index, part in enumerate(parent(path).split("/")) if part]})
 
 
@@ -119,6 +121,16 @@ def describe_item(request: Request, session: DatabaseSession, path: str = Form("
     except InvalidAcervoItem as error:
         return redirect_with_flash(request, item_url(path), str(error), "danger")
     message = "Descrevendo de novo." if requested else "Esse arquivo já está na fila."
+    return redirect_with_flash(request, item_url(path), message)
+
+
+@router.post("/acervo/item/moments")
+def mark_moments(request: Request, session: DatabaseSession, path: str = Form("")):
+    try:
+        requested = RequestMoments(session).execute(path)
+    except InvalidAcervoItem as error:
+        return redirect_with_flash(request, item_url(path), str(error), "danger")
+    message = "Marcando os momentos." if requested else "Esse arquivo já está na fila."
     return redirect_with_flash(request, item_url(path), message)
 
 

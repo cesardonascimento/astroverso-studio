@@ -7,7 +7,7 @@ from sqlalchemy import func
 from app.ai.claude import ClaudeCallFailed
 from app.lib.database import open_session
 from app.models import Job, JobState, MediaItem, MediaState
-from app.services.acervo import DescribeMediaItem
+from app.services.acervo import MOMENTS_STEP, DescribeMediaItem, MarkMoments
 from app.services.costs import RecordLlmCall
 
 log = logging.getLogger(__name__)
@@ -26,7 +26,8 @@ class RunMediaJob:
         try:
             with open_session(self.database_url) as session:
                 job = session.get(Job, job_id)
-                DescribeMediaItem(session, self.workspace).execute(session.get(MediaItem, job.media_item_id))
+                step = MarkMoments if job.step == MOMENTS_STEP else DescribeMediaItem
+                step(session, self.workspace).execute(session.get(MediaItem, job.media_item_id))
                 job.state = JobState.DONE
                 job.locked_until = None
                 job.last_error = None
@@ -46,7 +47,9 @@ class RunMediaJob:
             item.last_error = text
             if getattr(error, "permanent", False) or job.attempts >= job.max_attempts:
                 job.state = JobState.FAILED
-                item.state = MediaState.FAILED
+                keeps_details = job.step == MOMENTS_STEP and item.described_at is not None
+                item.state = MediaState.DONE if keeps_details else MediaState.FAILED
+                item.last_error = f"Os momentos falharam: {text}" if keeps_details else text
                 return
             job.state = JobState.QUEUED
             item.state = MediaState.PENDING

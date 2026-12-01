@@ -17,15 +17,17 @@
 <div class="alert alert-info" hx-get="/acervo/item?path={{ path | urlencode }}" hx-trigger="every 5s" hx-select=".page-body" hx-target=".page-body" hx-swap="outerHTML">A ficha está sendo preenchida pelo Claude. Esta página atualiza sozinha.</div>
 {% elif media and media.state == "FAILED" %}
 <div class="alert alert-danger">A ficha falhou: {{ media.last_error }}</div>
+{% elif media and media.last_error %}
+<div class="alert alert-warning">{{ media.last_error }}</div>
 {% elif not media %}
 <div class="alert alert-secondary">Este arquivo ainda não tem ficha. Preencha à mão ou peça para o Claude descrever.</div>
 {% endif %}
 
-<div class="row g-4">
+<div class="row g-4" x-data>
   <div class="col-lg-5">
     <div class="card">
       {% if kind == "video" %}
-      <video class="card-img-top acervo-detail" src="{{ source }}" controls preload="metadata"></video>
+      <video class="card-img-top acervo-detail" src="{{ source }}" controls preload="metadata" x-ref="player"></video>
       {% elif kind == "image" %}
       <img class="card-img-top acervo-detail" src="{{ source }}" alt="{{ name }}">
       {% elif kind == "audio" %}
@@ -44,6 +46,39 @@
         </dl>
       </div>
     </div>
+    {% if can_mark %}
+    <details class="card mt-4">
+      <summary class="card-header">Momentos{% if media.moments %} <span class="text-secondary fw-normal ms-1">({{ media.moments | length }})</span>{% endif %}</summary>
+      <div class="card-body">
+        {% if media.moments %}
+        <div class="list-group list-group-flush">
+          {% for moment in media.moments %}
+          <a href="#" class="list-group-item list-group-item-action px-0 py-3" @click.prevent="$refs.player.currentTime = {{ moment.start }}; $refs.player.play()">
+            <div class="d-flex gap-3">
+              <span class="text-secondary text-nowrap">{{ moment.start | clock }}–{{ moment.end | clock }}</span>
+              <div>
+                <div class="fw-medium">{{ moment.title }}</div>
+                <div class="text-secondary small mt-1">{{ moment.description }}</div>
+                <div class="d-flex flex-wrap gap-1 mt-2">{% for tag in moment.tags %}<span class="badge bg-secondary-lt">{{ tag }}</span>{% endfor %}</div>
+              </div>
+            </div>
+          </a>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-secondary mb-0">Ainda sem momentos. Vídeos de até {{ automatic_max_minutes }} minutos ganham os momentos junto com a ficha; os mais longos, só pelo botão <strong>Marcar momentos</strong> (custa até cerca de US$ 0,01 por vídeo).</p>
+        {% endif %}
+      </div>
+      {% if media.state == "DONE" %}
+      <div class="card-footer d-flex justify-content-end">
+        <form method="post" action="/acervo/item/moments">
+          <input type="hidden" name="path" value="{{ path }}">
+          <button class="btn">{{ icon("movie", "icon me-1") }}{{ "Marcar de novo" if media.moments else "Marcar momentos" }}</button>
+        </form>
+      </div>
+      {% endif %}
+    </details>
+    {% endif %}
     {% if media and media.transcript %}
     <details class="card mt-4">
       <summary class="card-header">Fala transcrita</summary>

@@ -109,6 +109,7 @@
             {% elif media.state == "FAILED" %}
               <span class="badge bg-red-lt" title="{{ media.last_error or '' }}">ficha falhou</span>
             {% else %}
+              {% if media.moments %}<span class="badge bg-purple-lt">{{ media.moments | length }} momentos</span>{% endif %}
               {% for tag in media.tags[:4] %}<span class="badge bg-secondary-lt">{{ tag }}</span>{% endfor %}
               {% if media.tags | length > 4 %}<span class="badge bg-secondary-lt">+{{ media.tags | length - 4 }}</span>{% endif %}
             {% endif %}

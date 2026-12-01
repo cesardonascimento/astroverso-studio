@@ -1,6 +1,6 @@
 import shutil
 from datetime import datetime, timezone
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -11,7 +11,8 @@ from app.dependencies import acervo_describer, transcribe_audio
 from app.lib.content import ReadMarkdown
 from app.lib.ffmpeg import ExtractAudio, ExtractFrames, ProbeVideo
 from app.models import MediaItem, MediaState
-from app.services.acervo.acervo_path import join, open_storage
+from app.services.acervo.fetch_media_file import fetch_media_file
+from app.services.acervo.find_moments import AUTOMATIC_MAX_SECONDS, FindMoments, has_moments
 from app.services.acervo.request_description import DESCRIBE_STEP
 from app.services.costs import RecordLlmCall
 
@@ -40,9 +41,7 @@ class DescribeMediaItem:
             shutil.rmtree(folder, ignore_errors=True)
 
     def _describe(self, item: MediaItem, folder: Path) -> str:
-        storage = open_storage()
-        source = storage.download.execute(join(storage.root, item.path),
-                                          folder / f"arquivo{PurePosixPath(item.path).suffix.lower()}")
+        source = fetch_media_file(item, folder)
         probe = ProbeVideo().execute(source)
         item.size = source.stat().st_size
         item.duration = round(probe.duration, 2) if probe.duration and item.kind != "image" else None
@@ -57,6 +56,10 @@ class DescribeMediaItem:
         item.title = result.value.title.strip()[:300]
         item.description = result.value.description.strip()
         item.tags = sorted({tag.strip().lower() for tag in result.value.tags if tag.strip()})
+        if not has_moments(item):
+            item.moments = []
+        elif item.duration <= AUTOMATIC_MAX_SECONDS:
+            item.moments = FindMoments(self.session).execute(item, source, folder)
         item.state = MediaState.DONE
         item.last_error = None
         item.described_at = datetime.now(timezone.utc)
