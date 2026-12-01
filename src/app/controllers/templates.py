@@ -7,6 +7,7 @@ from fastapi.templating import Jinja2Templates
 from markupsafe import Markup, escape
 
 from app.config import APP_DIR, settings
+from app.services.settings import studio_settings
 
 templates = Jinja2Templates(directory=APP_DIR / "views")
 
@@ -19,7 +20,7 @@ def local_time(value: datetime | None, pattern: str = "%d/%m %H:%M") -> str:
 
 templates.env.filters["local_time"] = local_time
 templates.env.globals["instance_name"] = lambda: settings().instance_name
-templates.env.globals["creator_country"] = lambda: settings().creator_country
+templates.env.globals["creator_country"] = lambda: studio_settings().creator_country
 
 
 def pop_flash(request) -> dict | None:

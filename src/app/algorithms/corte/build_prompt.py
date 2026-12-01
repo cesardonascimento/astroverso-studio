@@ -3,7 +3,8 @@ import re
 from dataclasses import dataclass
 
 from app.algorithms.corte.parameters import cut_parameters
-from app.config import CONTENT_DIR, settings
+from app.config import CONTENT_DIR
+from app.services.settings import studio_settings
 from app.lib.content import ReadMarkdown
 from app.lib.media import Word
 from app.models import Generation, VersionKind
@@ -47,7 +48,7 @@ class BuildCutPrompt:
                 f"{self._speed_block(network, parameters['speed'])}"
                 f"{self._silence_block(parameters['remove_silences'])}"
                 f"Legenda do post: {network.caption}. Hashtags: {network.hashtags}.\n"
-                f"Escreva no idioma {settings().content_language}.")
+                f"Escreva no idioma {studio_settings().content_language}.")
 
     def _duration_block(self, network: Network) -> str:
         low = network.min_duration_s * (1 - DURATION_TOLERANCE)

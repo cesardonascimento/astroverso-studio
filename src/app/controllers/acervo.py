@@ -3,7 +3,7 @@ from urllib.parse import quote, urlencode
 from fastapi import APIRouter, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, StreamingResponse
 
-from app.config import settings
+from app.services.settings import studio_settings
 from app.controllers.database import DatabaseSession
 from app.controllers.flash import redirect_with_flash
 from app.controllers.templates import templates
@@ -34,7 +34,7 @@ def index(request: Request, session: DatabaseSession, path: str = ""):
         folder, problem = ListAcervo(session).execute(path), None
     except InvalidAcervoItem as error:
         folder, problem = None, str(error)
-    config = settings()
+    config = studio_settings()
     return templates.TemplateResponse(request, "acervo/index.html", {
         "folder": folder, "problem": problem, "storage": config.acervo_storage, "root": config.acervo_dir})
 

@@ -12,8 +12,10 @@ from app.controllers import (acervo, accounts, auth, categories, costs, dashboar
                              new_generation, outputs, plans, settings as settings_page, strategies, studies)
 from app.controllers.require_login import RequireLogin
 from app.dependencies import storage_client
+from app.lib.database import open_session
 from app.lib.database.migrate import MigrateDatabase
 from app.lib.s3 import EnsureBucket
+from app.services.settings import ImportEnvironmentSettings
 from app.worker import WorkerLoop
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -23,6 +25,10 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     config = settings()
     MigrateDatabase(APP_DIR.parent / "alembic.ini").execute(config.database_url)
+    with open_session(config.database_url) as session:
+        imported = ImportEnvironmentSettings(session).execute()
+    if imported:
+        logging.info("Configurações copiadas do .env para o banco: %s", ", ".join(imported))
     EnsureBucket(storage_client()).execute(config.s3_bucket)
     stop = threading.Event()
     worker = WorkerLoop(config.database_url, config.instance_name, WORK_DIR, stop)

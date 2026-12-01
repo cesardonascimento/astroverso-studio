@@ -5,6 +5,7 @@ from botocore.client import BaseClient
 from app.ai.claude import GenerateStructured
 from app.ai.whisper import TranscribeAudio
 from app.config import settings
+from app.services.settings import studio_settings
 from app.lib.s3 import (CreateFolder, DeleteObject, DeleteTree, DownloadFile, ListFolder, MoveTree, ReadObject,
                         UploadFile, s3_client)
 from app.lib.trends import FetchNewsHeadlines, FetchSearchTrends, FetchWikipediaTop
@@ -44,16 +45,16 @@ def transcribe_audio() -> TranscribeAudio:
 
 
 def generate_structured() -> GenerateStructured:
-    config = settings()
+    config = studio_settings()
     return GenerateStructured(config.anthropic_api_key, config.llm_model)
 
 
 def study_generator(model: str, effort: str) -> GenerateStructured:
-    return GenerateStructured(settings().anthropic_api_key, model, effort)
+    return GenerateStructured(studio_settings().anthropic_api_key, model, effort)
 
 
 def webdav_connection() -> WebdavConnection | None:
-    config = settings()
+    config = studio_settings()
     if not config.webdav_url:
         return None
     return WebdavConnection(config.webdav_url, config.webdav_user, config.webdav_password)
@@ -72,10 +73,10 @@ class AcervoStorage:
 
 
 def acervo_storage() -> AcervoStorage | None:
-    config = settings()
+    config = studio_settings()
     root = config.acervo_dir.strip("/")
     if config.acervo_storage == "s3":
-        client, bucket = storage_client(), config.s3_bucket
+        client, bucket = storage_client(), settings().s3_bucket
         return AcervoStorage(root, ListFolder(client, bucket), ReadObject(client, bucket), UploadFile(client, bucket),
                              CreateFolder(client, bucket), MoveTree(client, bucket), DeleteTree(client, bucket),
                              DownloadFile(client, bucket))
@@ -88,7 +89,8 @@ def acervo_storage() -> AcervoStorage | None:
 
 
 def acervo_describer() -> GenerateStructured:
-    return GenerateStructured(settings().anthropic_api_key, settings().acervo_model, "low", 8000)
+    config = studio_settings()
+    return GenerateStructured(config.anthropic_api_key, config.acervo_model, "low", 8000)
 
 
 def search_trends() -> FetchSearchTrends:
@@ -104,5 +106,5 @@ def wikipedia_top() -> FetchWikipediaTop:
 
 
 def popular_videos() -> FetchPopularVideos | None:
-    api_key = settings().youtube_api_key
+    api_key = studio_settings().youtube_api_key
     return FetchPopularVideos(api_key) if api_key else None

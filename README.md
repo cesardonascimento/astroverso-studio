@@ -34,7 +34,7 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
 - **Apagar o original:** libera o espaço do vídeo baixado do YouTube. Os cortes prontos ficam; novos roteiros e renders
   daquela geração deixam de ser possíveis.
 - **Listagem:** todas as gerações de todas as instâncias, com filtros por situação e por instância e o custo da IA.
-- **Envio por WebDAV:** quando um vídeo fica pronto, ele vai sozinho para a pasta `WEBDAV_DIR` do Nextcloud (ou outro
+- **Envio por WebDAV:** quando um vídeo fica pronto, ele vai sozinho para a pasta do WebDAV (nas Configurações) do Nextcloud (ou outro
   WebDAV) como `yyyyMMddHHmm - título.mp4`, com um `.txt` ao lado com a legenda do post e as hashtags. Nunca
   sobrescreve: um nome repetido ganha ` (2)`. Uma falha no envio não estraga o vídeo e dá para enviar de novo.
 - **Contas:** cada página ou canal que você tem nas redes, com várias contas na mesma rede. Cada conta tem os
@@ -52,7 +52,7 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
   usados, as buscas e o custo. Um item sem fontes nesta pesquisa (as buscas acabaram antes) ganha a tag **não
   verificado**.
   - **Redes:** a tendência de monetização de cada rede para vídeos curtos, com os programas de ganho, os requisitos,
-    quanto pagam e se valem para o país onde o criador mora (`CREATOR_COUNTRY`).
+    quanto pagam e se valem para o país onde o criador mora (nas Configurações).
   - **Países:** o potencial de cada país para monetizar vídeos curtos. O valor exato por mil views é raro e entra
     como bônus; a nota vem de quatro sub-notas, cada uma com a evidência e o selo **medido** (dado com fonte) ou
     **inferido** (sinal indireto): valor do público (o mercado de anúncios paga bem ou mal), tamanho do público,
@@ -62,14 +62,14 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
     crescimento de cada rede, tendências), com a leitura das páginas inteiras dos relatórios. Você escolhe os países
     (o Brasil vem marcado); um país que falhar é copiado do estudo anterior sem estragar os outros.
     **Postar do país do criador:** o perfil de cada país também diz, rede por rede, se uma conta registrada no país
-    onde o criador mora (`CREATOR_COUNTRY`) alcança o público dele (sim, parcial ou não), se ganha com essas views e
+    onde o criador mora (nas Configurações) alcança o público dele (sim, parcial ou não), se ganha com essas views e
     como fazer isso de forma legítima, com a fonte (selo oficial quando é da rede) ou o selo **inferido**. O próprio
     país do criador é sempre sim. Estudos antigos mostram **não pesquisado** até serem refeitos.
   - **Assuntos:** o que está em alta agora num país e em cada rede. Você escolhe o país (o formulário vem vazio, com
     sugestões rápidas: os países que já têm estudo de Países e ainda não têm de Assuntos, do maior potencial para o
     menor; um clique escolhe e troca o país) e as redes. Antes de chamar o Claude, o studio lê as buscas em alta no
     Google do país (Google Trends, com o volume), as manchetes (Google Notícias), os artigos mais lidos da Wikipedia
-    no país e, com `YOUTUBE_API_KEY`, os vídeos mais populares do YouTube no país (com visualizações, curtidas e
+    no país e, com a chave da API do YouTube, os vídeos mais populares do YouTube no país (com visualizações, curtidas e
     comentários). Esses dados viram a base da pesquisa e ficam guardados no estudo; os do YouTube vão para a etapa da
     rede YouTube. Uma pesquisa acha os assuntos em alta no país a partir desses dados (e da busca na web), uma por
     rede acha os da rede (hashtags, sons, vídeos em alta) e reconhece os mesmos assuntos, e uma última dá o valor das
@@ -134,11 +134,11 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
   gastou com ele desde o dia 1 do mês (no fuso de `TZ`), somando o custo de cada chamada registrada (tokens e buscas).
   Atualiza sozinho a cada minuto. Gastos feitos com a mesma chave fora do studio não entram.
 - **Acervo:** pastas de material reutilizável nas criações (memes, imagens, músicas, vídeos), para não buscar o
-  mesmo arquivo de novo. Fica no S3 (`ACERVO_STORAGE=s3`, dentro de `ACERVO_DIR` no bucket) ou numa pasta do WebDAV
-  (`webdav`, que pode estar em outro PC, como um Nextcloud), com o mesmo endereço do envio. A página navega pelas
+  mesmo arquivo de novo. Fica no S3 (dentro da pasta do acervo no bucket) ou numa pasta do WebDAV
+  (escolha nas Configurações; que pode estar em outro PC, como um Nextcloud), com o mesmo endereço do envio. A página navega pelas
   pastas, cria pastas, envia vários arquivos de uma vez (um nome repetido ganha ` (2)`), renomeia, apaga e mostra a
   prévia de vídeos, imagens e áudios. Também dá para alimentar à mão: um arquivo copiado direto na pasta (a do
-  versitygw em `S3_DATA_DIR/<bucket>/<ACERVO_DIR>/`, ou a pasta sincronizada do WebDAV) aparece sozinho.
+  versitygw em `S3_DATA_DIR/<bucket>/<pasta do acervo>/`, ou a pasta sincronizada do WebDAV) aparece sozinho.
   - **Ficha:** cada vídeo, imagem ou áudio tem uma ficha com título, descrição, tags, fala transcrita e os dados
     técnicos (duração, resolução, tamanho), que os algoritmos vão usar para achar o material certo. O Claude preenche
     a ficha na fila: tira 4 quadros dos vídeos (a imagem inteira, nas imagens), transcreve até 60 s de fala com o
@@ -153,8 +153,10 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
     os momentos junto com a ficha; os mais longos, só pelo botão **Marcar momentos** da ficha (até cerca de US$ 0,01
     por vídeo com o Haiku). Clicar num momento leva o player até ele. **Descrever de novo** refaz os momentos só dos
     vídeos de até 10 minutos.
-- **Configurações:** a página mostra o que está no `.env` (segredos mascarados), se o Whisper está na GPU ou na CPU,
-  e testa a conexão com o WebDAV.
+- **Configurações:** chaves de APIs e contas (Anthropic, YouTube, WebDAV), modelos e esforço do Claude, idioma,
+  país do criador e acervo, guardados no banco e valendo para todas as instâncias. Os segredos ficam cifrados com o
+  `SECRET_KEY` e aparecem mascarados; testa a chave da Anthropic e o WebDAV. Um bloco recolhido mostra o que vem do
+  `.env` desta máquina, inclusive se o Whisper está na GPU ou na CPU.
 - **Estratégias editáveis pelo site:** criar, editar (com prévia do markdown), apagar, importar e exportar no formato
   `SKILL.md` (`name` e `description` no cabeçalho). A página grava os arquivos em `src/content/`; para guardar no
   git, faça commit.
@@ -192,7 +194,8 @@ mkdir -p data/db data/s3 data/work
 ./studio start
 ```
 
-A página fica em `http://<ip>:<STUDIO_PORT>`.
+A página fica em `http://<ip>:<STUDIO_PORT>`. Depois do login, preencha as **Configurações**, a começar pela chave
+da Anthropic (https://console.anthropic.com → API Keys).
 
 ### Comandos do dia a dia
 
@@ -231,7 +234,7 @@ Aponte `DATABASE_DATA_DIR`, `S3_DATA_DIR` e `WORK_DATA_DIR` para pastas do disco
 `<disco>/work`). Para mudar com dados, pare tudo, copie com `podman unshare cp -a ./data/<pasta> <disco>/<pasta>`
 (mantém os donos) e suba de novo. Se o disco também é um armazenamento externo do Nextcloud, use `S3_RUN_AS=33:33`
 e passe a pasta do S3 para esse usuário (`podman unshare chown -R 33:33 <disco>/s3`): o acervo fica em
-`s3/<bucket>/<ACERVO_DIR>/` e dá para alimentá-lo pelo Nextcloud.
+`s3/<bucket>/<pasta do acervo>/` e dá para alimentá-lo pelo Nextcloud.
 
 ### Banco e S3 num PC-NAS
 
@@ -250,37 +253,26 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
 
 ### `.env`
 
+Só o que a máquina precisa para subir: identidade, login, banco, S3, pastas e o Whisper (que depende do hardware).
+Chaves de APIs e preferências ficam nas Configurações. Numa instalação que ainda tem essas chaves no `.env`, o app
+copia para o banco na subida o que ainda não estiver lá; depois disso, as linhas podem sair do `.env`.
+
 | Variável | O que é |
 |---|---|
 | `INSTANCE_NAME` | Nome desta instância. Diferente em cada máquina que compartilha os dados |
 | `STUDIO_PORT` | Porta da página |
 | `STUDIO_PASSWORD` | Senha de acesso à página |
-| `SECRET_KEY` | Chave que assina o cookie de login. Gere com `openssl rand -hex 32` |
+| `SECRET_KEY` | Chave que assina o cookie de login e cifra os segredos das Configurações. Gere com `openssl rand -hex 32`. Igual em todas as instâncias; trocar obriga a digitar os segredos de novo |
 | `TZ` | Fuso dos horários, no formato `<região>/<cidade>` |
-| `CONTENT_LANGUAGE` | Idioma dos textos gerados |
 | `WORK_DATA_DIR` | Pasta local de trabalho (download, transcrição, render). Pode ser apagada com o app parado |
 | `STORAGE_BIND_ADDRESS` | Onde o banco e o S3 escutam. `127.0.0.1` numa máquina só; `0.0.0.0` num PC-NAS |
 | `DATABASE_*` | Endereço, porta, nome, usuário, senha e pasta de dados do Postgres |
 | `S3_*` | Endereço, porta, bucket, chaves e pasta de dados do S3. A porta de `S3_ENDPOINT` é a mesma de `S3_PORT` |
 | `S3_RUN_AS` | Usuário (`uid:gid`) do container do S3, dono dos arquivos que ele grava. `0:0` é o seu usuário; para um Nextcloud que monta a pasta como armazenamento externo ler e escrever, use o usuário dele (`33:33`, o `www-data` da imagem oficial) |
-| `ANTHROPIC_API_KEY` | Chave da API do Claude: https://console.anthropic.com → API Keys |
-| `LLM_MODEL` | Modelo do Claude |
-| `STUDY_MODEL` | Modelo padrão dos estudos de mercado (dá para trocar na tela). O texto das páginas lidas pesa nos tokens: um modelo mais barato corta o custo |
-| `STUDY_WEB_SEARCHES` | Máximo padrão de buscas na web por estudo (US$ 0,01 cada, mais os tokens das páginas lidas) |
-| `STUDY_EFFORT` | Esforço padrão dos estudos: `low`, `medium` ou `high` |
-| `GROWTH_MODEL` | Modelo padrão das análises de crescimento (dá para trocar na tela) |
-| `GROWTH_WEB_SEARCHES` | Máximo padrão de buscas de precedentes por análise |
-| `GROWTH_EFFORT` | Esforço padrão das análises de crescimento: `low`, `medium` ou `high` |
-| `CREATOR_COUNTRY` | País onde o criador mora (código ISO, como `BR`): decide em que programas de ganho ele pode entrar |
 | `WHISPER_MODEL` | Modelo de transcrição: `small`, `medium` ou `large-v3` |
 | `WHISPER_DEVICE` | `auto` (GPU se houver), `cuda` ou `cpu` |
 | `WHISPER_COMPUTE_TYPE` | `auto` (`int8_float16` na GPU, `int8` na CPU) ou outro tipo do faster-whisper |
 | `YOUTUBE_COOKIES_FILE` | Cookies do navegador, se o YouTube pedir login. Vazio na maioria dos casos |
-| `YOUTUBE_API_KEY` | Chave da YouTube Data API (grátis): https://console.cloud.google.com → APIs e serviços → ative a "YouTube Data API v3" → Credenciais → Criar chave de API. Vazia, os Assuntos seguem sem os vídeos mais populares |
-| `WEBDAV_*` | Destino dos vídeos prontos (Nextcloud ou outro WebDAV). `WEBDAV_URL` vazio desliga o envio |
-| `ACERVO_STORAGE` | Onde fica o acervo: `s3` (no bucket) ou `webdav` (no mesmo WebDAV do envio, que precisa estar ligado) |
-| `ACERVO_DIR` | Pasta do acervo, dentro do bucket ou do WebDAV |
-| `ACERVO_MODEL` | Modelo do Claude que preenche as fichas do acervo. O Haiku, o mais barato, basta para descrever quadros |
 
 ## Como desenvolver
 
@@ -317,7 +309,9 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
 
 ### Camadas do app
 
-- **`app/config.py`:** o único lugar que lê variáveis de ambiente. Toda variável nova entra também no `.env.example`.
+- **`app/config.py`:** o único lugar que lê variáveis de ambiente, só com o que a máquina precisa para subir. Toda
+  variável nova entra também no `.env.example`. Chaves e preferências vão para o catálogo de
+  `services/settings/catalog.py` e o `StudioSettings`, e são lidas com `studio_settings()` (cache de 30 s).
 - **`app/models/`:** as tabelas (SQLAlchemy), só dados. `Generation` é um pedido; `Output` é o resultado dele para
   uma rede; `OutputVersion` guarda cada versão do roteiro com a estratégia usada e o vídeo; `Job` é a fila de
   etapas, sempre de uma instância; `Event` é o histórico mostrado na página; `Export` é um envio; `LlmCall` é o custo
@@ -332,13 +326,14 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
   fase atual e a situação (`DRAFTING`, `ACTIVE`, `SUPERSEDED`, `FAILED`); só uma fica ativa. `Account.planned` marca
   uma conta sugerida que ainda não existe na rede. `AccountEvent` é o histórico do plano de uma conta (marco
   alcançado, fase concluída, plano concluído). `MediaItem` é a ficha de um arquivo do acervo, ligada pelo caminho
-  dentro de `ACERVO_DIR`, com a situação da descrição (`PENDING`, `DESCRIBING`, `DONE`, `FAILED`) e os momentos
-  dos vídeos longos (`moments`, JSONB).
+  dentro da pasta do acervo, com a situação da descrição (`PENDING`, `DESCRIBING`, `DONE`, `FAILED`) e os momentos
+  dos vídeos longos (`moments`, JSONB). `Setting` é uma configuração da tela (chave e valor; os segredos cifrados).
 - **`migrations/`:** migrações do Alembic, aplicadas sozinhas quando o app sobe. Depois de mudar um model, gere uma
   nova com `alembic revision --autogenerate -m "<o que mudou>"` (dentro da imagem de teste) e revise o arquivo.
 - **`app/lib/`:** integração com o que é de fora e não é IA. Recebe parâmetros e devolve resultados, sem conhecer
   models nem services. Cada operação é uma classe com `execute`.
   - **`lib/database`:** abre sessões e aplica as migrações.
+  - **`lib/crypto`:** cifra e decifra textos com uma chave (`EncryptText`, `DecryptText`).
   - **`lib/s3`:** garante o bucket, envia, baixa, lê (com faixa de bytes, para o player) e apaga objetos; lista uma
     pasta, cria pasta e move ou apaga uma pasta inteira (`ListFolder`, `CreateFolder`, `MoveTree`, `DeleteTree`).
   - **`lib/youtube`:** baixa o vídeo (até 1080p, preferindo H.264) e as legendas do YouTube com tempo por palavra, e
@@ -412,7 +407,7 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
   - **`exports`:** põe o envio na fila e envia a versão (vídeo + `.txt`) sem sobrescrever.
   - **`settings`:** monta o resumo da página de configurações.
   - **`acervo`:** lista, cria pasta, envia, renomeia, apaga e abre arquivos do acervo, sem saber se ele está no S3 ou
-    no WebDAV: `dependencies.acervo_storage()` monta as operações do lado escolhido em `ACERVO_STORAGE`. Os caminhos
+    no WebDAV: `dependencies.acervo_storage()` monta as operações do lado escolhido nas Configurações. Os caminhos
     são limpos (`..` e barras no nome são recusados) e nada é sobrescrito. `RequestDescription` cria a ficha
     pendente e põe um job `acervo.describe` na fila (só vídeo, imagem e áudio; um arquivo já na fila é pulado);
     `DescribeMediaItem` baixa o arquivo para a pasta de trabalho, mede, tira os quadros, transcreve e chama o Claude
@@ -456,7 +451,9 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
 ./studio test tests/test_s3.py
 ```
 
-Os testes usam um banco separado (`<DATABASE_NAME>_test`), recriado a cada rodada. Os testes do WebDAV enviam
-arquivos de verdade para `WEBDAV_URL` (numa subpasta de teste) e são pulados quando ele está vazio. Eles conferem,
+Os testes usam um banco separado (`<DATABASE_NAME>_test`), recriado a cada rodada. As configurações vêm das salvas
+no banco principal, sempre com uma chave falsa da Anthropic: nenhum teste chama o Claude de verdade. Os testes do
+WebDAV enviam arquivos de verdade para o WebDAV das Configurações (numa subpasta de teste) e são pulados quando ele
+está sem endereço. Eles conferem,
 entre outras coisas, que o `.env.example` lista todas as
 variáveis usadas pelo app e pelo `compose.yaml`.

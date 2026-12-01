@@ -4,6 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import settings
+from app.services.settings import studio_settings
 from app.dependencies import download_file, webdav_connection
 from app.lib.webdav import EnsureFolder, FileExists, UploadToWebdav
 from app.models import Export, ExportState, Output, OutputVersion
@@ -25,7 +26,7 @@ class ExportVersion:
         if export is None:
             return "nada pendente para enviar"
         version = self.session.get(OutputVersion, export.output_version_id)
-        folder = settings().webdav_dir.strip("/")
+        folder = studio_settings().webdav_dir.strip("/")
         EnsureFolder(connection).execute(folder)
         name = self._free_name(connection, folder, BuildVideoName(settings().tz).execute(version))
         video = self.workspace / "exports" / f"{version.id}.mp4"

@@ -6,6 +6,7 @@ import pytest
 
 from app.ai.claude import ClaudeCallFailed, ClaudeUsage, StructuredResult, WebSource
 from app.config import settings
+from app.services.settings import studio_settings
 from app.lib.trends import Headline, NewsLink, SearchTrend, WikipediaArticle
 from app.lib.youtube import PopularVideo
 from app.models import Job, LlmCall, Study, StudyState
@@ -257,7 +258,7 @@ def test_unknown_view_is_not_found(client):
 
 def test_countries_study_compares_value_once_and_profiles_each_country(client, session, database_url, research,
                                                                         tmp_path, monkeypatch):
-    monkeypatch.setattr(settings(), "creator_country", "BR")
+    monkeypatch.setattr(studio_settings(), "creator_country", "BR")
     page = client.get("/studies/countries/new").text
     assert "[&#34;BR&#34;]" in page and "&#34;key&#34;: &#34;DE&#34;" in page
     assert "Buscas por país" in page and 'name="country_searches" min="1" max="15" value="4"' in page

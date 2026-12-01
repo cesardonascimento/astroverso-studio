@@ -5,7 +5,8 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.ai.claude import ImageInput
-from app.config import CONTENT_DIR, settings
+from app.config import CONTENT_DIR
+from app.services.settings import studio_settings
 from app.dependencies import acervo_describer
 from app.lib.content import ReadMarkdown
 from app.lib.ffmpeg import BuildContactSheets
@@ -71,7 +72,7 @@ class FindMoments:
 
     def _user(self, item: MediaItem, interval: float, sheets: int) -> str:
         details = {"title": item.title, "description": item.description, "tags": item.tags}
-        return "\n".join([f"Idioma: {settings().content_language}", f"Arquivo: {item.path}",
+        return "\n".join([f"Idioma: {studio_settings().content_language}", f"Arquivo: {item.path}",
                           f"Duração: {item.duration:.1f} s", f"Intervalo entre quadros: {interval:.1f} s",
                           f"Folhas de contato: {sheets}",
                           "Ficha atual: " + json.dumps(details, ensure_ascii=False)])

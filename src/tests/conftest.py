@@ -5,6 +5,17 @@ from sqlalchemy.orm import Session
 from app.config import APP_DIR, settings
 from app.lib.database.migrate import MigrateDatabase
 from app.models import Base
+from app.services.settings import current_settings, forget_studio_settings
+from tests.markers import settings_for_tests
+
+
+@pytest.fixture(autouse=True)
+def studio_config(monkeypatch):
+    current = settings_for_tests()
+    monkeypatch.setattr(current_settings, "_read", lambda: current)
+    forget_studio_settings()
+    yield current
+    forget_studio_settings()
 
 
 @pytest.fixture(scope="session")

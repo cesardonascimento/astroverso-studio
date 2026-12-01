@@ -5,7 +5,7 @@ from app.algorithms.corte.build_prompt import BuildCutPrompt
 from app.algorithms.corte.cut_plan import CutPlan
 from app.algorithms.corte.load_transcript import LoadTranscript
 from app.algorithms.corte.snap_segments import KeepUnchangedSegments, SnapSegments
-from app.config import settings
+from app.services.settings import studio_settings
 from app.dependencies import generate_structured
 from app.models import Output, OutputVersion, VersionKind
 from app.services.catalog import AUTO_STRATEGY, GetNetwork, Network
@@ -36,7 +36,7 @@ class PlanCut(Step):
         if not plan["segments"]:
             raise StepFailed("o roteiro não tem trechos válidos")
         plan.update(duration_s=round(sum(item["end"] - item["start"] for item in plan["segments"]), 2),
-                    prompt_version=prompt.version, model=settings().llm_model)
+                    prompt_version=prompt.version, model=studio_settings().llm_model)
         self._save_version(context.session, output, network, plan, kind, pending.get("text"))
         return f"roteiro v{output.current_version}: {plan['title']} ({plan['duration_s']:.0f} s)"
 

@@ -1,6 +1,6 @@
 from datetime import UTC, datetime
 
-from app.config import settings
+from app.services.settings import studio_settings
 from app.lib.countries import ListCountries
 from app.services.studies.study_prompt import LoadStudyPrompt
 
@@ -12,7 +12,7 @@ def _budget(searches: int, pages: int) -> str:
 
 class DescribeStudyBasics:
     def execute(self, searches: int, pages: int = 0) -> list[str]:
-        config = settings()
+        config = studio_settings()
         countries = {country.code: country.name for country in ListCountries().execute()}
         creator = countries.get(config.creator_country, config.creator_country)
         networks = LoadStudyPrompt().execute("networks").subjects

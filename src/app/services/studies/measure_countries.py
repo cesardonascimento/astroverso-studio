@@ -1,7 +1,7 @@
 from sqlalchemy.orm import Session
 
 from app.ai.claude import ClaudeCallFailed, WebSearch
-from app.config import settings
+from app.services.settings import studio_settings
 from app.models import Study, StudyItem
 from app.services.studies.call_research import CallResearch
 from app.services.studies.measurement import Measurement, clamp
@@ -79,7 +79,7 @@ class MeasureCountries:
                           for name in SUBSCORES if name in subscores},
             "raw_values": value.raw_values if value else [], "language": profile.language,
             "networks": [network.model_dump() for network in profile.networks], "trend": profile.trend,
-            "posting_from": settings().creator_country, "posting": self._posting(key, profile),
+            "posting_from": studio_settings().creator_country, "posting": self._posting(key, profile),
             "verified": len(measured) >= 2 and bool(sources)}
         return StudyItem(subject=key, label=profile.name, monetization_score=score,
                          monetization_level=prompt.scale.level_for(score), rationale=profile.rationale,
@@ -87,7 +87,7 @@ class MeasureCountries:
 
     def _posting(self, key: str, profile: CountryProfileOutput) -> dict:
         networks = LoadStudyPrompt().execute("networks").subjects
-        if key == settings().creator_country:
+        if key == studio_settings().creator_country:
             return {subject_key(name): {"reach": "sim", "monetization": "sim", "how": "É o país do criador.",
                                         "source_url": "", "official": False, "measured": True}
                     for name in networks}

@@ -29,6 +29,6 @@ def test_compose_only_uses_listed_variables():
 
 
 def test_environment_is_read_only_in_config():
-    offenders = [path.name for path in (REPO / "studio" / "app").rglob("*.py")
+    offenders = [path.name for path in (REPO / "src" / "app").rglob("*.py")
                  if path.name != "config.py" and re.search(r"os\.environ|getenv", path.read_text())]
     assert offenders == []

@@ -1,0 +1,53 @@
+import time
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+from app.config import settings
+from app.lib.database import open_session
+
+CACHE_SECONDS = 30
+
+
+class StudioSettings(BaseModel):
+    anthropic_api_key: str = ""
+    youtube_api_key: str = ""
+    webdav_url: str = ""
+    webdav_user: str = ""
+    webdav_password: str = ""
+    webdav_dir: str = "Studio"
+    llm_model: str = "claude-opus-5-5"
+    study_model: str = "claude-sonnet-5-5"
+    study_effort: str = "medium"
+    study_web_searches: int = Field(8, ge=0, le=50)
+    growth_model: str = "claude-opus-5-5"
+    growth_effort: str = "high"
+    growth_web_searches: int = Field(12, ge=0, le=50)
+    content_language: str = "pt-BR"
+    creator_country: str = "BR"
+    acervo_storage: Literal["s3", "webdav"] = "s3"
+    acervo_dir: str = "Acervo"
+    acervo_model: str = "claude-haiku-5-5"
+
+
+_cache: dict[str, tuple[float, StudioSettings]] = {}
+
+
+def studio_settings() -> StudioSettings:
+    cached = _cache.get("current")
+    if cached and time.monotonic() - cached[0] < CACHE_SECONDS:
+        return cached[1]
+    current = _read()
+    _cache["current"] = (time.monotonic(), current)
+    return current
+
+
+def forget_studio_settings() -> None:
+    _cache.clear()
+
+
+def _read() -> StudioSettings:
+    from app.services.settings.load_studio_settings import LoadStudioSettings
+
+    with open_session(settings().database_url) as session:
+        return LoadStudioSettings(session).execute()

@@ -4,6 +4,7 @@ import pytest
 
 from app.ai.claude import ClaudeCallFailed, ClaudeUsage, StructuredResult, WebSource
 from app.config import settings
+from app.services.settings import studio_settings
 from app.models import (Account, AccountMetric, AccountPlan, GrowthAnalysis, GrowthState, Job, LlmCall, PlanState,
                         Study, StudyItem, StudyState)
 from app.services.growth.growth_outputs import PathOutput, PathsOutput, PrecedentsOutput
@@ -203,8 +204,8 @@ def test_refuses_bad_input_and_a_second_analysis(client, session):
     response = client.post("/growth", data={"goals": ["renda-rapida"]})
     assert response.status_code == 422 and "já tem uma análise em andamento" in response.text
     analysis = session.query(GrowthAnalysis).one()
-    assert (analysis.model, analysis.effort) == (settings().growth_model, settings().growth_effort)
-    assert analysis.parameters["web_searches"] == settings().growth_web_searches
+    assert (analysis.model, analysis.effort) == (studio_settings().growth_model, studio_settings().growth_effort)
+    assert analysis.parameters["web_searches"] == studio_settings().growth_web_searches
 
 
 def analysis_with_path(client, session, database_url, tmp_path, claude, account_id=0):
@@ -394,7 +395,7 @@ def test_revision_drafts_a_new_version_with_the_progress_and_keeps_the_niche(cli
     assert "já tem uma versão do plano sendo montada" in response.text
     revision = session.query(AccountPlan).filter_by(version=2).one()
     assert (revision.state, revision.origin, revision.niche_key) == (PlanState.DRAFTING, "revision", "curiosidades")
-    assert revision.model == settings().growth_model
+    assert revision.model == studio_settings().growth_model
 
     run_queue(session, database_url, tmp_path)
     session.expire_all()

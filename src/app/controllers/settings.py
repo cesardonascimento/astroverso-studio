@@ -1,26 +1,54 @@
-from itertools import groupby
-
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
+from app.ai.claude import CheckClaudeKey
+from app.controllers.database import DatabaseSession
+from app.controllers.flash import redirect_with_flash
 from app.controllers.templates import templates
 from app.dependencies import webdav_connection
+from app.lib.countries import ListCountries
 from app.lib.webdav import CheckWebdavConnection
-from app.services.settings import DescribeSettings
+from app.services.settings import (CATALOG, MODELS, DescribeSettings, InvalidSettings, LoadStudioSettings,
+                                   SaveStudioSettings, StudioSettings, studio_settings)
 
 router = APIRouter()
 
 
+def mask(secret: str) -> str:
+    return "••••" + secret[-4:] if secret else ""
+
+
+def page(request: Request, values: StudioSettings, error: str | None = None, status_code: int = 200):
+    return templates.TemplateResponse(request, "settings/index.html", {
+        "catalog": CATALOG, "values": values.model_dump(), "mask": mask, "models": MODELS, "error": error,
+        "countries": ListCountries().execute(), "machine": DescribeSettings().execute()}, status_code=status_code)
+
+
 @router.get("/settings", response_class=HTMLResponse)
-def index(request: Request):
-    rows = DescribeSettings().execute()
-    groups = [(group, list(items)) for group, items in groupby(rows, key=lambda row: row.group)]
-    return templates.TemplateResponse(request, "settings/index.html", {"groups": groups,
-                                                                       "webdav": webdav_connection() is not None})
+def index(request: Request, session: DatabaseSession):
+    return page(request, LoadStudioSettings(session).execute())
+
+
+@router.post("/settings")
+async def save(request: Request, session: DatabaseSession):
+    form = {key: str(value) for key, value in (await request.form()).items()}
+    try:
+        SaveStudioSettings(session).execute(form)
+    except InvalidSettings as error:
+        current = LoadStudioSettings(session).execute()
+        return page(request, current, str(error), 422)
+    return redirect_with_flash(request, "/settings", "Configurações salvas.")
 
 
 @router.post("/settings/webdav-test", response_class=HTMLResponse)
 def webdav_test(request: Request):
     connection = webdav_connection()
-    problem = CheckWebdavConnection(connection).execute() if connection else "WebDAV desligado (WEBDAV_URL vazio)"
-    return templates.TemplateResponse(request, "settings/_webdav_test.html", {"problem": problem})
+    problem = CheckWebdavConnection(connection).execute() if connection else "WebDAV desligado (endereço vazio)"
+    return templates.TemplateResponse(request, "settings/_test.html", {"problem": problem})
+
+
+@router.post("/settings/claude-test", response_class=HTMLResponse)
+def claude_test(request: Request):
+    key = studio_settings().anthropic_api_key
+    problem = CheckClaudeKey().execute(key) if key else "Chave da Anthropic vazia"
+    return templates.TemplateResponse(request, "settings/_test.html", {"problem": problem})

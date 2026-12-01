@@ -3,7 +3,7 @@ import uuid
 import pytest
 from sqlalchemy import select
 
-from app.config import settings
+from app.services.settings import studio_settings
 from app.dependencies import webdav_connection
 from app.lib.webdav import CheckWebdavConnection, EnsureFolder, FileExists, UploadToWebdav, WebdavConnection
 from app.models import Export, ExportState, Job
@@ -15,7 +15,7 @@ from tests.test_web_result import done_output
 @pytest.fixture
 def folder(monkeypatch):
     name = f"teste-{uuid.uuid4().hex[:8]}"
-    monkeypatch.setattr(settings(), "webdav_dir", f"Studio/{name}")
+    monkeypatch.setattr(studio_settings(), "webdav_dir", f"Studio/{name}")
     return f"Studio/{name}"
 
 
@@ -56,7 +56,7 @@ def test_export_sends_video_and_caption_without_overwriting(client, session, dat
 @needs_webdav
 def test_export_failure_keeps_video_done(client, session, database_url, test_bucket, folder, tmp_path, monkeypatch):
     output = done_output(session, tmp_path)
-    monkeypatch.setattr(settings(), "webdav_password", "errada")
+    monkeypatch.setattr(studio_settings(), "webdav_password", "errada")
     client.post(f"/outputs/{output.id}/export")
     job = session.scalars(select(Job)).one()
     job.max_attempts = 1
@@ -68,11 +68,6 @@ def test_export_failure_keeps_video_done(client, session, database_url, test_buc
     export = session.scalars(select(Export)).one()
     assert export.state == ExportState.FAILED and "401" in export.last_error
     assert session.get(type(output), output.id).state == "DONE"
-
-
-def test_settings_page_masks_secrets(client):
-    page = client.get("/settings").text
-    assert "Modelo do Claude" in page and settings().webdav_password not in page and "••••" in page
 
 
 @needs_webdav

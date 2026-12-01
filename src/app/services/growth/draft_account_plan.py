@@ -5,7 +5,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.ai.claude import WebSearch
-from app.config import CONTENT_DIR, settings
+from app.config import CONTENT_DIR
+from app.services.settings import studio_settings
 from app.lib.content import ReadMarkdown
 from app.models import AccountEvent, AccountPlan, GrowthAnalysis, PlanOrigin, PlanState, StudyView
 from app.services.catalog import ListStrategies
@@ -88,7 +89,7 @@ class DraftAccountPlan:
             "precedents": self._precedents(plan),
         }
         lines = [f"Data de hoje: {datetime.now(UTC).date().isoformat()}.",
-                 f"O criador mora em: {settings().creator_country}.", budget,
+                 f"O criador mora em: {studio_settings().creator_country}.", budget,
                  "## Conta e linha editorial", json.dumps(data, ensure_ascii=False)]
         analysis = self.session.get(GrowthAnalysis, plan.growth_analysis_id) if plan.growth_analysis_id else None
         if analysis is not None and analysis.preferences:

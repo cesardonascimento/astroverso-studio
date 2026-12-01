@@ -58,10 +58,10 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
 - **Arquivos:** o trabalho (download, transcrição, render) acontece em `WORK_DIR`, local; os resultados sobem para o
   S3. Player e download passam pelo app, que lê do S3.
 - **Conteúdo em `.md`, versionado:** prompts, redes, estratégias e presets de legenda ficam em `src/content/`. O
-  banco guarda só o estado das gerações, versões de roteiro, eventos, envios e custos.
+  banco guarda o estado das gerações, versões de roteiro, eventos, envios, custos e as Configurações da tela.
 - **Acervo:** material reutilizável (memes, imagens, músicas) em pastas, no S3 ou numa pasta do WebDAV
-  (`ACERVO_STORAGE`), alimentado à mão ou pelos algoritmos. O que for baixado da internet vai para o acervo, para não
-  buscar de novo.
+  (escolha nas Configurações), alimentado à mão ou pelos algoritmos. O que for baixado da internet vai para o
+  acervo, para não buscar de novo.
 - **Fluxo:** algoritmo (hoje só o corte de vídeo do YouTube) → redes de destino, cada uma com uma estratégia (ou
   Auto) → geração → aprovação/edição do roteiro → resultado → envio por WebDAV (`yyyyMMddHHmm - título.mp4` + `.txt`
   com legenda e hashtags).
@@ -109,11 +109,15 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
 - **Bandeiras e logos:** todo país mostra a bandeira (filtro `flag`) e toda rede social mostra a logo, à esquerda
   do nome, em títulos de card, listas de seleção e qualquer componente que os apresente.
 
-## Variáveis de ambiente
+## Configurações: `.env` × tela
 
-- `src/app/config.py` é o único lugar que lê o ambiente.
-- O `.env.example` lista **todas** as variáveis usadas (app, banco e S3). Um teste quebra se faltar alguma.
-- Valores padrão não sensíveis ficam preenchidos; senhas, tokens e chaves usam `toBeModified`.
+- **`.env`:** só o que a máquina precisa para subir e o que depende dela: identidade da instância, login,
+  `SECRET_KEY`, banco, S3, pastas e Whisper (hardware). `src/app/config.py` é o único lugar que lê o ambiente.
+- **Tela de Configurações (banco):** tokens de redes sociais, chaves de APIs, contas (WebDAV), modelos, idioma,
+  país do criador e acervo. Valem para todas as instâncias. Um campo novo entra no catálogo de
+  `services/settings/catalog.py` e no `StudioSettings`; o código lê com `studio_settings()`.
+- O `.env.example` lista **todas** as variáveis do `.env` (app, banco e S3). Um teste quebra se faltar alguma.
+- Valores padrão não sensíveis ficam preenchidos; senhas usam `toBeModified`.
 
 ## Documentação
 
@@ -148,7 +152,9 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
   `astroverso-studio*` (nome da pasta, usado pelo compose). Testes usam nomes `claude-teste-*`, outra rede e outras
   portas, e removem tudo no fim.
 - `sudo` não funciona na sessão do Claude (sem TTY): comandos com `sudo` o usuário roda num terminal (`! <comando>`).
-- Não pedir nem aceitar segredos (tokens, senhas, chave da API) no chat: eles entram pelo `.env`.
+- Não pedir nem aceitar segredos (tokens, senhas, chave da API) no chat: eles entram pela tela de Configurações
+  (ou pelo `.env`, os da máquina).
+- Os testes nunca chamam o Claude de verdade: o `conftest` troca a chave da Anthropic por uma falsa.
 
 ## Integração opcional com o Astroverso (nunca dependência)
 
@@ -186,3 +192,7 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
   (`S3_RUN_AS`), que vira o dono dos arquivos.
 - A pasta do Postgres não pode ter ACL que abra o grupo: o Postgres recusa um diretório de dados com permissão maior
   que `0750`. Ao copiar para um disco com ACL padrão, rode `podman unshare setfacl -R -b -k` e `chmod 700` nela.
+- Os segredos das Configurações ficam cifrados com o `SECRET_KEY`. Todas as instâncias precisam do mesmo; se ele
+  mudar, o que foi cifrado com o antigo é ignorado (com um aviso no log) e precisa ser digitado de novo.
+- Na subida, o app copia do `.env` para o banco as configurações que ainda não estão lá (instalações antigas). Uma
+  vez no banco, mudar a linha no `.env` não tem efeito: o valor vale pela tela.

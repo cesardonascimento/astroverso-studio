@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 
 from sqlalchemy.orm import Session
 
-from app.config import settings
+from app.services.settings import studio_settings
 from app.lib.countries import ListCountries
 from app.models import Study, StudyView
 from app.services.accounts import ListAccounts
@@ -33,7 +33,7 @@ class BuildGrowthContext:
         topic_studies = [study for code in ListStudyCountries(self.session).execute(StudyView.TOPICS)
                          if (study := CurrentStudy(self.session).execute(StudyView.TOPICS, code)) is not None]
         warnings = self._warnings(guide.stale_days, networks, country_study, topic_studies, countries)
-        config = settings()
+        config = studio_settings()
         data = {
             "date": datetime.now(UTC).date().isoformat(),
             "creator_country": {"code": config.creator_country,

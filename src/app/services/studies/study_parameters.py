@@ -1,6 +1,6 @@
 from dataclasses import dataclass, field
 
-from app.config import settings
+from app.services.settings import studio_settings
 from app.services.studies.invalid_study import InvalidStudy
 
 MODELS = {
@@ -51,7 +51,7 @@ class StudyParameters:
 class ReadStudyParameters:
     def execute(self, names: list[str], values: dict[str, str] | None = None,
                 defaults: dict[str, int] | None = None) -> StudyParameters:
-        config = settings()
+        config = studio_settings()
         values = values or {}
         defaults = {"web_searches": config.study_web_searches, **(defaults or {})}
         model = values.get("model") or config.study_model

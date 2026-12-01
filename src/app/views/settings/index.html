@@ -1,27 +1,73 @@
 {% extends "layout.html" %}
-{% from "macros.html" import icon %}
+{% from "macros.html" import icon, combobox %}
 {% block title %}Configurações{% endblock %}
 {% block heading %}Configurações{% endblock %}
-{% block subtitle %}O que está no <code>.env</code> desta instância. Para mudar, edite o arquivo e reinicie o app.{% endblock %}
+{% block subtitle %}Chaves, contas e preferências do studio, guardadas no banco e valendo para todas as instâncias.{% endblock %}
 {% block content %}
-<div class="row row-cards">
-  {% for group, rows in groups %}
-  <div class="col-md-6">
-    <div class="card h-100">
-      <div class="card-header"><h3 class="card-title">{{ group }}</h3></div>
-      <div class="card-body">
-        <dl class="row mb-0">
-          {% for row in rows %}<dt class="col-5 fw-normal text-secondary">{{ row.label }}</dt><dd class="col-7 text-break">{{ row.value }}</dd>{% endfor %}
-        </dl>
-        {% if group == "WebDAV" %}
-        <div class="mt-3 d-flex align-items-center gap-3">
-          <button class="btn btn-sm" hx-post="/settings/webdav-test" hx-target="#webdav-test" {% if not webdav %}disabled{% endif %}>Testar conexão</button>
-          <div id="webdav-test" class="small"></div>
+{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+<form method="post" action="/settings">
+  <datalist id="claude-models">{% for model in models %}<option value="{{ model }}">{% endfor %}</datalist>
+  <div class="row row-cards">
+    {% for group in catalog %}
+    <div class="col-lg-6">
+      <div class="card h-100">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">{{ group.title }}</h3>
+            <div class="card-subtitle">{{ group.hint }}</div>
+          </div>
         </div>
-        {% endif %}
+        <div class="card-body">
+          {% for field in group.fields %}
+          {% set value = values[field.key] %}
+          <div class="mb-3">
+            <label class="form-label" for="setting-{{ field.key }}">{{ field.label }}</label>
+            {% if field.secret %}
+            <input class="form-control" type="password" id="setting-{{ field.key }}" name="{{ field.key }}" autocomplete="new-password"
+                   placeholder="{{ mask(value) if value else 'não configurada' }}">
+            <div class="form-hint">{% if value %}Deixe vazio para manter a atual.{% endif %}{% if field.hint %} {{ field.hint }}{% endif %}</div>
+            {% elif field.kind == "select" %}
+            <select class="form-select" id="setting-{{ field.key }}" name="{{ field.key }}">
+              {% for choice in field.choices %}<option value="{{ choice }}"{% if choice == value %} selected{% endif %}>{{ choice }}</option>{% endfor %}
+            </select>
+            {% elif field.kind == "country" %}
+            {{ combobox(field.key, countries, [value] if value else [], "Escolher país…", key="code", label="name", single=true) }}
+            {% else %}
+            <input class="form-control" id="setting-{{ field.key }}" name="{{ field.key }}" value="{{ value }}"
+                   {% if field.kind == "number" %}type="number" min="0" max="50"{% endif %}{% if field.kind == "model" %}list="claude-models"{% endif %}>
+            {% if field.hint %}<div class="form-hint">{{ field.hint }}</div>{% endif %}
+            {% endif %}
+          </div>
+          {% endfor %}
+          {% if group.title == "Chaves e contas" %}
+          <div class="d-flex align-items-center gap-3">
+            <button type="button" class="btn btn-sm" hx-post="/settings/claude-test" hx-target="#claude-test">Testar a chave da Anthropic</button>
+            <div id="claude-test" class="small"></div>
+          </div>
+          {% elif group.title == "WebDAV" %}
+          <div class="d-flex align-items-center gap-3">
+            <button type="button" class="btn btn-sm" hx-post="/settings/webdav-test" hx-target="#webdav-test">Testar conexão</button>
+            <div id="webdav-test" class="small"></div>
+          </div>
+          {% endif %}
+        </div>
       </div>
     </div>
+    {% endfor %}
   </div>
-  {% endfor %}
-</div>
+  <div class="d-flex justify-content-end mt-4">
+    <button class="btn btn-primary">Salvar configurações</button>
+  </div>
+</form>
+<div class="form-hint mt-2 text-end">Os testes usam o que já está salvo.</div>
+
+<details class="card mt-5">
+  <summary class="card-header"><h3 class="card-title">Esta máquina</h3></summary>
+  <div class="card-body">
+    <p class="text-secondary">Vem do <code>.env</code> desta instância. Para mudar, edite o arquivo e rode <code>./studio restart</code>.</p>
+    <dl class="row mb-0">
+      {% for row in machine %}<dt class="col-sm-4 fw-normal text-secondary">{{ row.label }}</dt><dd class="col-sm-8 text-break">{{ row.value }}</dd>{% endfor %}
+    </dl>
+  </div>
+</details>
 {% endblock %}

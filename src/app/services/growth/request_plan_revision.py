@@ -1,7 +1,7 @@
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.config import settings
+from app.services.settings import studio_settings
 from app.models import AccountPlan, PlanOrigin, PlanState
 from app.services.growth.draft_account_plan import PLAN_STEP
 from app.services.growth.growth_guide import LoadGrowthGuide
@@ -20,7 +20,7 @@ class RequestPlanRevision:
             raise InvalidGrowth("a conta não tem plano ativo para revisar")
         if any(plan.state == PlanState.DRAFTING for plan in plans):
             raise InvalidGrowth("já tem uma versão do plano sendo montada")
-        config = settings()
+        config = studio_settings()
         version = self.session.scalar(select(func.max(AccountPlan.version)).where(
             AccountPlan.account_id == account_id)) + 1
         plan = AccountPlan(

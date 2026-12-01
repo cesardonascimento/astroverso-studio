@@ -6,7 +6,8 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.ai.claude import ImageInput
-from app.config import CONTENT_DIR, settings
+from app.config import CONTENT_DIR
+from app.services.settings import studio_settings
 from app.dependencies import acervo_describer, transcribe_audio
 from app.lib.content import ReadMarkdown
 from app.lib.ffmpeg import ExtractAudio, ExtractFrames, ProbeVideo
@@ -82,7 +83,7 @@ class DescribeMediaItem:
         return ReadMarkdown().execute(CONTENT_DIR / "acervo" / "describe.md").body
 
     def _user(self, item: MediaItem, times: list[float]) -> str:
-        lines = [f"Idioma da ficha: {settings().content_language}", f"Arquivo: {item.path}",
+        lines = [f"Idioma da ficha: {studio_settings().content_language}", f"Arquivo: {item.path}",
                  f"Tipo: {KIND_NAMES.get(item.kind, item.kind)}"]
         if item.duration:
             lines.append(f"Duração: {item.duration:.1f} s")

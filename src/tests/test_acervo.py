@@ -6,6 +6,7 @@ import pytest
 from sqlalchemy import select
 
 from app.config import settings
+from app.services.settings import studio_settings
 from app.dependencies import acervo_storage, webdav_connection
 from app.ai.claude import ClaudeUsage, StructuredResult
 from app.lib.media import Word
@@ -19,12 +20,12 @@ from tests.markers import needs_webdav
 
 @pytest.fixture(params=["s3", pytest.param("webdav", marks=needs_webdav)])
 def acervo(request, monkeypatch):
-    monkeypatch.setattr(settings(), "acervo_storage", request.param)
-    monkeypatch.setattr(settings(), "acervo_dir", f"Studio/teste-acervo-{uuid.uuid4().hex[:8]}")
+    monkeypatch.setattr(studio_settings(), "acervo_storage", request.param)
+    monkeypatch.setattr(studio_settings(), "acervo_dir", f"Studio/teste-acervo-{uuid.uuid4().hex[:8]}")
     if request.param == "s3":
         request.getfixturevalue("test_bucket")
     else:
-        EnsureFolder(webdav_connection()).execute(settings().acervo_dir)
+        EnsureFolder(webdav_connection()).execute(studio_settings().acervo_dir)
     yield request.param
     storage = acervo_storage()
     storage.delete.execute(storage.root)
@@ -70,8 +71,8 @@ def test_rejects_paths_outside_and_name_clashes(client, acervo):
 
 
 def test_webdav_storage_without_url_shows_warning(client, monkeypatch):
-    monkeypatch.setattr(settings(), "acervo_storage", "webdav")
-    monkeypatch.setattr(settings(), "webdav_url", "")
+    monkeypatch.setattr(studio_settings(), "acervo_storage", "webdav")
+    monkeypatch.setattr(studio_settings(), "webdav_url", "")
     assert "WEBDAV_URL está vazio" in client.get("/acervo").text
 
 

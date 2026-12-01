@@ -6,6 +6,7 @@ from sqlalchemy import select
 from app.ai.claude import ClaudeUsage, StructuredResult
 from app.algorithms.corte.cut_plan import CutPlan
 from app.config import settings
+from app.services.settings import studio_settings
 from app.dependencies import storage_client
 from app.lib.media import Word
 from app.lib.s3 import EnsureBucket, ReadObject
@@ -51,7 +52,7 @@ def fakes(monkeypatch, tmp_path):
     monkeypatch.setattr("app.algorithms.corte.steps.transcribe_source.FetchCaptions", FakeCaptions)
     monkeypatch.setattr("app.algorithms.corte.steps.plan_cut.generate_structured", lambda: FakeClaude())
     monkeypatch.setattr(settings(), "s3_bucket", f"{settings().s3_bucket}-test")
-    monkeypatch.setattr(settings(), "webdav_dir", "Studio/fluxo")
+    monkeypatch.setattr(studio_settings(), "webdav_dir", "Studio/fluxo")
     EnsureBucket(storage_client()).execute(settings().s3_bucket)
 
 
@@ -74,7 +75,7 @@ def run_auto_approved_cut(session, database_url, tmp_path):
 
 
 def test_auto_approved_cut_goes_from_link_to_video(session, database_url, fakes, tmp_path, monkeypatch):
-    monkeypatch.setattr(settings(), "webdav_url", "")
+    monkeypatch.setattr(studio_settings(), "webdav_url", "")
     generation = run_auto_approved_cut(session, database_url, tmp_path)
     output = generation.outputs[0]
     assert generation.state == "READY" and generation.title == "Vídeo de teste"

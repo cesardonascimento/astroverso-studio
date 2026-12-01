@@ -1,6 +1,6 @@
 from dataclasses import dataclass, field
 
-from app.config import settings
+from app.services.settings import studio_settings
 from app.services.growth.invalid_growth import InvalidGrowth
 from app.services.studies import EFFORTS, MODELS, NumberParameter
 
@@ -27,7 +27,7 @@ class GrowthParameters:
 class ReadGrowthParameters:
     def execute(self, goals: list[str], known_goals: list[str], values: dict[str, str] | None = None,
                 defaults: dict[str, int] | None = None) -> GrowthParameters:
-        config = settings()
+        config = studio_settings()
         values = values or {}
         defaults = {"web_searches": config.growth_web_searches, **(defaults or {})}
         model = values.get("model") or config.growth_model
