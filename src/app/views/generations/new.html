@@ -27,7 +27,7 @@
       </div>
       {% endfor %}
     </div>
-    <div class="mt-4"><button type="button" class="btn btn-primary" @click="step = 2">Continuar {{ icon("chevron-right", "icon ms-1") }}</button></div>
+    <div class="mt-4 d-flex justify-content-end"><button type="button" class="btn btn-primary" @click="step = 2">Continuar {{ icon("chevron-right", "icon ms-1") }}</button></div>
   </div>
 
   <div x-show="step === 2" x-cloak>
@@ -54,7 +54,7 @@
       </template>
       {% endfor %}
     </div></div>
-    <div class="mt-4 d-flex gap-2">
+    <div class="mt-4 d-flex justify-content-end gap-2">
       <button type="button" class="btn" @click="step = 1">Voltar</button>
       <button type="button" class="btn btn-primary" @click="step = 3">Continuar {{ icon("chevron-right", "icon ms-1") }}</button>
     </div>
@@ -117,7 +117,7 @@
       </div>
       {% endfor %}
     </div>
-    <div class="mt-4 d-flex gap-2">
+    <div class="mt-4 d-flex justify-content-end gap-2">
       <button type="button" class="btn" @click="step = 2">Voltar</button>
       <button class="btn btn-primary">{{ icon("sparkles", "icon me-1") }}Gerar</button>
     </div>

@@ -35,9 +35,9 @@
       </details>
       {% endif %}
       <div class="d-flex flex-wrap gap-2 mt-3">
-        <button class="btn btn-primary">{{ icon("check", "icon me-1") }}Aprovar e renderizar</button>
+        <button type="submit" form="cancel-{{ output.id }}" class="btn btn-ghost-danger me-auto">{{ icon("x", "icon me-1") }}Cancelar</button>
         <button type="button" class="btn" data-bs-toggle="collapse" data-bs-target="#replan-{{ output.id }}">{{ icon("refresh", "icon me-1") }}Pedir outro roteiro</button>
-        <button type="submit" form="cancel-{{ output.id }}" class="btn btn-ghost-danger ms-auto">{{ icon("x", "icon me-1") }}Cancelar</button>
+        <button class="btn btn-primary">{{ icon("check", "icon me-1") }}Aprovar e renderizar</button>
       </div>
     </form>
     <form id="cancel-{{ output.id }}" method="post" action="/outputs/{{ output.id }}/cancel" onsubmit="return confirm('Cancelar esta saída?')"></form>
