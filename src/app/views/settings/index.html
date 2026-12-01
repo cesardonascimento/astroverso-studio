@@ -4,6 +4,16 @@
 {% block heading %}Configurações{% endblock %}
 {% block subtitle %}Chaves, contas e preferências do studio, guardadas no banco e valendo para todas as instâncias.{% endblock %}
 {% block content %}
+<details class="card mb-4">
+  <summary class="card-header"><h3 class="card-title">Esta máquina</h3></summary>
+  <div class="card-body">
+    <p class="text-secondary">Vem do <code>.env</code> desta instância. Para mudar, edite o arquivo e rode <code>./studio restart</code>.</p>
+    <dl class="row mb-0">
+      {% for row in machine %}<dt class="col-sm-4 fw-normal text-secondary">{{ row.label }}</dt><dd class="col-sm-8 text-break">{{ row.value }}</dd>{% endfor %}
+    </dl>
+  </div>
+</details>
+
 {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
 <form method="post" action="/settings">
   <datalist id="claude-models">{% for model in models %}<option value="{{ model }}">{% endfor %}</datalist>
@@ -60,14 +70,4 @@
   </div>
 </form>
 <div class="form-hint mt-2 text-end">Os testes usam o que já está salvo.</div>
-
-<details class="card mt-5">
-  <summary class="card-header"><h3 class="card-title">Esta máquina</h3></summary>
-  <div class="card-body">
-    <p class="text-secondary">Vem do <code>.env</code> desta instância. Para mudar, edite o arquivo e rode <code>./studio restart</code>.</p>
-    <dl class="row mb-0">
-      {% for row in machine %}<dt class="col-sm-4 fw-normal text-secondary">{{ row.label }}</dt><dd class="col-sm-8 text-break">{{ row.value }}</dd>{% endfor %}
-    </dl>
-  </div>
-</details>
 {% endblock %}
