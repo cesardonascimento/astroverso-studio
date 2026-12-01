@@ -16,6 +16,7 @@
 <body>
 {% set path = request.url.path %}
 {% set links = [
+  ("/", "layout-dashboard", "Dashboard", path == "/"),
   ("/generations", "list", "Gerações", path.startswith("/generations")),
   ("/studies", "chart-line", "Estudos", path.startswith("/studies")),
   ("/growth", "trending-up", "Crescimento", path.startswith("/growth")),

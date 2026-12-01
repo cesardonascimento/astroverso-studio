@@ -18,6 +18,7 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
 - **Vídeos como arquivos comuns:** o S3 (versitygw) grava cada objeto como arquivo numa pasta do disco, fácil de
   navegar e de copiar para backup.
 
+- **Dashboard:** a página inicial e o primeiro item do menu. Por enquanto vazia; vai reunir os indicadores do studio.
 - **Nova geração em três passos:** escolha o algoritmo, preencha o pedido (os campos e os parâmetros vêm do
   algoritmo) e marque as redes, com estratégia, enquadramento, legenda e a opção de renderizar sem esperar a aprovação.
 - **Parâmetros do algoritmo:** ajustes de montagem que valem para a geração inteira e não chamam a IA. Mudam na
@@ -324,9 +325,9 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
   negócio. `require_login.py` protege tudo, menos `/login`, `/static` e `/health` (pedidos do htmx recebem
   `HX-Redirect`).
 - **`app/views/`:** templates Jinja2. `layout.html` tem o menu do topo (os itens ficam na lista `links` no começo do
-  arquivo; Nova geração abre pelo botão da página de Gerações) e o menu do usuário no avatar; `macros.html` tem
-  `icon()` (põe a classe direto no SVG, como o Tabler espera) e `state_badge()`; `icons/` guarda só os SVGs usados
-  (Tabler Icons), sem classe.
+  arquivo; Nova geração abre pelo botão da página de Gerações; `/` é o Dashboard) e o menu do usuário no avatar;
+  `macros.html` tem `icon()` (põe a classe direto no SVG, como o Tabler espera) e `state_badge()`; `icons/` guarda só
+  os SVGs usados (Tabler Icons), sem classe.
 - **`app/static/`:** `css/studio.css`, `img/brand/` (logo) e `vendor/` com Tabler, htmx e Alpine.js versionados, sem
   build. Os templates apontam para eles com `static_url()`, que põe um hash do arquivo no endereço: um arquivo
   alterado chega ao navegador sem precisar limpar o cache.

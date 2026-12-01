@@ -1,5 +1,5 @@
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, Response
 from sqlalchemy.orm import Session
 
 from app.algorithms import get_algorithm
@@ -22,11 +22,6 @@ def load(session: Session, generation_id: int) -> Generation:
         return GetGeneration(session).execute(generation_id)
     except LookupError as error:
         raise HTTPException(404, str(error)) from error
-
-
-@router.get("/")
-def home():
-    return RedirectResponse("/generations", status_code=303)
 
 
 @router.get("/generations", response_class=HTMLResponse)

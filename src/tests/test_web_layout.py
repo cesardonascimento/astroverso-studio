@@ -23,7 +23,7 @@ def test_top_menu_and_user_menu(client):
     page = client.get("/generations/new").text
     menu = page[page.index('id="menu"'):page.index("</ul>", page.index('id="menu"'))]
     labels = re.findall(r'<span class="nav-link-title">([^<]+)</span>', menu)
-    assert labels == ["Gerações", "Estudos", "Crescimento", "Contas", "Estratégias"]
+    assert labels == ["Dashboard", "Gerações", "Estudos", "Crescimento", "Contas", "Estratégias"]
     assert re.search(r'<li class="nav-item active">\s*<a class="nav-link" href="/generations">', page)
     user_menu = page[page.index('class="dropdown-menu dropdown-menu-end'):page.index('id="menu"')]
     assert "Instância" in user_menu and 'hx-get="/costs/month"' in user_menu
@@ -41,3 +41,9 @@ def test_every_page_has_a_subtitle(client):
     assert pages and missing == []
     page = client.get("/growth").text
     assert re.search(r'<div class="page-subtitle">\S', page)
+
+
+def test_dashboard_is_the_home_page(client):
+    page = client.get("/").text
+    assert "Dashboard" in page and "Em construção" in page
+    assert re.search(r'<li class="nav-item active">\s*<a class="nav-link" href="/">', page)

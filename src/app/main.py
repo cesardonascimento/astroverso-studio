@@ -8,8 +8,8 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.config import APP_DIR, WORK_DIR, settings
-from app.controllers import (accounts, auth, categories, costs, generations, growth, new_generation, outputs,
-                             plans, settings as settings_page, strategies, studies)
+from app.controllers import (accounts, auth, categories, costs, dashboard, generations, growth, new_generation,
+                             outputs, plans, settings as settings_page, strategies, studies)
 from app.controllers.require_login import RequireLogin
 from app.dependencies import storage_client
 from app.lib.database.migrate import MigrateDatabase
@@ -37,6 +37,7 @@ app.add_middleware(SessionMiddleware, secret_key=settings().secret_key, session_
                    max_age=60 * 60 * 24 * 30, same_site="lax")
 app.mount("/static", StaticFiles(directory=APP_DIR / "static"), name="static")
 app.include_router(auth.router)
+app.include_router(dashboard.router)
 app.include_router(new_generation.router)
 app.include_router(generations.router)
 app.include_router(outputs.router)
