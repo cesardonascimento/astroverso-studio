@@ -35,23 +35,22 @@
             <span class="avatar avatar-sm bg-primary-lt">{{ instance_name()[:1] | upper }}</span>
           </a>
           <div class="dropdown-menu dropdown-menu-end dropdown-menu-arrow user-menu">
-            <div class="user-menu-row">
-              <span class="d-flex align-items-center gap-2">
-                <span class="avatar avatar-sm bg-primary-lt">{{ instance_name()[:1] | upper }}</span>
-                <span>
-                  <span class="d-block fw-medium">{{ instance_name() }}</span>
-                  <span class="d-block text-secondary small">Instância</span>
-                </span>
+            <div class="user-menu-section d-flex align-items-center gap-2">
+              <span class="avatar avatar-sm bg-primary-lt">{{ instance_name()[:1] | upper }}</span>
+              <span>
+                <span class="d-block fw-medium">{{ instance_name() }}</span>
+                <span class="d-block text-secondary small">Instância</span>
               </span>
             </div>
-            <div class="dropdown-divider"></div>
-            <div class="user-menu-row">
-              <span class="text-secondary">Gastos do mês</span>
-              <span class="d-flex align-items-center" hx-get="/costs/month" hx-trigger="load, every 60s" hx-swap="innerHTML"></span>
+            <div class="user-menu-section">
+              <div class="user-menu-spend">
+                <span class="text-secondary">Gastos do mês</span>
+                <span class="d-flex align-items-center" hx-get="/costs/month" hx-trigger="load, every 60s" hx-swap="innerHTML"></span>
+              </div>
             </div>
-            <div class="user-menu-row" x-data="{ theme: document.documentElement.dataset.bsTheme }">
-              <label class="text-secondary" for="theme">Tema</label>
-              <select class="form-select form-select-sm w-auto" id="theme" x-model="theme"
+            <div class="user-menu-section" x-data="{ theme: document.documentElement.dataset.bsTheme }">
+              <label class="form-label text-secondary small mb-1" for="theme">Tema</label>
+              <select class="form-select form-select-sm w-100" id="theme" x-model="theme"
                       @change="document.documentElement.dataset.bsTheme = theme; localStorage.setItem('theme', theme)">
                 <option value="light">Claro</option>
                 <option value="dark">Escuro</option>

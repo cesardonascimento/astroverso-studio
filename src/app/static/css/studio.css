@@ -28,21 +28,46 @@ html[data-bs-theme="light"] .brand-mark-light { display: block; }
 }
 
 .user-menu {
-  min-width: 16rem;
+  min-width: 17rem;
+  padding-bottom: .5rem;
 }
 
-.user-menu-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: .5rem var(--tblr-dropdown-item-padding-x, 1rem);
+.user-menu-section {
+  padding: .5rem 1rem;
   font-size: .875rem;
 }
 
-.user-menu-row .icon {
+.user-menu-spend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  padding: .625rem .75rem;
+  border: 1px solid var(--tblr-border-color);
+  border-radius: var(--tblr-border-radius);
+  font-size: .8125rem;
+}
+
+.user-menu-spend .icon {
   width: 1rem;
   height: 1rem;
+}
+
+@media (min-width: 768px) {
+  .studio-topbar .navbar-collapse,
+  .studio-topbar .navbar-collapse .navbar-nav {
+    align-self: stretch;
+  }
+
+  .studio-topbar .navbar-collapse .nav-item {
+    display: flex;
+    align-items: center;
+  }
+
+  .studio-topbar .navbar-collapse .nav-item.active::after {
+    content: "";
+    bottom: calc(-1 * var(--tblr-navbar-padding-y) - 1px);
+  }
 }
 
 .combobox-flag,
@@ -67,15 +92,8 @@ html[data-bs-theme="light"] .brand-mark-light { display: block; }
 .network-logo-facebook { color: #1877f2; }
 .network-logo-kwai { color: #ff7a00; }
 
-.page-wrapper .container-xl {
-  padding-inline: 1.25rem;
-}
 
 @media (min-width: 992px) {
-  .page-wrapper .container-xl {
-    padding-inline: 2.5rem;
-  }
-
   .page-wrapper .page-header {
     margin-top: 2rem;
   }
