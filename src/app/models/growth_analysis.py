@@ -24,6 +24,7 @@ class GrowthAnalysis(Timestamps, Base):
     model: Mapped[str] = mapped_column(String(64), default="")
     effort: Mapped[str] = mapped_column(String(16), default="")
     goals: Mapped[list] = mapped_column(JSONB, default=list)
+    preferences: Mapped[str] = mapped_column(Text, default="")
     parameters: Mapped[dict] = mapped_column(JSONB, default=dict)
     context: Mapped[dict] = mapped_column(JSONB, default=dict)
     precedents: Mapped[list] = mapped_column(JSONB, default=list)

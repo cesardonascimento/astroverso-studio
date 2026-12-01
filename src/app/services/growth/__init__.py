@@ -10,6 +10,7 @@ from app.services.growth.growth_goals import GrowthGoal, ListGrowthGoals
 from app.services.growth.growth_guide import GrowthGuide, LoadGrowthGuide
 from app.services.growth.growth_parameters import GROWTH_NUMBERS, GrowthParameters, ReadGrowthParameters
 from app.services.growth.invalid_growth import InvalidGrowth
+from app.services.growth.last_preferences import LastPreferences
 from app.services.growth.list_growth_analyses import ListGrowthAnalyses
 from app.services.growth.request_growth_analysis import RequestGrowthAnalysis
 from app.services.growth.request_path_revision import REVISE_PATH_STEP, RequestPathRevision
@@ -21,6 +22,6 @@ from app.services.growth.toggle_manual_milestone import ToggleManualMilestone
 __all__ = ["AccountPlans", "AdvanceAccountPlan", "BuildGrowthContext", "ChooseGrowthPath", "ChosenPath",
            "DescribePlanProgress", "DraftAccountPlan", "EditAccountPlan", "GetAccountPlans", "GetGrowthAnalysis",
            "GROWTH_NUMBERS", "GrowthContext", "GrowthGoal", "GrowthGuide", "GrowthParameters", "InvalidGrowth",
-           "ListGrowthAnalyses", "ListGrowthGoals", "LoadGrowthGuide", "PLAN_STEP", "PlanEdits", "PlanProgress",
-           "ReadGrowthParameters", "RequestGrowthAnalysis", "RequestPathRevision", "RequestPlanRevision",
-           "REVISE_PATH_STEP", "ReviseGrowthPath", "RunGrowthAnalysis", "ToggleManualMilestone"]
+           "LastPreferences", "ListGrowthAnalyses", "ListGrowthGoals", "LoadGrowthGuide", "PLAN_STEP", "PlanEdits",
+           "PlanProgress", "ReadGrowthParameters", "RequestGrowthAnalysis", "RequestPathRevision",
+           "RequestPlanRevision", "REVISE_PATH_STEP", "ReviseGrowthPath", "RunGrowthAnalysis", "ToggleManualMilestone"]

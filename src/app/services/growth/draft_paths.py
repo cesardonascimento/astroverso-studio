@@ -20,8 +20,8 @@ class DraftPaths:
         goals = [goal for goal in ListGrowthGoals().execute() if goal.key in analysis.goals]
         system = "\n\n".join([ReadMarkdown().execute(CONTENT_DIR / "growth" / "paths.md").body, "## Objetivos",
                               *[f"### {goal.name} (`{goal.key}`)\n{goal.text}" for goal in goals]])
-        result = CallGrowthResearch(self.session).execute(analysis, PATHS_STEP, system, DescribePathsRequest().execute(analysis),
-                                                          PathsOutput)
+        request = DescribePathsRequest().execute(analysis)
+        result = CallGrowthResearch(self.session).execute(analysis, PATHS_STEP, system, request, PathsOutput)
         paths = {}
         for path in result.value.paths:
             if path.goal in analysis.goals and path.goal not in paths:

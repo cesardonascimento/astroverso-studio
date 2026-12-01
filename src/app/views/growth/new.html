@@ -22,6 +22,13 @@
           <div class="form-hint">Cada objetivo vira um caminho. Para criar outro, escreva um arquivo em <code>content/growth/goals/</code>.</div>
         </div>
       </div>
+      <div class="card mb-3">
+        <div class="card-header"><h3 class="card-title">Suas restrições e preferências</h3></div>
+        <div class="card-body">
+          <textarea class="form-control" name="preferences" rows="4" placeholder="Ex.: não faço lives; não mostro o rosto; só consigo gravar à noite.">{{ preferences }}</textarea>
+          <div class="form-hint mt-2">Entra em todas as etapas: precedentes, caminhos, alterações e planos das contas. Vem preenchido com o da última análise.</div>
+        </div>
+      </div>
       {% include "growth/_context.html" %}
     </div>
     <div class="col-lg-5">

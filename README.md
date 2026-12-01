@@ -83,14 +83,16 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
   `content/studies/categories.md`). Uma parte sem estudo fica de fora da conta e aparece como aviso. Uma combinação em
   que o criador não alcança ou não ganha com o público postando do país dele (estudo de Países) sai do ranking e
   aparece embaixo; com alcance ou ganho parcial, ou sem essa pesquisa, ganha um aviso.
-- **Crescimento:** análises que levam as contas até a monetização. Antes de rodar, você marca os objetivos (renda
-  mais rápida, crescimento mais rápido, renda a longo prazo, menos trabalho; um `.md` cada em `content/growth/goals/`),
-  diz quantos vídeos por semana consegue publicar e ajusta a pesquisa (o padrão é o modelo mais caprichado, com
-  esforço alto). A tela avisa quando falta um estudo ou ele está velho (prazos em `content/growth/analysis.md`). O
-  studio junta, sem IA, os estudos atuais (Redes com programas e requisitos, Países, Assuntos e as melhores combinações
-  das Categorias), as contas com a última medição e as estratégias do catálogo, e guarda essa cópia na análise, em
-  **Dados usados**. Cada análise é independente e roda na fila; a tela de Crescimento lista todas numa tabela
-  (situação, objetivos, caminho escolhido, data e custo), e **Visualizar** abre os detalhes de uma.
+- **Crescimento:** análises que levam as contas até a monetização. Antes de rodar, você marca os objetivos (renda mais
+  rápida, crescimento mais rápido, renda a longo prazo, menos trabalho; um `.md` cada em `content/growth/goals/`), diz
+  quantos vídeos por semana consegue publicar, escreve suas restrições e preferências ("não faço lives"; vem
+  preenchido com o da última análise e entra em todas as etapas, das buscas aos planos das contas) e ajusta a pesquisa
+  (o padrão é o modelo mais caprichado, com esforço alto). A tela avisa quando falta um estudo ou ele está velho
+  (prazos em `content/growth/analysis.md`). O studio junta, sem IA, os estudos atuais (Redes com programas e
+  requisitos, Países, Assuntos e as melhores combinações das Categorias), as contas com a última medição e as
+  estratégias do catálogo, e guarda essa cópia na análise, em **Dados usados**. Cada análise é independente e roda na
+  fila; a tela de Crescimento lista todas numa tabela (situação, objetivos, caminho escolhido, data e custo), e
+  **Visualizar** abre os detalhes de uma.
   - **Precedentes:** o Claude pesquisa na web casos reais de contas que cresceram ou monetizaram nas melhores
     combinações de nicho, país e rede (sem combinações, ele escolhe as mais promissoras), com os números, o prazo,
     referências de mercado e a URL de cada fonte. Uma combinação sem caso com fonte desta pesquisa fica **não

@@ -1,6 +1,7 @@
 import json
 
 from app.models import GrowthAnalysis
+from app.services.growth.describe_preferences import DescribePreferences
 
 
 class DescribePathsRequest:
@@ -12,4 +13,4 @@ class DescribePathsRequest:
             "todas as contas.",
             "## Dados do studio", json.dumps(context, ensure_ascii=False),
             "## Precedentes pesquisados", analysis.context.get("precedents_summary", ""),
-            json.dumps(analysis.precedents, ensure_ascii=False)])
+            json.dumps(analysis.precedents, ensure_ascii=False)]) + DescribePreferences().execute(analysis.preferences)

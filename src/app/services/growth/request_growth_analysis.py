@@ -12,13 +12,14 @@ class RequestGrowthAnalysis:
     def __init__(self, session: Session):
         self.session = session
 
-    def execute(self, instance: str, parameters: GrowthParameters) -> GrowthAnalysis:
+    def execute(self, instance: str, parameters: GrowthParameters, preferences: str = "") -> GrowthAnalysis:
         running = self.session.scalars(select(GrowthAnalysis).where(
             GrowthAnalysis.state.in_([GrowthState.QUEUED, GrowthState.RUNNING]))).first()
         if running is not None:
             raise InvalidGrowth("já tem uma análise em andamento")
         analysis = GrowthAnalysis(instance=instance, state=GrowthState.QUEUED, model=parameters.model,
-                                  effort=parameters.effort, goals=parameters.goals, parameters=parameters.numbers)
+                                  effort=parameters.effort, goals=parameters.goals, parameters=parameters.numbers,
+                                  preferences=preferences.strip())
         self.session.add(analysis)
         self.session.flush()
         EnqueueJob(self.session).execute(instance, None, PRECEDENTS_STEP, growth_analysis_id=analysis.id)

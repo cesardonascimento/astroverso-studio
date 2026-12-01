@@ -7,6 +7,7 @@ from app.config import CONTENT_DIR
 from app.lib.content import ReadMarkdown
 from app.models import GrowthAnalysis
 from app.services.growth.call_growth_research import CallGrowthResearch
+from app.services.growth.describe_preferences import DescribePreferences
 from app.services.growth.growth_outputs import PrecedentsOutput
 
 PRECEDENTS_STEP = "growth.precedents"
@@ -18,10 +19,12 @@ class FindPrecedents:
 
     def execute(self, analysis: GrowthAnalysis) -> str:
         system = ReadMarkdown().execute(CONTENT_DIR / "growth" / "precedents.md").body
+        preferences = DescribePreferences().execute(analysis.preferences)
         searches = analysis.parameters.get("web_searches", 1)
         pages = analysis.parameters.get("web_pages", 0)
         result = CallGrowthResearch(self.session).execute(
-            analysis, PRECEDENTS_STEP, system, self._request(analysis.context, searches, pages), PrecedentsOutput,
+            analysis, PRECEDENTS_STEP, system, self._request(analysis.context, searches, pages) + preferences,
+            PrecedentsOutput,
             WebSearch(searches, country=analysis.context["creator_country"]["code"], max_pages=pages))
         urls = {source.url for source in result.sources}
         analysis.precedents = [{**item.model_dump(), "verified": item.verified and self._has_source(item, urls)}

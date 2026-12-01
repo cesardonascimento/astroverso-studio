@@ -11,6 +11,7 @@
   <span>· {{ analysis.web_searches }} buscas · US$ {{ "%.2f" | format(analysis.cost_usd) }}</span>
   <span>· {{ analysis.model }}, esforço {{ analysis.effort }}{% for name, value in analysis.parameters.items() %}, {{ number_labels.get(name, name) | lower }}: {{ value }}{% endfor %}</span>
 </div>
+{% if analysis.preferences %}<div class="mb-2 text-secondary small">Restrições e preferências: <span class="text-reset" style="white-space: pre-line">{{ analysis.preferences }}</span></div>{% endif %}
 <div class="mb-3 text-secondary small">Objetivos: {% for goal in analysis.goals %}{{ goal_names.get(goal, goal) }}{% if not loop.last %}, {% endif %}{% endfor %}</div>
 {% if analysis.state in active %}
   {% with running = analysis %}{% include "growth/_running.html" %}{% endwith %}

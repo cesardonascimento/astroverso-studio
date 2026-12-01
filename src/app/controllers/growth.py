@@ -8,7 +8,7 @@ from app.controllers.templates import templates
 from app.lib.countries import ListCountries
 from app.models import GrowthState
 from app.services.growth import (GROWTH_NUMBERS, BuildGrowthContext, ChooseGrowthPath, GetGrowthAnalysis,
-                                 InvalidGrowth, ListGrowthAnalyses, ListGrowthGoals, LoadGrowthGuide,
+                                 InvalidGrowth, LastPreferences, ListGrowthAnalyses, ListGrowthGoals, LoadGrowthGuide,
                                  ReadGrowthParameters, RequestGrowthAnalysis, RequestPathRevision)
 from app.services.studies import EFFORTS, MODELS
 
@@ -49,7 +49,7 @@ def state(request: Request, analysis_id: int, session: DatabaseSession):
 
 
 def analysis_form(request: Request, session, values: dict | None = None, goals: list[str] | None = None,
-                  error: str | None = None, status_code: int = 200):
+                  error: str | None = None, status_code: int = 200, preferences: str | None = None):
     guide = LoadGrowthGuide().execute()
     known = ListGrowthGoals().execute()
     if values is None:
@@ -60,7 +60,8 @@ def analysis_form(request: Request, session, values: dict | None = None, goals: 
     return templates.TemplateResponse(request, "growth/new.html", {
         "guide": guide, "goals": known, "selected": [goal.key for goal in known] if goals is None else goals,
         "values": values, "numbers": list(GROWTH_NUMBERS.values()), "models": MODELS, "efforts": EFFORTS,
-        "context": context.data, "warnings": context.warnings, "error": error, **names()},
+        "context": context.data, "warnings": context.warnings, "error": error,
+        "preferences": LastPreferences(session).execute() if preferences is None else preferences, **names()},
         status_code=status_code)
 
 
@@ -74,12 +75,14 @@ async def run(request: Request, session: DatabaseSession):
     form = await request.form()
     goals = [str(goal) for goal in form.getlist("goals")]
     values = {name: str(form.get(name, "")) for name in ["model", "effort", *GROWTH_NUMBERS]}
+    preferences = str(form.get("preferences", ""))
     try:
         known = [goal.key for goal in ListGrowthGoals().execute()]
-        parameters = ReadGrowthParameters().execute(goals, known, values, LoadGrowthGuide().execute().parameter_defaults)
-        RequestGrowthAnalysis(session).execute(settings().instance_name, parameters)
+        defaults = LoadGrowthGuide().execute().parameter_defaults
+        parameters = ReadGrowthParameters().execute(goals, known, values, defaults)
+        RequestGrowthAnalysis(session).execute(settings().instance_name, parameters, preferences)
     except InvalidGrowth as error:
-        return analysis_form(request, session, values, goals, str(error), 422)
+        return analysis_form(request, session, values, goals, str(error), 422, preferences)
     return redirect_with_flash(request, "/growth", "Análise na fila. A página atualiza sozinha.")
 
 

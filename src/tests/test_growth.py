@@ -453,3 +453,21 @@ def test_a_failed_path_revision_keeps_the_path(client, session, database_url, tm
     path = analysis.paths[0]
     assert analysis.state == GrowthState.DONE and path["title"] == "Caminho renda-rapida"
     assert "revising" not in path and "fora do ar" in path["revision_error"]
+
+
+def test_preferences_reach_every_step_and_prefill_the_next_analysis(client, session, database_url, tmp_path, claude):
+    networks_study(session)
+    assert 'name="preferences" rows="4" placeholder' in client.get("/growth/new").text
+    client.post("/growth", data={"goals": ["renda-rapida"], "preferences": "  não faço lives  "})
+    run_queue(session, database_url, tmp_path)
+    analysis = session.query(GrowthAnalysis).one()
+    assert analysis.preferences == "não faço lives"
+    precedents_call, paths_call = claude.calls
+    assert "Restrições e preferências do criador" in precedents_call[1] and "não faço lives" in precedents_call[1]
+    assert "não faço lives" in paths_call[1]
+
+    client.post(f"/growth/{analysis.id}/choose", data={"goal": "renda-rapida"})
+    run_queue(session, database_url, tmp_path)
+    assert "não faço lives" in claude.calls[-1][1]
+    assert "não faço lives" in client.get(f"/growth/{analysis.id}").text
+    assert ">não faço lives</textarea>" in client.get("/growth/new").text

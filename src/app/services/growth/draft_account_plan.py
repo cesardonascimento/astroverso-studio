@@ -10,6 +10,7 @@ from app.lib.content import ReadMarkdown
 from app.models import AccountEvent, AccountPlan, GrowthAnalysis, PlanOrigin, PlanState, StudyView
 from app.services.catalog import ListStrategies
 from app.services.growth.call_growth_research import CallGrowthResearch
+from app.services.growth.describe_preferences import DescribePreferences
 from app.services.growth.advance_account_plan import AdvanceAccountPlan
 from app.services.growth.plan_outputs import MilestoneOutput, PhaseOutput, PlanOutput
 from app.services.studies import CurrentStudy
@@ -89,6 +90,9 @@ class DraftAccountPlan:
         lines = [f"Data de hoje: {datetime.now(UTC).date().isoformat()}.",
                  f"O criador mora em: {settings().creator_country}.", budget,
                  "## Conta e linha editorial", json.dumps(data, ensure_ascii=False)]
+        analysis = self.session.get(GrowthAnalysis, plan.growth_analysis_id) if plan.growth_analysis_id else None
+        if analysis is not None and analysis.preferences:
+            lines.append(DescribePreferences().execute(analysis.preferences).strip())
         if plan.origin == PlanOrigin.REVISION:
             lines += ["## Plano atual e progresso", json.dumps(self._previous(plan), ensure_ascii=False),
                       "## Pedido do criador", plan.request or "(nenhum: revise pelo progresso)"]
