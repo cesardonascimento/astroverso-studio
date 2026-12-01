@@ -5,6 +5,7 @@ from app.services.studies.list_studies import ListStudies
 from app.services.studies.list_study_countries import ListStudyCountries
 from app.services.studies.request_study import RUN_STEP, RequestStudy
 from app.services.studies.run_study import RunStudy
+from app.services.studies.suggest_topic_countries import SuggestTopicCountries
 from app.services.studies.study_options import ListStudyOptions, StudyOption, StudyOptions
 from app.services.studies.study_parameters import (EFFORTS, MODELS, NUMBER_PARAMETERS, NumberParameter,
                                                    ReadStudyParameters, StudyParameters)
@@ -14,4 +15,4 @@ from app.services.studies.study_prompt import LoadStudyPrompt, Scale, StudyPromp
 __all__ = ["CurrentStudy", "EFFORTS", "GetStudy", "InvalidStudy", "ListStudies", "ListStudyCountries",
            "ListStudyOptions", "LoadStudyPrompt", "MODELS", "NUMBER_PARAMETERS", "NumberParameter",
            "ReadStudyParameters", "RUN_STEP", "RequestStudy", "RunStudy", "Scale", "StudyOption", "StudyOptions",
-           "StudyParameters", "StudyPrompt", "VIEW_SPECS", "ViewSpec"]
+           "StudyParameters", "StudyPrompt", "SuggestTopicCountries", "VIEW_SPECS", "ViewSpec"]

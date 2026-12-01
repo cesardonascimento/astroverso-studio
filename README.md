@@ -62,18 +62,19 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
     onde o criador mora (`CREATOR_COUNTRY`) alcança o público dele (sim, parcial ou não), se ganha com essas views e
     como fazer isso de forma legítima, com a fonte (selo oficial quando é da rede) ou o selo **inferido**. O próprio
     país do criador é sempre sim. Estudos antigos mostram **não pesquisado** até serem refeitos.
-  - **Assuntos:** o que está em alta agora num país e em cada rede. Você escolhe o país e as redes. Antes de chamar
-    o Claude, o studio lê as buscas em alta no Google do país (Google Trends, com o volume), as manchetes (Google
-    Notícias), os artigos mais lidos da Wikipedia no país e, com `YOUTUBE_API_KEY`, os vídeos mais populares do
-    YouTube no país (com visualizações, curtidas e comentários). Esses dados viram a base da pesquisa e ficam
-    guardados no estudo; os do YouTube vão para a etapa da rede YouTube. Uma pesquisa acha os assuntos em alta no
-    país a partir desses dados (e da busca na web), uma por rede acha os da rede (hashtags, sons,
-    vídeos em alta) e reconhece os mesmos assuntos, e uma última dá o valor das categorias encontradas. Cada assunto
-    tem dois termômetros (em alta, no país e em cada rede; e a monetização da categoria), a evidência com o selo
-    medido ou inferido, por que está em alta e uma ideia de corte. A tela tem uma aba por país estudado e, dentro
-    dela, um seletor de onde o assunto está em alta: "Buscas e notícias" (Google Trends, Google Notícias e
-    Wikipedia) ou cada rede.
-    Assuntos não são copiados entre estudos; o atual é o mais recente de cada país.
+  - **Assuntos:** o que está em alta agora num país e em cada rede. Você escolhe o país (o formulário vem vazio, com
+    sugestões rápidas: os países que já têm estudo de Países e ainda não têm de Assuntos, do maior potencial para o
+    menor; um clique escolhe e troca o país) e as redes. Antes de chamar o Claude, o studio lê as buscas em alta no
+    Google do país (Google Trends, com o volume), as manchetes (Google Notícias), os artigos mais lidos da Wikipedia
+    no país e, com `YOUTUBE_API_KEY`, os vídeos mais populares do YouTube no país (com visualizações, curtidas e
+    comentários). Esses dados viram a base da pesquisa e ficam guardados no estudo; os do YouTube vão para a etapa da
+    rede YouTube. Uma pesquisa acha os assuntos em alta no país a partir desses dados (e da busca na web), uma por
+    rede acha os da rede (hashtags, sons, vídeos em alta) e reconhece os mesmos assuntos, e uma última dá o valor das
+    categorias encontradas. Cada assunto tem dois termômetros (em alta, no país e em cada rede; e a monetização da
+    categoria), a evidência com o selo medido ou inferido, por que está em alta e uma ideia de corte. A tela tem uma
+    aba por país estudado e, dentro dela, um seletor de onde o assunto está em alta: "Buscas e notícias" (Google
+    Trends, Google Notícias e Wikipedia) ou cada rede. Assuntos não são copiados entre estudos; o atual é o mais
+    recente de cada país.
 - **Categorias:** um assunto é do momento ("lançamento do GTA 6"); a categoria é o tema duradouro ("jogos"). A base de
   categorias cresce sozinha com os estudos de Assuntos: o Claude recebe as que já existem e só cria uma nova quando
   nenhuma serve. Cada assunto fica ligado à sua categoria. A aba **Categorias** dos estudos lista a base, com quantos

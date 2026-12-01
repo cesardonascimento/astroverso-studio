@@ -9,7 +9,7 @@ from app.controllers.templates import templates
 from app.models import StudyState, StudyView
 from app.services.studies import (EFFORTS, MODELS, NUMBER_PARAMETERS, VIEW_SPECS, CurrentStudy, GetStudy,
                                   InvalidStudy, ListStudies, ListStudyCountries, ListStudyOptions, LoadStudyPrompt,
-                                  ReadStudyParameters, RequestStudy)
+                                  ReadStudyParameters, RequestStudy, SuggestTopicCountries)
 
 router = APIRouter()
 
@@ -81,7 +81,8 @@ def study_form(request: Request, session, view: str, selected: list[str] | None 
         values = {"model": defaults.model, "effort": defaults.effort, **defaults.numbers}
     return templates.TemplateResponse(request, "studies/new.html", {
         "view": view, "prompt": prompt, "spec": spec, "options": options.options,
-        "countries": ListCountries().execute(), "country": country or prompt.default_country,
+        "countries": ListCountries().execute(), "country": country,
+        "suggestions": SuggestTopicCountries(session).execute() if view == StudyView.TOPICS else [],
         "selected": options.selected if selected is None else selected, "values": values,
         "numbers": [NUMBER_PARAMETERS[name] for name in spec.number_parameters], "models": MODELS,
         "efforts": EFFORTS, "error": error}, status_code=status_code)

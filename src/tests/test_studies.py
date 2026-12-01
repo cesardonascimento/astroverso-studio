@@ -319,7 +319,7 @@ def test_countries_keep_unselected_and_survive_failures(client, session, databas
 def test_topics_study_merges_country_and_networks_and_grows_the_category_base(client, session, database_url,
                                                                              research, tmp_path):
     page = client.get("/studies/topics/new").text
-    assert 'name="country"' in page and "[&#34;BR&#34;], true)" in page and 'value="tiktok" checked' in page
+    assert 'name="country"' in page and "[], true)" in page and 'value="tiktok" checked' in page
     client.post("/studies/topics", data={"country": "BR", "subjects": ["tiktok", "youtube"]})
     run_queue(session, database_url, tmp_path)
 
@@ -437,3 +437,18 @@ def test_categories_rank_country_and_network_combinations_from_current_studies(c
     assert "Música" in page and "Sem combinações" in page
     assert "Postar daqui: alcance sim, ganho parcial" in page and "não pesquisado no estudo de Países" in page
     assert "Fora do ranking" in page and "US · TikTok" in page
+
+
+def test_topics_form_starts_empty_and_suggests_countries_without_topics(client, session):
+    done_study(session, "countries", [
+        StudyItem(subject="BR", label="Brasil", monetization_score=60, monetization_level="alto"),
+        StudyItem(subject="DE", label="Alemanha", monetization_score=80, monetization_level="bombando"),
+        StudyItem(subject="PT", label="Portugal", monetization_score=40, monetization_level="medio")])
+    done_study(session, "topics", [], country="BR", subjects=["tiktok"])
+    session.commit()
+    from app.services.studies import SuggestTopicCountries
+    assert SuggestTopicCountries(session).execute() == ["DE", "PT"]
+    page = client.get("/studies/topics/new").text
+    assert "Sugestões rápidas" in page and page.index("Alemanha</button>") < page.index("Portugal</button>")
+    assert "Brasil</button>" not in page and "[], true" in page.replace("&#34;", '"')
+    assert "[&#34;PT&#34;]" in client.get("/studies/topics/new?country=PT").text
