@@ -126,15 +126,16 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
     pesquisa de novo os requisitos e casos parecidos, ajusta fases, ritmo, estratégias (inclusive as novas do
     catálogo), prazos e metas, e diz o que mudou com os números que motivaram. Nicho, mercado e linha editorial
     ficam; a versão anterior vai para o histórico.
-- **Gasto do mês:** um quadro logo abaixo do logo, na barra lateral, mostra o ícone do Claude e quanto o studio gastou
-  com ele desde o dia 1 do mês (no fuso de `TZ`), somando o custo de cada chamada registrada (tokens e buscas).
+- **Gasto do mês:** o menu do usuário (o avatar no canto do menu do topo) mostra o ícone do Claude e quanto o studio
+  gastou com ele desde o dia 1 do mês (no fuso de `TZ`), somando o custo de cada chamada registrada (tokens e buscas).
   Atualiza sozinho a cada minuto. Gastos feitos com a mesma chave fora do studio não entram.
 - **Configurações:** a página mostra o que está no `.env` (segredos mascarados), se o Whisper está na GPU ou na CPU,
   e testa a conexão com o WebDAV.
 - **Estratégias editáveis pelo site:** criar, editar (com prévia do markdown), apagar, importar e exportar no formato
   `SKILL.md` (`name` e `description` no cabeçalho). A página grava os arquivos em `src/content/`; para guardar no
   git, faça commit.
-- **Página com login:** uma senha só (`STUDIO_PASSWORD`), cookie assinado por 30 dias. Tema claro e escuro.
+- **Página com login:** uma senha só (`STUDIO_PASSWORD`), cookie assinado por 30 dias. Tema claro e escuro, escolhido
+  no menu do usuário, que também tem as Configurações e o Sair.
 
 ### Algoritmos
 
@@ -321,9 +322,9 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
 - **`app/controllers/`:** rotas por área. Recebem a requisição, chamam um service e renderizam uma view. Sem regra de
   negócio. `require_login.py` protege tudo, menos `/login`, `/static` e `/health` (pedidos do htmx recebem
   `HX-Redirect`).
-- **`app/views/`:** templates Jinja2. `layout.html` tem a barra lateral (os itens do menu, agrupados em seções, ficam
-  na lista `sections` no topo do arquivo; no celular, ela vira uma barra no topo com o botão de menu); `macros.html`
-  tem `icon()` (põe a classe direto no SVG, como o Tabler espera) e `state_badge()`; `icons/` guarda só os SVGs usados
+- **`app/views/`:** templates Jinja2. `layout.html` tem o menu do topo (os itens ficam na lista `links` no começo do
+  arquivo; Nova geração abre pelo botão da página de Gerações) e o menu do usuário no avatar; `macros.html` tem
+  `icon()` (põe a classe direto no SVG, como o Tabler espera) e `state_badge()`; `icons/` guarda só os SVGs usados
   (Tabler Icons), sem classe.
 - **`app/static/`:** `css/studio.css`, `img/brand/` (logo) e `vendor/` com Tabler, htmx e Alpine.js versionados, sem
   build. Os templates apontam para eles com `static_url()`, que põe um hash do arquivo no endereço: um arquivo

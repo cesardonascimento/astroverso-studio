@@ -19,14 +19,14 @@ def test_flag_turns_country_code_into_emoji():
     assert flag("BR") == "🇧🇷" and flag("de") == "🇩🇪" and flag("tiktok") == ""
 
 
-def test_sidebar_groups_the_menu_and_holds_the_month_spend(client):
-    page = client.get("/growth").text
-    assert '<aside class="navbar navbar-vertical' in page
-    for section in ("Produção", "Mercado", "Conteúdo"):
-        assert f'<li class="sidebar-section">{section}</li>' in page
-    assert re.search(r'<li class="nav-item active">\s*<a class="nav-link" href="/growth">', page)
-    assert 'hx-get="/costs/month"' in page and "status-bar" not in page
-    assert page.index('hx-get="/costs/month"') < page.index("sidebar-section")
-    footer = page[page.index('class="sidebar-footer"'):]
-    assert 'href="/settings"' in footer and '<span class="nav-link-title">Sair</span>' in footer
-    assert "sidebar-profile" in footer and "Tema claro/escuro" in footer
+def test_top_menu_and_user_menu(client):
+    page = client.get("/generations/new").text
+    menu = page[page.index('id="menu"'):page.index("</ul>", page.index('id="menu"'))]
+    labels = re.findall(r'<span class="nav-link-title">([^<]+)</span>', menu)
+    assert labels == ["Gerações", "Estudos", "Crescimento", "Contas", "Estratégias"]
+    assert re.search(r'<li class="nav-item active">\s*<a class="nav-link" href="/generations">', page)
+    user_menu = page[page.index('class="dropdown-menu dropdown-menu-end'):page.index('id="menu"')]
+    assert "Instância" in user_menu and 'hx-get="/costs/month"' in user_menu
+    assert '<option value="light">Claro</option>' in user_menu and '<option value="dark">Escuro</option>' in user_menu
+    assert 'href="/settings"' in user_menu and "Sair" in user_menu
+    assert "navbar-vertical" not in page and "Nova geração" not in menu

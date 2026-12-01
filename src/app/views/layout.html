@@ -15,60 +15,67 @@
 </head>
 <body>
 {% set path = request.url.path %}
-{% set sections = [
-  ("Produção", [("/generations/new", "plus", "Nova geração", path == "/generations/new"),
-                ("/generations", "list", "Gerações", path.startswith("/generations") and path != "/generations/new")]),
-  ("Mercado", [("/studies", "chart-line", "Estudos", path.startswith("/studies")),
-               ("/growth", "trending-up", "Crescimento", path.startswith("/growth")),
-               ("/accounts", "users", "Contas", path.startswith("/accounts"))]),
-  ("Conteúdo", [("/strategies", "bulb", "Estratégias", path.startswith("/strategies"))]),
+{% set links = [
+  ("/generations", "list", "Gerações", path.startswith("/generations")),
+  ("/studies", "chart-line", "Estudos", path.startswith("/studies")),
+  ("/growth", "trending-up", "Crescimento", path.startswith("/growth")),
+  ("/accounts", "users", "Contas", path.startswith("/accounts")),
+  ("/strategies", "bulb", "Estratégias", path.startswith("/strategies")),
 ] %}
 <div class="page">
-  <aside class="navbar navbar-vertical navbar-expand-lg d-print-none">
-    <div class="container-fluid">
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#sidebar-menu" aria-label="Menu">
+  <header class="navbar navbar-expand-md d-print-none studio-topbar">
+    <div class="container-xl">
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu" aria-label="Menu">
         <span class="navbar-toggler-icon"></span>
       </button>
-      <a href="/" class="navbar-brand sidebar-brand">{{ brand_lockup("sidebar") }}</a>
-      <div class="collapse navbar-collapse" id="sidebar-menu">
-        <div class="sidebar-spend">
-          <span class="text-secondary">Gastos do mês</span>
-          <span class="d-flex align-items-center" hx-get="/costs/month" hx-trigger="load, every 60s" hx-swap="innerHTML"></span>
+      <a href="/" class="navbar-brand pe-3">{{ brand_lockup("top") }}</a>
+      <div class="navbar-nav flex-row order-md-last">
+        <div class="nav-item dropdown">
+          <a href="#" class="nav-link d-flex lh-1 p-0 px-2" data-bs-toggle="dropdown" aria-label="Menu do usuário">
+            <span class="avatar avatar-sm bg-primary-lt">{{ instance_name()[:1] | upper }}</span>
+          </a>
+          <div class="dropdown-menu dropdown-menu-end dropdown-menu-arrow user-menu">
+            <div class="user-menu-row">
+              <span class="d-flex align-items-center gap-2">
+                <span class="avatar avatar-sm bg-primary-lt">{{ instance_name()[:1] | upper }}</span>
+                <span>
+                  <span class="d-block fw-medium">{{ instance_name() }}</span>
+                  <span class="d-block text-secondary small">Instância</span>
+                </span>
+              </span>
+            </div>
+            <div class="dropdown-divider"></div>
+            <div class="user-menu-row">
+              <span class="text-secondary">Gastos do mês</span>
+              <span class="d-flex align-items-center" hx-get="/costs/month" hx-trigger="load, every 60s" hx-swap="innerHTML"></span>
+            </div>
+            <div class="user-menu-row" x-data="{ theme: document.documentElement.dataset.bsTheme }">
+              <label class="text-secondary" for="theme">Tema</label>
+              <select class="form-select form-select-sm w-auto" id="theme" x-model="theme"
+                      @change="document.documentElement.dataset.bsTheme = theme; localStorage.setItem('theme', theme)">
+                <option value="light">Claro</option>
+                <option value="dark">Escuro</option>
+              </select>
+            </div>
+            <div class="dropdown-divider"></div>
+            <a class="dropdown-item {% if path.startswith('/settings') %}active{% endif %}" href="/settings">{{ icon("adjustments", "icon dropdown-item-icon") }}Configurações</a>
+            <form method="post" action="/logout">
+              <button class="dropdown-item">{{ icon("logout", "icon dropdown-item-icon") }}Sair</button>
+            </form>
+          </div>
         </div>
+      </div>
+      <div class="collapse navbar-collapse" id="menu">
         <ul class="navbar-nav">
-          {% for title, links in sections %}
-          <li class="sidebar-section">{{ title }}</li>
           {% for href, name, label, active in links %}
           <li class="nav-item {% if active %}active{% endif %}">
             <a class="nav-link" href="{{ href }}">{{ icon(name, "nav-link-icon") }}<span class="nav-link-title">{{ label }}</span></a>
           </li>
           {% endfor %}
-          {% endfor %}
         </ul>
-        <div class="sidebar-footer">
-          <ul class="navbar-nav mb-3">
-            <li class="nav-item {% if path.startswith('/settings') %}active{% endif %}">
-              <a class="nav-link" href="/settings">{{ icon("adjustments", "nav-link-icon") }}<span class="nav-link-title">Configurações</span></a>
-            </li>
-            <li class="nav-item">
-              <form method="post" action="/logout">
-                <button class="nav-link sidebar-link-button">{{ icon("logout", "nav-link-icon") }}<span class="nav-link-title">Sair</span></button>
-              </form>
-            </li>
-          </ul>
-          <div class="sidebar-profile">
-            <span class="avatar avatar-sm bg-primary-lt">{{ instance_name()[:1] | upper }}</span>
-            <div class="flex-fill text-truncate">
-              <div class="fw-medium text-truncate">{{ instance_name() }}</div>
-              <div class="text-secondary small">Instância</div>
-            </div>
-            <button class="btn btn-ghost-secondary btn-icon" type="button" title="Tema claro/escuro"
-                    onclick="const t = document.documentElement.dataset.bsTheme === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.bsTheme = t; localStorage.setItem('theme', t)">{{ icon("sun", "icon theme-icon-sun") }}{{ icon("moon", "icon theme-icon-moon") }}</button>
-          </div>
-        </div>
       </div>
     </div>
-  </aside>
+  </header>
   <div class="page-wrapper">
     <div class="page-header d-print-none">
       <div class="container-xl">
