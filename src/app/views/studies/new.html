@@ -3,6 +3,7 @@
 {% block title %}Atualizar estudo · {{ prompt.name }}{% endblock %}
 {% block pretitle %}<div class="page-pretitle"><a href="/studies/{{ view }}">Estudos · {{ prompt.name }}</a></div>{% endblock %}
 {% block heading %}Atualizar estudo{% endblock %}
+{% block subtitle %}Marque o que atualizar e ajuste a pesquisa: o estudo roda na fila.{% endblock %}
 {% block content %}
 {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
 <form method="post" action="/studies/{{ view }}">

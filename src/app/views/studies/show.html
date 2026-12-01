@@ -4,6 +4,7 @@
 {% block title %}Estudo #{{ study.id }}{% endblock %}
 {% block pretitle %}<div class="page-pretitle"><a href="/studies/{{ study.view }}">Estudos · {{ prompt.name }}</a></div>{% endblock %}
 {% block heading %}Estudo #{{ study.id }}{% if study.country %} · {{ country_flag(study.country) }}{{ country_names.get(study.country, study.country) }}{% endif %}{% endblock %}
+{% block subtitle %}As notas, as fontes e os parâmetros deste estudo.{% endblock %}
 {% block content %}
 <div class="d-flex flex-wrap align-items-center gap-2 mb-3 text-secondary small">
   {{ study_state(study.state) }}

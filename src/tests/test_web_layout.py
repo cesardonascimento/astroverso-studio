@@ -30,3 +30,14 @@ def test_top_menu_and_user_menu(client):
     assert '<option value="light">Claro</option>' in user_menu and '<option value="dark">Escuro</option>' in user_menu
     assert 'href="/settings"' in user_menu and "Sair" in user_menu
     assert "navbar-vertical" not in page and "Nova geração" not in menu
+
+
+def test_every_page_has_a_subtitle(client):
+    from app.config import APP_DIR
+
+    pages = [path for path in (APP_DIR / "views").rglob("*.html") if 'extends "layout.html"' in path.read_text()]
+    missing = [path.name for path in pages
+               if not re.search(r"\{% block subtitle %\}.+?\{% endblock %\}", path.read_text())]
+    assert pages and missing == []
+    page = client.get("/growth").text
+    assert re.search(r'<div class="page-subtitle">\S', page)

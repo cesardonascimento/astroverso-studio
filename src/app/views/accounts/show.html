@@ -3,6 +3,7 @@
 {% block title %}{{ account.name }}{% endblock %}
 {% block pretitle %}<div class="page-pretitle">Contas · {{ network_logo(account.network) }}{{ networks.get(account.network, account.network) }}</div>{% endblock %}
 {% block heading %}{{ account.name }}{% if account.handle %} <span class="text-secondary fw-normal">@{{ account.handle }}</span>{% endif %}{% endblock %}
+{% block subtitle %}O plano de crescimento e as medições desta conta.{% endblock %}
 {% block actions %}
 <div class="d-flex gap-2">
   <a class="btn" href="/accounts/{{ account.id }}/edit">{{ icon("pencil", "icon me-1") }}Editar</a>

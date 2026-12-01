@@ -3,6 +3,7 @@
 {% from "generations/_parameters.html" import parameter_inputs %}
 {% block title %}Nova geração{% endblock %}
 {% block heading %}Nova geração{% endblock %}
+{% block subtitle %}Escolha o algoritmo, preencha o pedido e marque as redes de destino.{% endblock %}
 {% block content %}
 <form method="post" action="/generations" x-data="{ algorithm: '{{ values.get('algorithm', algorithms[0].id) }}', step: 1 }">
   {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}

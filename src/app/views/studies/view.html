@@ -3,6 +3,7 @@
 {% from "studies/_macros.html" import study_state %}
 {% block title %}Estudos · {{ prompt.name }}{% endblock %}
 {% block heading %}Estudos{% endblock %}
+{% block subtitle %}Pesquisas de mercado com nota de 0 a 100, refeitas quando você pede.{% endblock %}
 {% block actions %}
 <a class="btn btn-primary {% if running %}disabled{% endif %}" href="/studies/{{ view }}/new{% if country %}?country={{ country }}{% endif %}">{{ icon("refresh", "icon me-1") }}Atualizar estudo</a>
 {% endblock %}

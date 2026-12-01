@@ -3,6 +3,7 @@
 {% block title %}Estratégia{% endblock %}
 {% block pretitle %}<div class="page-pretitle">Estratégias · {{ network }}</div>{% endblock %}
 {% block heading %}{{ strategy.name if strategy and previous_name else "Nova estratégia" }}{% endblock %}
+{% block subtitle %}O texto que a IA segue e a descrição que ela lê no modo Auto.{% endblock %}
 {% block content %}
 {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
 <form method="post" action="/strategies/{{ network }}">

@@ -2,8 +2,8 @@
 {% from "macros.html" import icon %}
 {% block title %}Configurações{% endblock %}
 {% block heading %}Configurações{% endblock %}
+{% block subtitle %}O que está no <code>.env</code> desta instância. Para mudar, edite o arquivo e reinicie o app.{% endblock %}
 {% block content %}
-<p class="text-secondary">Tudo vem do <code>.env</code> desta instância. Para mudar, edite o arquivo e reinicie o app.</p>
 <div class="row row-cards">
   {% for group, rows in groups %}
   <div class="col-md-6">

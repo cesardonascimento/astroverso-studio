@@ -2,6 +2,7 @@
 {% from "macros.html" import icon, state_badge %}
 {% block title %}Gerações{% endblock %}
 {% block heading %}Gerações{% endblock %}
+{% block subtitle %}Os vídeos pedidos em todas as instâncias, do roteiro ao vídeo pronto.{% endblock %}
 {% block actions %}<a class="btn btn-primary" href="/generations/new">{{ icon("plus", "icon me-1") }}Nova geração</a>{% endblock %}
 {% block content %}
 {% set filters = [("", "Todas"), ("active", "Em andamento"), ("approval", "Aguardando aprovação"), ("done", "Prontas"), ("failed", "Com falha")] %}

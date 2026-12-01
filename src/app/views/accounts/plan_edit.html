@@ -3,6 +3,7 @@
 {% block title %}Editar plano · {{ account.name }}{% endblock %}
 {% block pretitle %}<div class="page-pretitle"><a href="/accounts/{{ account.id }}">{{ network_logo(account.network) }}{{ account.name }}</a></div>{% endblock %}
 {% block heading %}Editar plano{% endblock %}
+{% block subtitle %}Ajuste a linha editorial, o ritmo e as metas das fases.{% endblock %}
 {% block content %}
 {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
 <p class="text-secondary">Salvar cria a versão v{{ plan.version + 1 }}; a atual fica no histórico. O nicho e o mercado não mudam: outro nicho é outra conta.</p>

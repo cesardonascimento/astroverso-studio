@@ -3,11 +3,11 @@
 {% from "studies/_macros.html" import study_state %}
 {% block title %}Crescimento{% endblock %}
 {% block heading %}Crescimento{% endblock %}
+{% block subtitle %}{{ guide.description }}{% endblock %}
 {% block actions %}
 <a class="btn btn-primary {% if running %}disabled{% endif %}" href="/growth/new">{{ icon("sparkles", "icon me-1") }}Nova análise</a>
 {% endblock %}
 {% block content %}
-<p class="text-secondary">{{ guide.description }} Cada análise é independente: abra uma para ver os caminhos e escolher um.</p>
 {% if running %}{% include "growth/_running.html" %}{% endif %}
 {% if history %}
 <div class="card">
