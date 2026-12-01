@@ -71,7 +71,7 @@ class FakeClaude:
         if output is PathOutput:
             return StructuredResult(output.model_validate({**path("menos-trabalho"), "title": self.revised_title}),
                                     usage, [])
-        paths = [path("renda-rapida", self.account_id), path("menos-trabalho", network="youtube"),
+        paths = [path("renda-rapida", self.account_id), path("menos-trabalho", network="orkut"),
                  path("renda-rapida"), path("desconhecido")]
         return StructuredResult(output.model_validate({"summary": "compare", "paths": paths}), usage, [])
 
@@ -141,7 +141,8 @@ def test_analysis_runs_in_the_queue_with_the_context(client, session, database_u
     assert context["studies"]["networks"]["id"] == study.id
     assert context["networks"][0]["programs"][0]["name"] == "Creator Rewards"
     assert context["accounts"][0]["followers"] == 1200
-    assert {strategy["name"] for strategy in context["catalog"][0]["strategies"]} >= {"viral"}
+    tiktok = next(network for network in context["catalog"] if network["network"] == "tiktok")
+    assert {strategy["name"] for strategy in tiktok["strategies"]} >= {"viral"}
     assert "Falta o estudo de Países." in context["warnings"]
     page = client.get("/growth").text
     assert f'href="/growth/{analysis.id}"' in page and "Visualizar" in page and "Curiosidades" not in page
@@ -173,7 +174,7 @@ def test_analysis_finds_precedents_and_drafts_one_path_per_goal(client, session,
     assert (account_plan["account_id"], account_plan["is_new"], account_plan["country"]) == (existing.id, False, "BR")
     assert account_plan["niche_key"] == "curiosidades" and account_plan["strategies"] == ["viral"]
     assert [evidence["basis"] for evidence in rapid["evidence"]] == ["precedente", "inferido"]
-    assert less["accounts"] == [] and "youtube não está no catálogo" in less["dropped"][0]
+    assert less["accounts"] == [] and "orkut não está no catálogo" in less["dropped"][0]
     assert session.query(LlmCall).filter_by(growth_analysis_id=analysis.id).count() == 2
     assert analysis.web_searches == 4 and analysis.cost_usd > 0
 

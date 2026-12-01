@@ -16,7 +16,7 @@ def content(monkeypatch, tmp_path):
 
 
 def test_lists_strategies_by_network(client, content):
-    page = client.get("/strategies").text
+    page = client.get("/strategies?network=tiktok").text
     assert "TikTok" in page and "viral" in page and "emotivo" in page
     assert 'class="nav-link active" href="/strategies?network=tiktok"' in page and "network-logo-tiktok" in page
 

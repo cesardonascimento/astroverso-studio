@@ -9,8 +9,8 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
   Sobem juntas numa máquina ou separadas, com o banco e o S3 num PC que faz papel de NAS.
 - **Várias instâncias, mesmos dados:** duas ou mais máquinas com o app apontam para o mesmo banco e o mesmo S3. Cada
   uma processa as próprias gerações e todas veem tudo.
-- **Algoritmos, redes e estratégias:** cada pedido usa um algoritmo de geração e uma ou mais redes de destino. Cada
-  rede tem formato, duração e estratégias próprias (viral, emotivo, motivador, informativo...), escritas em `.md`. Na
+- **Algoritmos, redes e estratégias:** cada pedido usa um algoritmo de geração e uma ou mais redes de destino (TikTok,
+  YouTube, Instagram, Facebook e Kwai). Cada rede tem formato, duração e estratégias próprias (viral, emotivo, motivador, informativo...), escritas em `.md`. Na
   estratégia **Auto**, a IA escolhe a que mais combina com o vídeo. Cada versão do roteiro guarda o texto da
   estratégia usada.
 - **Fila por instância:** cada etapa é um job com até 3 tentativas (espera de 1, 4 e 16 minutos entre elas). Uma falha
