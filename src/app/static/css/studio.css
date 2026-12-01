@@ -132,3 +132,74 @@ html[data-bs-theme="light"] .brand-mark-light { display: block; }
     margin-bottom: 2.5rem;
   }
 }
+
+html[data-bs-theme="dark"] {
+  --studio-night: #0e0d12;
+  --studio-base: #16141b;
+  --studio-surface: #1e1c25;
+  --studio-raised: #26232f;
+  --studio-line: #3d3849;
+  --studio-line-soft: #2f2a38;
+  --tblr-body-bg: var(--studio-base);
+  --tblr-body-bg-rgb: 22, 20, 27;
+  --tblr-bg-surface: var(--studio-surface);
+  --tblr-bg-surface-secondary: var(--studio-base);
+  --tblr-bg-surface-tertiary: var(--studio-raised);
+  --tblr-bg-surface-dark: var(--studio-night);
+  --tblr-bg-forms: var(--studio-base);
+  --tblr-border-color: var(--studio-line);
+  --tblr-border-color-translucent: var(--studio-line-soft);
+  --tblr-card-bg: var(--studio-surface);
+  --tblr-body-color: #eeecf2;
+  --tblr-body-color-rgb: 238, 236, 242;
+  --tblr-secondary: #8e8a9b;
+  --tblr-secondary-color: #8e8a9b;
+  --tblr-secondary-rgb: 142, 138, 155;
+  --tblr-border-radius: .625rem;
+  --tblr-border-radius-lg: .875rem;
+  --tblr-card-border-radius: .875rem;
+}
+
+html[data-bs-theme="dark"] body {
+  background: var(--studio-base);
+}
+
+html[data-bs-theme="dark"] .card {
+  background: var(--studio-surface);
+  border-color: var(--studio-line);
+  border-radius: .875rem;
+}
+
+html[data-bs-theme="dark"] .navbar-vertical {
+  background: var(--studio-night);
+  border-inline-end: 1px solid var(--studio-line-soft);
+}
+
+html[data-bs-theme="dark"] .sidebar-spend {
+  background: var(--studio-surface);
+  border-color: var(--studio-line);
+  border-radius: .875rem;
+}
+
+html[data-bs-theme="dark"] .navbar-vertical .nav-link {
+  border-radius: .625rem;
+}
+
+html[data-bs-theme="dark"] .navbar-vertical[class*=navbar-expand] .navbar-nav .nav-item.active > .nav-link {
+  background: var(--tblr-primary);
+  color: #fff;
+}
+
+html[data-bs-theme="dark"] .form-control,
+html[data-bs-theme="dark"] .form-select {
+  background-color: var(--studio-base);
+  border-color: var(--studio-line);
+}
+
+html[data-bs-theme="dark"] .table {
+  --tblr-table-bg: transparent;
+}
+
+html[data-bs-theme="dark"] .sidebar-profile {
+  border-color: var(--studio-line-soft);
+}
