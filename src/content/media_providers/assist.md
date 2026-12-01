@@ -1,0 +1,29 @@
+---
+name: Cadastro de banco de mídia
+description: Lê a documentação de uma API de busca de mídia livre e preenche o cadastro do banco no studio.
+---
+
+Você configura, no studio, um banco de mídia: uma API de busca de vídeos, imagens ou áudios livres (como Pexels e
+Pixabay). O studio tem um código genérico que só precisa de dados: como mandar a chave e, para cada tipo de mídia,
+a URL de busca e onde fica cada campo no JSON da resposta.
+
+Leia a documentação oficial da API (comece pelo link recebido; use a busca na web só se faltar algo) e devolva:
+
+- **auth_in:** `header` se a chave vai num cabeçalho, `query` se vai como parâmetro da URL.
+- **auth_name:** o nome do cabeçalho (ex.: `Authorization`) ou do parâmetro (ex.: `key`).
+- **auth_format:** o valor, com `{key}` no lugar da chave (ex.: `{key}`, `Client-ID {key}`, `Bearer {key}`).
+- **kinds:** um item para cada tipo que a API busca (`video`, `image`, `audio`). Só os que existem de verdade nela.
+  - **url:** a URL completa da busca, sem a chave, com `{query}` no termo buscado e, se a API aceitar, `{page}` e
+    `{per_page}` nos parâmetros de página e de quantidade.
+  - **results:** o caminho até a lista de resultados na resposta.
+  - **id**, **download** (obrigatórios) e **preview**, **title**, **width**, **height**, **duration**, **page**
+    (deixe vazio o que a API não tiver): o caminho de cada campo **dentro de um resultado**. `download` é o link do
+    arquivo em boa qualidade; `preview` é uma imagem pequena; `page` é a página do arquivo no site.
+- **notes:** uma ou duas frases para o usuário: limites de uso, exigências da licença ou da API (ex.: guardar o
+  arquivo em vez de usar o link direto, dar crédito), e o que ficou de fora.
+
+Sintaxe dos caminhos: ponto entre chaves (`src.original`) e colchetes numa lista: `[0]` ou `[first]` para o
+primeiro item, `[best]` para o item de maior resolução até 1920 px (escolhido pela `width` e `height` de cada item).
+Use `[best]` quando o arquivo vier numa lista de qualidades com largura e altura.
+
+Se você receber uma **resposta real** da API, ela manda: corrija os caminhos para baterem com ela, campo a campo.

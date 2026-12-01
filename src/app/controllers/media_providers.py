@@ -5,10 +5,11 @@ from sqlalchemy.orm import Session
 from app.controllers.database import DatabaseSession
 from app.controllers.flash import redirect_with_flash
 from app.controllers.templates import templates
+from app.ai.claude import ClaudeCallFailed
 from app.lib.media_providers import KINDS, ProviderSearchFailed
 from app.models import MediaProvider
 from app.services.media_providers import (DeleteMediaProvider, GetMediaProvider, InvalidProvider, ProviderForm,
-                                          SaveMediaProvider, TryMediaProvider)
+                                          SaveMediaProvider, SuggestMediaProvider, TryMediaProvider)
 
 router = APIRouter()
 
@@ -63,6 +64,22 @@ def try_search(request: Request, session: DatabaseSession, provider_id: int | No
     except (InvalidProvider, ProviderSearchFailed) as error:
         hits, problem = [], str(error)
     return templates.TemplateResponse(request, "media_providers/_try.html", {"hits": hits, "problem": problem})
+
+
+@router.post("/settings/providers/assist", response_class=HTMLResponse)
+def assist(request: Request, session: DatabaseSession, provider_id: int | None = Form(None), name: str = Form(""),
+           api_key: str = Form(""), auth_in: str = Form("header"), auth_name: str = Form(""),
+           auth_format: str = Form(""), kinds: str = Form(""), active: str = Form(""), docs_url: str = Form("")):
+    form = read_form(name, api_key, auth_in, auth_name, auth_format, kinds, active)
+    context = {"form": form, "kinds": KINDS}
+    try:
+        suggestion = SuggestMediaProvider(session).execute(form, docs_url.strip(), provider_id)
+    except (InvalidProvider, ClaudeCallFailed) as error:
+        context["assist_problem"] = str(error)
+    else:
+        context.update(form=suggestion.form, notes=suggestion.notes, hits=suggestion.hits,
+                       problem="; ".join(suggestion.problems) or None)
+    return templates.TemplateResponse(request, "media_providers/_assist.html", context)
 
 
 @router.get("/settings/providers/{provider_id}", response_class=HTMLResponse)

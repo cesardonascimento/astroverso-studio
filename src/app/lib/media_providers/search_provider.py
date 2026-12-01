@@ -1,9 +1,8 @@
-from urllib.parse import quote, urlencode
-
 import httpx
 
 from app.lib.media_providers.provider_spec import KindSpec, ProviderHit, ProviderSearchFailed, ProviderSpec
 from app.lib.media_providers.read_path import read_path
+from app.lib.media_providers.request_json import request_json
 
 
 class SearchProvider:
@@ -11,31 +10,8 @@ class SearchProvider:
         self.client = client
 
     def execute(self, spec: ProviderSpec, kind: str, query: str, page: int = 1, per_page: int = 20) -> list[ProviderHit]:
-        kind_spec = spec.kinds.get(kind)
-        if kind_spec is None:
-            raise ProviderSearchFailed(f"este banco não busca {kind}")
-        url = (kind_spec.url.replace("{query}", quote(query)).replace("{page}", str(page))
-               .replace("{per_page}", str(per_page)))
-        credential = spec.auth_format.replace("{key}", spec.key)
-        headers = {spec.auth_name: credential} if spec.auth_in == "header" else {}
-        if spec.auth_in == "query":
-            url += ("&" if "?" in url else "?") + urlencode({spec.auth_name: credential})
-        client = self.client or httpx.Client(timeout=20, follow_redirects=True)
-        try:
-            response = client.get(url, headers=headers)
-        except httpx.HTTPError as error:
-            raise ProviderSearchFailed(f"sem resposta: {error}") from error
-        finally:
-            if self.client is None:
-                client.close()
-        if response.status_code in (401, 403):
-            raise ProviderSearchFailed(f"chave recusada ({response.status_code})")
-        if response.status_code >= 400:
-            raise ProviderSearchFailed(f"erro {response.status_code}: {response.text[:200]}")
-        try:
-            data = response.json()
-        except ValueError as error:
-            raise ProviderSearchFailed("a resposta não é JSON") from error
+        data = request_json(self.client, spec, kind, query, page, per_page)
+        kind_spec = spec.kinds[kind]
         results = read_path(data, kind_spec.results)
         if not isinstance(results, list):
             raise ProviderSearchFailed(f"não achei a lista de resultados em '{kind_spec.results}'")

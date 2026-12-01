@@ -1,7 +1,6 @@
-{% if problem %}
-<div class="alert alert-danger mb-0">{{ problem }}</div>
-{% elif not hits %}
-<div class="text-secondary">Nenhum resultado.</div>
+{% if problem %}<div class="alert alert-danger{% if not hits %} mb-0{% endif %}">{{ problem }}</div>{% endif %}
+{% if not hits %}
+{% if not problem %}<div class="text-secondary">Nenhum resultado.</div>{% endif %}
 {% else %}
 <div class="text-secondary small mb-3">{{ hits | length }} resultados</div>
 <div class="row row-cards">

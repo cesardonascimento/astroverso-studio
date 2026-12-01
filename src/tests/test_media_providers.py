@@ -144,3 +144,70 @@ def test_try_search_uses_form_and_saved_key(client, session, api):
     assert "rain, window" in page and api[-1].headers["Authorization"] == "chave-de-teste-4321"
     page = client.post("/settings/providers/try", data={**provider_data(kinds="{"), "try_kind": "video"}).text
     assert "JSON válido" in page
+
+
+class FakeAssistant:
+    def __init__(self, answers):
+        self.answers = list(answers)
+        self.calls = []
+
+    def execute(self, system, user, output, web_search=None, images=None):
+        from app.ai.claude import ClaudeUsage, StructuredResult
+
+        self.calls.append((user, output.__name__, web_search))
+        return StructuredResult(value=self.answers.pop(0), usage=ClaudeUsage(model="claude-sonnet-5-5",
+                                                                             input_tokens=1000, output_tokens=200))
+
+
+def kind_suggestion(**fields):
+    from app.services.media_providers import KindSuggestion
+
+    empty = dict.fromkeys(["preview", "title", "width", "height", "duration", "page"], "")
+    return KindSuggestion(**{**empty, **fields})
+
+
+@pytest.fixture
+def assistant(monkeypatch, api):
+    from app.lib.media_providers import FetchProviderSample
+    from app.services.media_providers import KindsFix, ProviderSuggestion
+
+    wrong_video = kind_suggestion(kind="video", **{**VIDEO_KIND, "results": "data", "preview": "image",
+                                                   "width": "", "height": "", "duration": "", "page": ""})
+    good_image = kind_suggestion(kind="image", **{key: value for key, value in IMAGE_KIND.items()})
+    fixed_video = kind_suggestion(kind="video", **VIDEO_KIND)
+    fake = FakeAssistant([
+        ProviderSuggestion(auth_in="header", auth_name="Authorization", auth_format="{key}",
+                           kinds=[good_image, wrong_video], notes="Guarde os arquivos; até 200 buscas por hora."),
+        KindsFix(kinds=[fixed_video])])
+    module = "app.services.media_providers.suggest_media_provider"
+    monkeypatch.setattr(f"{module}.provider_assistant", lambda: fake)
+    monkeypatch.setattr(f"{module}.search_provider", lambda: SearchProvider(fake_api(api)))
+    monkeypatch.setattr(f"{module}.provider_sample", lambda: FetchProviderSample(fake_api(api)))
+    return fake
+
+
+def test_assistant_fills_tests_and_fixes_with_a_real_sample(client, session, assistant):
+    from app.models import LlmCall
+
+    page = client.post("/settings/providers/assist", data={
+        **provider_data(kinds="", auth_name="", auth_format=""), "docs_url": "https://docs.exemplo/api"}).text
+    first_user, first_output, web = assistant.calls[0]
+    assert "https://docs.exemplo/api" in first_user and first_output == "ProviderSuggestion" and web.max_pages
+    fix_user, fix_output, _ = assistant.calls[1]
+    assert fix_output == "KindsFix" and "video_files" in fix_user and "lista de resultados" in fix_user
+    assert "video_files[best].link" in page and "&#34;results&#34;: &#34;videos&#34;" in page
+    assert "Guarde os arquivos" in page and "hx-swap-oob" in page and "https://site/101-hd.mp4" in page
+    assert "alert-danger" not in page
+    steps = [call.step for call in session.scalars(select(LlmCall).order_by(LlmCall.id))]
+    assert steps == ["media_provider.assist", "media_provider.fix"]
+
+
+def test_assistant_without_key_only_fills(client, session, assistant):
+    page = client.post("/settings/providers/assist", data={
+        **provider_data(api_key=""), "docs_url": "https://docs.exemplo/api"}).text
+    assert "Sem a chave, não deu para testar" in page and len(assistant.calls) == 1
+
+
+def test_assistant_needs_docs_link(client, session, assistant):
+    page = client.post("/settings/providers/assist", data={**provider_data(), "docs_url": "pexels"}).text
+    assert "link da documentação" in page and assistant.calls == []

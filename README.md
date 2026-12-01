@@ -160,7 +160,9 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
 - **Bancos de mídia:** nas Configurações, cadastro de APIs de busca de vídeos, imagens e áudios livres (Pexels,
   Pixabay...) só com dados: nome, chave (cifrada), onde a chave vai (cabeçalho ou URL) e, para cada tipo, a URL de
   busca e onde ficam o id, o link, a prévia, o título, o tamanho e a duração no JSON da resposta. Uma busca de teste
-  mostra os resultados antes de salvar.
+  mostra os resultados antes de salvar. **Preencher com o Claude:** com o nome, a chave e o link da documentação, o
+  Claude (modelo dos estudos) lê a documentação e preenche o resto; o studio testa a busca e, se um tipo falhar,
+  manda ao Claude uma resposta real da API para ele corrigir os caminhos.
 - **Estratégias editáveis pelo site:** criar, editar (com prévia do markdown), apagar, importar e exportar no formato
   `SKILL.md` (`name` e `description` no cabeçalho). A página grava os arquivos em `src/content/`; para guardar no
   git, faça commit.
@@ -310,6 +312,7 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
     prompt dos caminhos num pedido de alteração; `growth/plan.md`: o prompt das fases do
     plano de uma conta; `growth/revise.md`: o que se soma a ele numa revisão.
   - `acervo/describe.md`: o prompt da ficha de um arquivo do acervo; `acervo/moments.md`: o dos momentos de um vídeo.
+  - `media_providers/assist.md`: o prompt que preenche o cadastro de um banco de mídia a partir da documentação.
 
 ### Camadas do app
 
@@ -352,6 +355,7 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   - **`lib/media_providers`:** busca genérica numa API de mídia a partir de um `ProviderSpec` (URL com `{query}`,
     `{page}` e `{per_page}`, chave no cabeçalho ou na URL) e lê cada resultado pelos caminhos do mapeamento com
     `read_path`: ponto entre chaves e colchetes nas listas (`[0]`, `[first]`, `[best]`, a maior resolução até 1920 px).
+    `FetchProviderSample` traz uma resposta real resumida (2 itens por lista), usada para corrigir o mapeamento.
   - **`lib/storage.py`:** `ObjectStream` e `FolderEntry`, os tipos que o S3 e o WebDAV devolvem iguais.
   - **`lib/media.py`:** `Word` e `Segment`, os tipos que circulam entre `lib/` e `ai/`.
   - **`lib/content`:** lê e grava os `.md` com cabeçalho (frontmatter).
@@ -384,7 +388,8 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   - **`catalog`:** lê redes, estratégias e presets de legenda de `content/`.
   - **`settings`:** o catálogo das Configurações, lê (com cache) e grava no banco, cifrando os segredos, e copia do
     `.env` o que ainda não está lá.
-  - **`media_providers`:** cadastra, valida, apaga e testa os bancos de mídia, e monta o `ProviderSpec` de cada um.
+  - **`media_providers`:** cadastra, valida, apaga e testa os bancos de mídia, monta o `ProviderSpec` de cada um e
+    sugere o cadastro com o Claude (`SuggestMediaProvider`: lê a documentação, testa e corrige com uma amostra).
   - **`accounts`:** cria, edita e arquiva contas (a rede precisa existir em `content/` e os mercados na lista de
     países) e registra medições.
   - **`studies`:** põe um estudo na fila (um por visão de cada vez) com o que foi marcado e os parâmetros, roda a

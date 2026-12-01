@@ -1,0 +1,41 @@
+{% set provider_example = '{\n  "video": {\n    "url": "https://api.exemplo.com/videos/search?query={query}&page={page}&per_page={per_page}",\n    "results": "videos",\n    "id": "id",\n    "download": "video_files[best].link",\n    "preview": "image",\n    "width": "width",\n    "height": "height",\n    "duration": "duration",\n    "page": "url"\n  }\n}' %}
+<div id="provider-fields">
+{% if assist_problem %}<div class="alert alert-danger">{{ assist_problem }}</div>{% endif %}
+{% if notes %}<div class="alert alert-info">{{ notes }}</div>{% endif %}
+        <div class="row g-3 mb-3">
+          <div class="col-md-4">
+            <label class="form-label" for="provider-auth-in">Onde vai a chave</label>
+            <select class="form-select" id="provider-auth-in" name="auth_in">
+              <option value="header"{% if form.auth_in == "header" %} selected{% endif %}>Cabeçalho</option>
+              <option value="query"{% if form.auth_in == "query" %} selected{% endif %}>Na URL</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="provider-auth-name">Nome</label>
+            <input class="form-control" id="provider-auth-name" name="auth_name" value="{{ form.auth_name }}" placeholder="Authorization">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="provider-auth-format">Formato</label>
+            <input class="form-control" id="provider-auth-format" name="auth_format" value="{{ form.auth_format }}" placeholder="{key}">
+          </div>
+        </div>
+        <div class="form-hint mb-4">Exemplos: cabeçalho <code>Authorization</code> com <code>{key}</code>; na URL, parâmetro <code>key</code> com <code>{key}</code>; cabeçalho <code>Authorization</code> com <code>Client-ID {key}</code>.</div>
+        <div class="mb-3">
+          <label class="form-label" for="provider-kinds">Buscas e campos</label>
+          <textarea class="form-control font-monospace" id="provider-kinds" name="kinds" rows="16" spellcheck="false" placeholder="{{ provider_example }}">{{ form.kinds }}</textarea>
+        </div>
+        <details class="mb-2">
+          <summary class="text-secondary">Como preencher</summary>
+          <div class="mt-3 small">
+            <p>Um objeto por tipo (<code>video</code>, <code>image</code>, <code>audio</code>), com:</p>
+            <ul>
+              <li><code>url</code>: a busca, com <code>{query}</code> e, se quiser, <code>{page}</code> e <code>{per_page}</code>.</li>
+              <li><code>results</code>: onde fica a lista de resultados na resposta.</li>
+              <li><code>id</code> e <code>download</code> (obrigatórios); <code>preview</code>, <code>title</code>, <code>width</code>, <code>height</code>, <code>duration</code> e <code>page</code> (opcionais): onde cada coisa fica dentro de um resultado.</li>
+            </ul>
+            <p class="mb-2">Os caminhos usam ponto (<code>src.original</code>) e colchetes numa lista: <code>[0]</code> ou <code>[first]</code> pega o primeiro, <code>[best]</code> pega o de maior resolução até 1920 px (pela <code>width</code> e <code>height</code> de cada item).</p>
+            <p class="mb-0">Exemplo:</p>
+            <pre class="mt-2 mb-0">{{ provider_example }}</pre>
+          </div>
+        </details>
+</div>
