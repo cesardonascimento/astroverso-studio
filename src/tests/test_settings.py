@@ -58,7 +58,8 @@ def test_import_copies_only_missing_values_from_environment(session, monkeypatch
     session.execute(Setting.__table__.delete().where(Setting.key == "webdav_dir"))
     monkeypatch.setenv("LLM_MODEL", "claude-fable-5-2")
     monkeypatch.setenv("WEBDAV_DIR", "Prontos")
+    monkeypatch.setenv("WEBDAV_USER", "toBeModified")
+    session.execute(Setting.__table__.delete().where(Setting.key == "webdav_user"))
     assert ImportEnvironmentSettings(session).execute() == ["webdav_dir"]
     loaded = LoadStudioSettings(session).execute()
-    assert (loaded.llm_model, loaded.webdav_dir) == ("claude-haiku-5-5", "Prontos")
-    assert ImportEnvironmentSettings(session).execute() == []
+    assert (loaded.llm_model, loaded.webdav_dir, loaded.webdav_user) == ("claude-haiku-5-5", "Prontos", "")

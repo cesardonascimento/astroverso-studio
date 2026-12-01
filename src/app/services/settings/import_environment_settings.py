@@ -6,6 +6,8 @@ from app.models import Setting
 from app.services.settings.save_studio_settings import SaveStudioSettings
 from app.services.settings.current_settings import StudioSettings
 
+PLACEHOLDER = "toBeModified"
+
 
 class ImportEnvironmentSettings:
     def __init__(self, session: Session):
@@ -13,7 +15,8 @@ class ImportEnvironmentSettings:
 
     def execute(self) -> list[str]:
         saved = set(self.session.scalars(select(Setting.key)))
-        missing = environment_values([key for key in StudioSettings.model_fields if key not in saved])
+        found = environment_values([key for key in StudioSettings.model_fields if key not in saved])
+        missing = {key: value for key, value in found.items() if value != PLACEHOLDER}
         if missing:
             SaveStudioSettings(self.session).execute(missing)
         return sorted(missing)
