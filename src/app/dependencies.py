@@ -6,6 +6,7 @@ from app.ai.claude import GenerateStructured
 from app.ai.whisper import TranscribeAudio
 from app.config import settings
 from app.services.settings import studio_settings
+from app.lib.media_providers import SearchProvider
 from app.lib.s3 import (CreateFolder, DeleteObject, DeleteTree, DownloadFile, ListFolder, MoveTree, ReadObject,
                         UploadFile, s3_client)
 from app.lib.trends import FetchNewsHeadlines, FetchSearchTrends, FetchWikipediaTop
@@ -108,3 +109,7 @@ def wikipedia_top() -> FetchWikipediaTop:
 def popular_videos() -> FetchPopularVideos | None:
     api_key = studio_settings().youtube_api_key
     return FetchPopularVideos(api_key) if api_key else None
+
+
+def search_provider() -> SearchProvider:
+    return SearchProvider()

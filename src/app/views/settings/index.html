@@ -70,4 +70,28 @@
   </div>
 </form>
 <div class="form-hint mt-2 text-end">Os testes usam o que já está salvo.</div>
+
+<div class="card mt-5" id="media-providers">
+  <div class="card-header">
+    <div>
+      <h3 class="card-title">Bancos de mídia</h3>
+      <div class="card-subtitle">APIs de busca de vídeos, imagens e áudios livres (Pexels, Pixabay…) que alimentam o acervo.</div>
+    </div>
+    <div class="card-actions"><a class="btn" href="/settings/providers/new">{{ icon("plus", "icon me-1") }}Novo banco</a></div>
+  </div>
+  {% if providers %}
+  <div class="list-group list-group-flush">
+    {% for provider in providers %}
+    <a class="list-group-item list-group-item-action d-flex align-items-center gap-3 py-3" href="/settings/providers/{{ provider.id }}">
+      <span class="avatar bg-primary-lt">{{ icon("photo", "icon") }}</span>
+      <span class="flex-fill fw-medium">{{ provider.name }}</span>
+      {% for kind in provider.kinds %}<span class="badge bg-secondary-lt">{{ {"video": "vídeo", "image": "imagem", "audio": "áudio"}[kind] }}</span>{% endfor %}
+      {% if not provider.active %}<span class="badge bg-yellow-lt">desligado</span>{% endif %}
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card-body text-secondary">Nenhum banco cadastrado.</div>
+  {% endif %}
+</div>
 {% endblock %}

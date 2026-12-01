@@ -1,0 +1,21 @@
+{% if problem %}
+<div class="alert alert-danger mb-0">{{ problem }}</div>
+{% elif not hits %}
+<div class="text-secondary">Nenhum resultado.</div>
+{% else %}
+<div class="text-secondary small mb-3">{{ hits | length }} resultados</div>
+<div class="row row-cards">
+  {% for hit in hits %}
+  <div class="col-6">
+    <div class="card card-sm">
+      {% if hit.preview %}<img class="card-img-top acervo-preview" src="{{ hit.preview }}" alt="{{ hit.title or hit.id }}" loading="lazy">{% endif %}
+      <div class="card-body">
+        <div class="text-truncate fw-medium" title="{{ hit.title }}">{{ hit.title or hit.id }}</div>
+        <div class="text-secondary small">{% if hit.width %}{{ hit.width }}×{{ hit.height }}{% endif %}{% if hit.duration %} · {{ hit.duration | clock }}{% endif %}</div>
+        <a class="small" href="{{ hit.download }}" target="_blank" rel="noopener">Abrir arquivo</a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}

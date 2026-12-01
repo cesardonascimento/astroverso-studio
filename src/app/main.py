@@ -9,7 +9,8 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app.config import APP_DIR, WORK_DIR, settings
 from app.controllers import (acervo, accounts, auth, categories, costs, dashboard, generations, growth,
-                             new_generation, outputs, plans, settings as settings_page, strategies, studies)
+                             media_providers, new_generation, outputs, plans, settings as settings_page, strategies,
+                             studies)
 from app.controllers.require_login import RequireLogin
 from app.dependencies import storage_client
 from app.lib.database import open_session
@@ -55,6 +56,7 @@ app.include_router(costs.router)
 app.include_router(categories.router)
 app.include_router(studies.router)
 app.include_router(growth.router)
+app.include_router(media_providers.router)
 app.include_router(settings_page.router)
 
 

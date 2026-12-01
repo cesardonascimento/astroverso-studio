@@ -1,0 +1,105 @@
+{% extends "layout.html" %}
+{% from "macros.html" import icon %}
+{% block title %}{{ provider.name if provider else "Novo banco de mídia" }}{% endblock %}
+{% block heading %}{{ provider.name if provider else "Novo banco de mídia" }}{% endblock %}
+{% block subtitle %}Uma API de busca com chave: onde buscar e onde ficam o link, a prévia e o tamanho de cada resultado.{% endblock %}
+{% block actions %}
+{% if provider %}
+<form method="post" action="/settings/providers/{{ provider.id }}/delete" onsubmit='return confirm({{ ("Apagar o banco " ~ provider.name ~ "? O que já veio para o acervo fica.") | tojson }})'>
+  <button class="btn btn-ghost-danger">{{ icon("trash", "icon me-1") }}Apagar</button>
+</form>
+{% endif %}
+{% endblock %}
+{% block content %}
+{% set example = '{\n  "video": {\n    "url": "https://api.exemplo.com/videos/search?query={query}&page={page}&per_page={per_page}",\n    "results": "videos",\n    "id": "id",\n    "download": "video_files[best].link",\n    "preview": "image",\n    "width": "width",\n    "height": "height",\n    "duration": "duration",\n    "page": "url"\n  }\n}' %}
+<div class="row row-cards">
+  <div class="col-lg-7">
+    <form class="card" id="provider-form" method="post" action="/settings/providers{% if provider %}/{{ provider.id }}{% endif %}">
+      <div class="card-body">
+        {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+        {% if provider %}<input type="hidden" name="provider_id" value="{{ provider.id }}">{% endif %}
+        <div class="row g-3 mb-3">
+          <div class="col-md-8">
+            <label class="form-label" for="provider-name">Nome</label>
+            <input class="form-control" id="provider-name" name="name" value="{{ form.name }}" required placeholder="Pexels">
+            <div class="form-hint">Vira a pasta do acervo onde o que vier dele é guardado.</div>
+          </div>
+          <div class="col-md-4 d-flex align-items-center">
+            <label class="form-check form-switch mt-md-4">
+              <input class="form-check-input" type="checkbox" name="active"{% if form.active %} checked{% endif %}>
+              <span class="form-check-label">Ligado nas buscas</span>
+            </label>
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label" for="provider-key">Chave da API</label>
+          <input class="form-control" type="password" id="provider-key" name="api_key" autocomplete="new-password"
+                 placeholder="{{ 'guardada; deixe vazio para manter' if provider else '' }}"{% if not provider %} required{% endif %}>
+        </div>
+        <div class="row g-3 mb-3">
+          <div class="col-md-4">
+            <label class="form-label" for="provider-auth-in">Onde vai a chave</label>
+            <select class="form-select" id="provider-auth-in" name="auth_in">
+              <option value="header"{% if form.auth_in == "header" %} selected{% endif %}>Cabeçalho</option>
+              <option value="query"{% if form.auth_in == "query" %} selected{% endif %}>Na URL</option>
+            </select>
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="provider-auth-name">Nome</label>
+            <input class="form-control" id="provider-auth-name" name="auth_name" value="{{ form.auth_name }}" placeholder="Authorization">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="provider-auth-format">Formato</label>
+            <input class="form-control" id="provider-auth-format" name="auth_format" value="{{ form.auth_format }}" placeholder="{key}">
+          </div>
+        </div>
+        <div class="form-hint mb-4">Exemplos: cabeçalho <code>Authorization</code> com <code>{key}</code>; na URL, parâmetro <code>key</code> com <code>{key}</code>; cabeçalho <code>Authorization</code> com <code>Client-ID {key}</code>.</div>
+        <div class="mb-3">
+          <label class="form-label" for="provider-kinds">Buscas e campos</label>
+          <textarea class="form-control font-monospace" id="provider-kinds" name="kinds" rows="16" spellcheck="false" placeholder="{{ example }}">{{ form.kinds }}</textarea>
+        </div>
+        <details class="mb-2">
+          <summary class="text-secondary">Como preencher</summary>
+          <div class="mt-3 small">
+            <p>Um objeto por tipo (<code>video</code>, <code>image</code>, <code>audio</code>), com:</p>
+            <ul>
+              <li><code>url</code>: a busca, com <code>{query}</code> e, se quiser, <code>{page}</code> e <code>{per_page}</code>.</li>
+              <li><code>results</code>: onde fica a lista de resultados na resposta.</li>
+              <li><code>id</code> e <code>download</code> (obrigatórios); <code>preview</code>, <code>title</code>, <code>width</code>, <code>height</code>, <code>duration</code> e <code>page</code> (opcionais): onde cada coisa fica dentro de um resultado.</li>
+            </ul>
+            <p class="mb-2">Os caminhos usam ponto (<code>src.original</code>) e colchetes numa lista: <code>[0]</code> ou <code>[first]</code> pega o primeiro, <code>[best]</code> pega o de maior resolução até 1920 px (pela <code>width</code> e <code>height</code> de cada item).</p>
+            <p class="mb-0">Exemplo:</p>
+            <pre class="mt-2 mb-0">{{ example }}</pre>
+          </div>
+        </details>
+      </div>
+      <div class="card-footer d-flex justify-content-end gap-2">
+        <a class="btn" href="/settings#media-providers">Cancelar</a>
+        <button class="btn btn-primary">Salvar banco</button>
+      </div>
+    </form>
+  </div>
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header"><h3 class="card-title">Busca de teste</h3></div>
+      <div class="card-body">
+        <p class="text-secondary">Usa o que está no formulário, mesmo sem salvar.</p>
+        <div class="row g-2 mb-3">
+          <div class="col-4">
+            <select class="form-select" name="try_kind" form="provider-form">
+              {% for kind in kinds %}<option value="{{ kind }}">{{ {"video": "Vídeo", "image": "Imagem", "audio": "Áudio"}[kind] }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-8">
+            <input class="form-control" name="try_query" form="provider-form" placeholder="nature">
+          </div>
+        </div>
+        <div class="d-flex justify-content-end">
+          <button type="button" class="btn" hx-post="/settings/providers/try" hx-include="#provider-form" hx-target="#try-results" hx-indicator="#try-results">{{ icon("sparkles", "icon me-1") }}Buscar</button>
+        </div>
+        <div id="try-results" class="mt-4"></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

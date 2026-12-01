@@ -11,6 +11,7 @@ from app.models.growth_analysis import GrowthAnalysis, GrowthState
 from app.models.job import Job, JobState
 from app.models.llm_call import LlmCall
 from app.models.media_item import MediaItem, MediaState
+from app.models.media_provider import MediaProvider
 from app.models.output import Output, OutputState
 from app.models.setting import Setting
 from app.models.output_version import OutputVersion, VersionKind
@@ -18,5 +19,5 @@ from app.models.study import Study, StudyState, StudyView
 from app.models.study_item import StudyItem
 
 __all__ = ["Account", "AccountEvent", "AccountEventKind", "AccountMetric", "AccountPlan", "Base", "Category", "Event", "Export", "ExportState", "Generation",
-           "GenerationState", "GrowthAnalysis", "GrowthState", "Job", "JobState", "LlmCall", "MediaItem", "MediaState", "MetricSource", "Output", "OutputState", "OutputVersion", "PlanOrigin", "PlanState", "Setting",
+           "GenerationState", "GrowthAnalysis", "GrowthState", "Job", "JobState", "LlmCall", "MediaItem", "MediaProvider", "MediaState", "MetricSource", "Output", "OutputState", "OutputVersion", "PlanOrigin", "PlanState", "Setting",
            "Study", "StudyItem", "StudyState", "StudyView", "VersionKind"]

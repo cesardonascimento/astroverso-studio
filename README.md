@@ -157,6 +157,10 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
   país do criador e acervo, guardados no banco e valendo para todas as instâncias. Os segredos ficam cifrados com o
   `SECRET_KEY` e aparecem mascarados; testa a chave da Anthropic e o WebDAV. Um bloco recolhido mostra o que vem do
   `.env` desta máquina, inclusive se o Whisper está na GPU ou na CPU.
+- **Bancos de mídia:** nas Configurações, cadastro de APIs de busca de vídeos, imagens e áudios livres (Pexels,
+  Pixabay...) só com dados: nome, chave (cifrada), onde a chave vai (cabeçalho ou URL) e, para cada tipo, a URL de
+  busca e onde ficam o id, o link, a prévia, o título, o tamanho e a duração no JSON da resposta. Uma busca de teste
+  mostra os resultados antes de salvar.
 - **Estratégias editáveis pelo site:** criar, editar (com prévia do markdown), apagar, importar e exportar no formato
   `SKILL.md` (`name` e `description` no cabeçalho). A página grava os arquivos em `src/content/`; para guardar no
   git, faça commit.
@@ -327,7 +331,8 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   uma conta sugerida que ainda não existe na rede. `AccountEvent` é o histórico do plano de uma conta (marco
   alcançado, fase concluída, plano concluído). `MediaItem` é a ficha de um arquivo do acervo, ligada pelo caminho
   dentro da pasta do acervo, com a situação da descrição (`PENDING`, `DESCRIBING`, `DONE`, `FAILED`) e os momentos
-  dos vídeos longos (`moments`, JSONB). `Setting` é uma configuração da tela (chave e valor; os segredos cifrados).
+  dos vídeos longos (`moments`, JSONB). `Setting` é uma configuração da tela (chave e valor; os segredos cifrados). `MediaProvider` é um banco
+  de mídia: a chave cifrada, como ela vai na requisição e o mapeamento de cada tipo (`kinds`, JSONB).
 - **`migrations/`:** migrações do Alembic, aplicadas sozinhas quando o app sobe. Depois de mudar um model, gere uma
   nova com `alembic revision --autogenerate -m "<o que mudou>"` (dentro da imagem de teste) e revise o arquivo.
 - **`app/lib/`:** integração com o que é de fora e não é IA. Recebe parâmetros e devolve resultados, sem conhecer
@@ -344,6 +349,9 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
     (`BuildContactSheets`) e extrai o áudio com limite de duração.
   - **`lib/webdav`:** cria pastas, confere se um arquivo existe, envia, baixa, lista uma pasta (`PROPFIND`), lê com
     faixa de bytes, move, apaga e testa a conexão.
+  - **`lib/media_providers`:** busca genérica numa API de mídia a partir de um `ProviderSpec` (URL com `{query}`,
+    `{page}` e `{per_page}`, chave no cabeçalho ou na URL) e lê cada resultado pelos caminhos do mapeamento com
+    `read_path`: ponto entre chaves e colchetes nas listas (`[0]`, `[first]`, `[best]`, a maior resolução até 1920 px).
   - **`lib/storage.py`:** `ObjectStream` e `FolderEntry`, os tipos que o S3 e o WebDAV devolvem iguais.
   - **`lib/media.py`:** `Word` e `Segment`, os tipos que circulam entre `lib/` e `ai/`.
   - **`lib/content`:** lê e grava os `.md` com cabeçalho (frontmatter).
@@ -374,6 +382,9 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   YouTube). Nos testes, é aqui que se troca uma peça por uma falsa.
 - **`app/services/<domínio>/`:** as regras do studio, uma classe por feature com um método `execute`.
   - **`catalog`:** lê redes, estratégias e presets de legenda de `content/`.
+  - **`settings`:** o catálogo das Configurações, lê (com cache) e grava no banco, cifrando os segredos, e copia do
+    `.env` o que ainda não está lá.
+  - **`media_providers`:** cadastra, valida, apaga e testa os bancos de mídia, e monta o `ProviderSpec` de cada um.
   - **`accounts`:** cria, edita e arquiva contas (a rede precisa existir em `content/` e os mercados na lista de
     países) e registra medições.
   - **`studies`:** põe um estudo na fila (um por visão de cada vez) com o que foi marcado e os parâmetros, roda a
