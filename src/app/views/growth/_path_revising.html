@@ -1,0 +1,5 @@
+<div class="alert alert-info mb-0" hx-get="/growth/{{ analysis.id }}/paths/{{ path.goal }}/state" hx-trigger="every 5s" hx-swap="outerHTML">
+  <div class="d-flex align-items-center gap-2 mb-1"><span class="status-dot status-dot-animated status-blue"></span><strong>Ajustando o caminho…</strong></div>
+  <div class="small">Pedido: {{ path.revising.request }}</div>
+  {% if path.revision_error %}<div class="small text-danger mt-1">Última tentativa: {{ path.revision_error }}</div>{% endif %}
+</div>

@@ -9,7 +9,7 @@ from app.lib.countries import ListCountries
 from app.models import GrowthState
 from app.services.growth import (GROWTH_NUMBERS, BuildGrowthContext, ChooseGrowthPath, GetGrowthAnalysis,
                                  InvalidGrowth, ListGrowthAnalyses, ListGrowthGoals, LoadGrowthGuide,
-                                 ReadGrowthParameters, RequestGrowthAnalysis)
+                                 ReadGrowthParameters, RequestGrowthAnalysis, RequestPathRevision)
 from app.services.studies import EFFORTS, MODELS
 
 router = APIRouter()
@@ -94,3 +94,22 @@ def choose(request: Request, analysis_id: int, session: DatabaseSession, goal: s
     if chosen.skipped:
         message += " Ficaram de fora: " + "; ".join(chosen.skipped) + "."
     return redirect_with_flash(request, "/accounts", message)
+
+
+@router.post("/growth/{analysis_id:int}/paths/{goal}/revise")
+def revise_path(request: Request, analysis_id: int, goal: str, session: DatabaseSession,
+                instructions: str = Form(""), web_searches: str = Form("0")):
+    try:
+        RequestPathRevision(session).execute(analysis_id, goal, instructions, web_searches)
+    except InvalidGrowth as error:
+        return redirect_with_flash(request, f"/growth/{analysis_id}", str(error), "danger")
+    return redirect_with_flash(request, f"/growth/{analysis_id}", "Alteração na fila. O card atualiza sozinho.")
+
+
+@router.get("/growth/{analysis_id:int}/paths/{goal}/state", response_class=HTMLResponse)
+def path_state(request: Request, analysis_id: int, goal: str, session: DatabaseSession):
+    analysis = GetGrowthAnalysis(session).execute(analysis_id)
+    path = next((item for item in analysis.paths if item["goal"] == goal), None)
+    if path is None or not path.get("revising"):
+        return Response(headers={"HX-Refresh": "true"})
+    return templates.TemplateResponse(request, "growth/_path_revising.html", {"analysis": analysis, "path": path})

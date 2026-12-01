@@ -101,6 +101,10 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
     evidências de cada afirmação (estudo, precedente ou inferido). Uma conta numa rede fora do catálogo ou de outra
     rede é descartada e aparece no card, assim como uma conta num país e rede em que o criador não alcança ou não
     ganha postando do país dele; o ritmo somado respeita os vídeos por semana informados.
+  - **Pedir alteração:** cada caminho aceita um pedido em texto ("sem lives, só vídeos"), com buscas na web
+    opcionais. O Claude muda só o que foi pedido, com os mesmos dados da análise, e o caminho novo passa pela mesma
+    validação; a versão anterior fica em **Versões anteriores**, com o pedido. Um ajuste por análise de cada vez. Num
+    caminho já escolhido, os planos das contas só mudam se ele for escolhido de novo.
   - **Escolher um caminho:** cada conta do caminho ganha um plano novo (as contas novas são cadastradas como
     **planejadas** até você preencher o @). A linha editorial vem do caminho e não muda: uma conta que já segue
     outro nicho fica de fora. Na fila, o Claude confere na web os requisitos atuais da rede e divide o caminho até a
@@ -267,7 +271,8 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
   - `growth/analysis.md`: os prazos para um estudo ser considerado velho (`stale_days`), quantas combinações e
     assuntos entram no contexto e os padrões da tela; `growth/goals/*.md`: um objetivo por arquivo, com `name`,
     `description` e `order` no cabeçalho e no corpo o que o caminho prioriza; `growth/precedents.md` e
-    `growth/paths.md`: os prompts das etapas de precedentes e de caminhos; `growth/plan.md`: o prompt das fases do
+    `growth/paths.md`: os prompts das etapas de precedentes e de caminhos; `growth/revise_path.md`: o que se soma ao
+    prompt dos caminhos num pedido de alteração; `growth/plan.md`: o prompt das fases do
     plano de uma conta; `growth/revise.md`: o que se soma a ele numa revisão.
 
 ### Camadas do app
@@ -340,7 +345,9 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
   - **`growth`:** põe uma análise de crescimento na fila (uma de cada vez) e roda as duas etapas, cada uma um job
     (uma falha não refaz a anterior): `growth.precedents` monta o contexto (`BuildGrowthContext`, com os avisos de
     estudo faltando ou velho) e pesquisa os precedentes (`FindPrecedents`); `growth.paths` monta os caminhos
-    (`DraftPaths`), validando contas, redes, países e estratégias contra o catálogo. `ChooseGrowthPath` cria as
+    (`DraftPaths`), validando contas, redes, países e estratégias contra o catálogo (`ValidatePath`).
+    `RequestPathRevision` marca o caminho e põe um job `growth.revise_path`, que `ReviseGrowthPath` roda sem mexer na
+    situação da análise. `ChooseGrowthPath` cria as
     versões dos planos e põe um job `growth.plan` para cada uma; `DraftAccountPlan` monta as fases e ativa a versão;
     `EditAccountPlan` salva uma edição à mão como versão nova; `RequestPlanRevision` põe uma revisão na fila (uma
     por conta de cada vez), que o mesmo `DraftAccountPlan` monta. `AdvanceAccountPlan` marca os marcos pela última
@@ -390,5 +397,6 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
 ```
 
 Os testes usam um banco separado (`<DATABASE_NAME>_test`), recriado a cada rodada. Os testes do WebDAV enviam
-arquivos de verdade para `WEBDAV_URL` (numa subpasta de teste) e são pulados quando ele está vazio. Eles conferem, entre outras coisas, que o `.env.example` lista todas as
+arquivos de verdade para `WEBDAV_URL` (numa subpasta de teste) e são pulados quando ele está vazio. Eles conferem,
+entre outras coisas, que o `.env.example` lista todas as
 variáveis usadas pelo app e pelo `compose.yaml`.

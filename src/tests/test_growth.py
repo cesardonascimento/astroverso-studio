@@ -6,7 +6,7 @@ from app.ai.claude import ClaudeCallFailed, ClaudeUsage, StructuredResult, WebSo
 from app.config import settings
 from app.models import (Account, AccountMetric, AccountPlan, GrowthAnalysis, GrowthState, Job, LlmCall, PlanState,
                         Study, StudyItem, StudyState)
-from app.services.growth.growth_outputs import PathsOutput, PrecedentsOutput
+from app.services.growth.growth_outputs import PathOutput, PathsOutput, PrecedentsOutput
 from app.services.growth.plan_outputs import PlanOutput
 from app.worker import ClaimJob, RunJob
 
@@ -56,6 +56,7 @@ class FakeClaude:
         self.calls = []
         self.fail_paths = False
         self.account_id = 0
+        self.revised_title = ""
 
     def execute(self, system, user, output, web_search=None):
         self.calls.append((system, user, output, web_search))
@@ -67,6 +68,9 @@ class FakeClaude:
             return StructuredResult(output.model_validate(PLAN), usage, [WebSource("https://example.com/rede", "Rede")])
         if self.fail_paths:
             raise ClaudeCallFailed("fora do ar", ClaudeUsage("claude-opus-5-5", 100, 0, 5), permanent=True)
+        if output is PathOutput:
+            return StructuredResult(output.model_validate({**path("menos-trabalho"), "title": self.revised_title}),
+                                    usage, [])
         paths = [path("renda-rapida", self.account_id), path("menos-trabalho", network="youtube"),
                  path("renda-rapida"), path("desconhecido")]
         return StructuredResult(output.model_validate({"summary": "compare", "paths": paths}), usage, [])
@@ -407,3 +411,45 @@ def test_revision_needs_an_active_plan(client, session):
     item = account(session)
     response = client.post(f"/accounts/{item.id}/plan/revise", data={}, follow_redirects=True)
     assert "a conta não tem plano ativo para revisar" in response.text
+
+
+def test_a_path_can_be_revised_and_keeps_its_versions(client, session, database_url, tmp_path, claude):
+    analysis = analysis_with_path(client, session, database_url, tmp_path, claude)
+    response = client.post(f"/growth/{analysis.id}/paths/renda-rapida/revise", data={"instructions": ""},
+                           follow_redirects=True)
+    assert "diga o que mudar no caminho" in response.text
+    client.post(f"/growth/{analysis.id}/paths/renda-rapida/revise",
+                data={"instructions": "sem lives, só vídeos", "web_searches": "2"})
+    response = client.post(f"/growth/{analysis.id}/paths/renda-rapida/revise",
+                           data={"instructions": "outra coisa"}, follow_redirects=True)
+    assert "já tem um caminho sendo ajustado" in response.text
+    session.expire_all()
+    assert session.get(GrowthAnalysis, analysis.id).paths[0]["revising"]["web_searches"] == 2
+    assert "Ajustando o caminho" in client.get(f"/growth/{analysis.id}").text
+    claude.revised_title = "Sem lives"
+
+    run_queue(session, database_url, tmp_path)
+    session.expire_all()
+    analysis = session.get(GrowthAnalysis, analysis.id)
+    assert analysis.state == GrowthState.DONE
+    path = analysis.paths[0]
+    assert path["title"] == "Sem lives" and path["goal"] == "renda-rapida" and "revising" not in path
+    assert path["versions"][0]["title"] == "Caminho renda-rapida"
+    assert path["versions"][0]["replaced_by_request"] == "sem lives, só vídeos"
+    system, user, output, web_search = claude.calls[-1]
+    assert output is PathOutput and "Alteração de um caminho" in system and web_search.max_uses == 2
+    assert "sem lives, só vídeos" in user and '"title": "Caminho renda-rapida"' in user
+    page = client.get(f"/growth/{analysis.id}").text
+    assert "Sem lives" in page and "Versões anteriores (1)" in page
+
+
+def test_a_failed_path_revision_keeps_the_path(client, session, database_url, tmp_path, claude):
+    analysis = analysis_with_path(client, session, database_url, tmp_path, claude)
+    claude.fail_paths = True
+    client.post(f"/growth/{analysis.id}/paths/renda-rapida/revise", data={"instructions": "sem lives"})
+    run_queue(session, database_url, tmp_path)
+    session.expire_all()
+    analysis = session.get(GrowthAnalysis, analysis.id)
+    path = analysis.paths[0]
+    assert analysis.state == GrowthState.DONE and path["title"] == "Caminho renda-rapida"
+    assert "revising" not in path and "fora do ar" in path["revision_error"]
