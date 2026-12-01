@@ -181,3 +181,8 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
   palavras vizinhas.
 - O SQLAlchemy não percebe mudanças dentro de uma coluna JSONB (`plan.phases[0]["x"] = ...`). Copie com
   `copy.deepcopy`, mude a cópia e atribua de volta (`plan.phases = phases`), como fazem os services de `growth`.
+- O versitygw grava pastas com `0755` e arquivos com `0644`, fixos: uma ACL padrão da pasta não dá escrita a outro
+  usuário (a máscara herda esses bits). Para o Nextcloud escrever no S3, o container roda como o usuário dele
+  (`S3_RUN_AS`), que vira o dono dos arquivos.
+- A pasta do Postgres não pode ter ACL que abra o grupo: o Postgres recusa um diretório de dados com permissão maior
+  que `0750`. Ao copiar para um disco com ACL padrão, rode `podman unshare setfacl -R -b -k` e `chmod 700` nela.

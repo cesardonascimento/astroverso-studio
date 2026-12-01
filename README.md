@@ -211,6 +211,14 @@ Depois, `./studio start` sobe o app com a GPU (o `compose.gpu.yaml` entra sozinh
 A página **Configurações** mostra se o Whisper está em `CUDA` ou `CPU`. Com 4 GB de VRAM, use `WHISPER_MODEL=medium`
 ou `large-v3` (o tipo automático na GPU é `int8_float16`). Se a GPU falhar no meio, a transcrição continua na CPU.
 
+### Dados num disco à parte
+
+Aponte `DATABASE_DATA_DIR`, `S3_DATA_DIR` e `WORK_DATA_DIR` para pastas do disco (ex.: `<disco>/db`, `<disco>/s3`,
+`<disco>/work`). Para mudar com dados, pare tudo, copie com `podman unshare cp -a ./data/<pasta> <disco>/<pasta>`
+(mantém os donos) e suba de novo. Se o disco também é um armazenamento externo do Nextcloud, use `S3_RUN_AS=33:33`
+e passe a pasta do S3 para esse usuário (`podman unshare chown -R 33:33 <disco>/s3`): o acervo fica em
+`s3/<bucket>/<ACERVO_DIR>/` e dá para alimentá-lo pelo Nextcloud.
+
 ### Banco e S3 num PC-NAS
 
 No PC-NAS:
@@ -240,6 +248,7 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
 | `STORAGE_BIND_ADDRESS` | Onde o banco e o S3 escutam. `127.0.0.1` numa máquina só; `0.0.0.0` num PC-NAS |
 | `DATABASE_*` | Endereço, porta, nome, usuário, senha e pasta de dados do Postgres |
 | `S3_*` | Endereço, porta, bucket, chaves e pasta de dados do S3. A porta de `S3_ENDPOINT` é a mesma de `S3_PORT` |
+| `S3_RUN_AS` | Usuário (`uid:gid`) do container do S3, dono dos arquivos que ele grava. `0:0` é o seu usuário; para um Nextcloud que monta a pasta como armazenamento externo ler e escrever, use o usuário dele (`33:33`, o `www-data` da imagem oficial) |
 | `ANTHROPIC_API_KEY` | Chave da API do Claude: https://console.anthropic.com → API Keys |
 | `LLM_MODEL` | Modelo do Claude |
 | `STUDY_MODEL` | Modelo padrão dos estudos de mercado (dá para trocar na tela). O texto das páginas lidas pesa nos tokens: um modelo mais barato corta o custo |
