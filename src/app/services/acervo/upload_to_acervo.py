@@ -3,7 +3,10 @@ from dataclasses import dataclass
 from pathlib import PurePosixPath
 from typing import BinaryIO
 
+from sqlalchemy.orm import Session
+
 from app.services.acervo.acervo_path import clean_name, clean_path, existing_names, join, open_storage
+from app.services.acervo.request_description import RequestDescription
 
 
 @dataclass
@@ -14,6 +17,9 @@ class AcervoUpload:
 
 
 class UploadToAcervo:
+    def __init__(self, session: Session):
+        self.session = session
+
     def execute(self, path: str, uploads: list[AcervoUpload]) -> list[str]:
         path = clean_path(path)
         storage = open_storage()
@@ -26,6 +32,7 @@ class UploadToAcervo:
             storage.upload_file.execute(upload.file, join(storage.root, path, name), content_type)
             taken.add(name)
             saved.append(name)
+        RequestDescription(self.session).execute([join(path, name) for name in saved])
         return saved
 
     def _free_name(self, name: str, taken: set[str]) -> str:

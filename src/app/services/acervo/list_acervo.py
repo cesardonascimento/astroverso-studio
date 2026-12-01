@@ -1,7 +1,12 @@
 from dataclasses import dataclass, field
 from datetime import datetime
 
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.models import MediaItem, MediaState
 from app.services.acervo.acervo_path import clean_path, file_kind, join, open_storage
+from app.services.acervo.request_description import DESCRIBABLE, WAITING
 
 
 @dataclass
@@ -12,6 +17,7 @@ class AcervoItem:
     kind: str = "folder"
     size: int = 0
     modified: datetime | None = None
+    media: MediaItem | None = None
 
 
 @dataclass
@@ -21,8 +27,20 @@ class AcervoFolder:
     folders: list[AcervoItem] = field(default_factory=list)
     files: list[AcervoItem] = field(default_factory=list)
 
+    @property
+    def without_details(self) -> int:
+        return sum(1 for item in self.files if item.kind in DESCRIBABLE
+                   and (item.media is None or item.media.state == MediaState.FAILED))
+
+    @property
+    def describing(self) -> bool:
+        return any(item.media is not None and item.media.state in WAITING for item in self.files)
+
 
 class ListAcervo:
+    def __init__(self, session: Session):
+        self.session = session
+
     def execute(self, path: str) -> AcervoFolder:
         path = clean_path(path)
         storage = open_storage()
@@ -36,4 +54,8 @@ class ListAcervo:
             else:
                 folder.files.append(AcervoItem(entry.name, item_path, False, file_kind(entry.name), entry.size,
                                                entry.modified))
+        details = {item.path: item for item in self.session.scalars(
+            select(MediaItem).where(MediaItem.path.in_([item.path for item in folder.files])))}
+        for item in folder.files:
+            item.media = details.get(item.path)
         return folder

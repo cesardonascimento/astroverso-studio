@@ -1,12 +1,19 @@
 import io
+import subprocess
 import uuid
 
 import pytest
+from sqlalchemy import select
 
 from app.config import settings
 from app.dependencies import acervo_storage, webdav_connection
+from app.ai.claude import ClaudeUsage, StructuredResult
+from app.lib.media import Word
 from app.lib.webdav import (DeleteFromWebdav, EnsureFolder, ListWebdavFolder, MoveOnWebdav, ReadWebdavFile,
                             UploadToWebdav)
+from app.models import Job, LlmCall, MediaItem
+from app.services.acervo import MediaDescription
+from app.worker import ClaimJob, RunJob
 from tests.markers import needs_webdav
 
 
@@ -84,3 +91,109 @@ def test_webdav_lib_lists_reads_moves_and_deletes():
     assert [entry.name for entry in ListWebdavFolder(connection).execute(base)] == ["nova"]
     DeleteFromWebdav(connection).execute(base)
     assert ListWebdavFolder(connection).execute(base) == []
+
+
+class FakeDescriber:
+    def __init__(self):
+        self.calls = []
+
+    def execute(self, system, user, output, web_search=None, images=None):
+        self.calls.append((system, user, images or []))
+        value = MediaDescription(title="Homem gritando NÃO", description="Reação de desespero.",
+                                 tags=["Decepção", "reação", "reação "])
+        return StructuredResult(value, ClaudeUsage("claude-haiku-5-5", 2000, 100))
+
+
+class FakeWhisper:
+    def execute(self, audio, language):
+        return [Word("não", 0.1, 0.5), Word("acredito", 0.5, 1.0)]
+
+
+@pytest.fixture
+def describer(monkeypatch):
+    fake = FakeDescriber()
+    monkeypatch.setattr("app.services.acervo.describe_media_item.acervo_describer", lambda: fake)
+    monkeypatch.setattr("app.services.acervo.describe_media_item.transcribe_audio", lambda: FakeWhisper())
+    return fake
+
+
+def media_file(tmp_path, name, args):
+    path = tmp_path / name
+    subprocess.run(["ffmpeg", "-y", "-v", "error", *args, str(path)], check=True)
+    return path
+
+
+def run_jobs(session, database_url, tmp_path):
+    while job := ClaimJob(session).execute(settings().instance_name):
+        session.commit()
+        RunJob(database_url, tmp_path).execute(job.id)
+    session.expire_all()
+
+
+def send(client, path, *files):
+    payload = [("files", (file.name, file.open("rb"), "application/octet-stream")) for file in files]
+    return client.post("/acervo/upload", data={"path": path}, files=payload)
+
+
+def test_upload_fills_details_with_frames_and_speech(client, session, database_url, acervo, describer, tmp_path):
+    video = media_file(tmp_path, "grito.mp4", ["-f", "lavfi", "-i", "testsrc=size=320x568:duration=2:rate=10",
+                                               "-f", "lavfi", "-i", "sine=duration=2", "-shortest", "-pix_fmt",
+                                               "yuv420p"])
+    image = media_file(tmp_path, "foto.png", ["-f", "lavfi", "-i", "testsrc=size=640x360", "-frames:v", "1"])
+    client.post("/acervo/folders", data={"path": "", "name": "memes"})
+    send(client, "memes", video, image)
+    assert "descrevendo" in client.get("/acervo", params={"path": "memes"}).text
+
+    run_jobs(session, database_url, tmp_path / "work")
+    items = {item.path: item for item in session.scalars(select(MediaItem))}
+    clip, photo = items["memes/grito.mp4"], items["memes/foto.png"]
+    assert clip.state == "DONE" and clip.title == "Homem gritando NÃO" and clip.tags == ["decepção", "reação"]
+    assert clip.transcript == "não acredito" and clip.width == 320 and round(clip.duration) == 2
+    assert photo.duration is None and photo.transcript == "" and photo.width == 640
+    calls = {user.split("Arquivo: ")[1].split("\n")[0]: (user, images) for _, user, images in describer.calls}
+    assert len(calls["memes/grito.mp4"][1]) == 4 and "Fala transcrita: não acredito" in calls["memes/grito.mp4"][0]
+    assert len(calls["memes/foto.png"][1]) == 1
+    assert session.scalars(select(LlmCall)).all()[0].media_item_id is not None and clip.cost_usd > 0
+    assert not (tmp_path / "work" / "acervo" / str(clip.id)).exists()
+
+    page = client.get("/acervo", params={"path": "memes"}).text
+    assert "Homem gritando NÃO" in page and "decepção" in page and "sem ficha" not in page
+
+
+def test_edit_rename_and_delete_keep_details_in_sync(client, session, acervo, describer, tmp_path):
+    storage = acervo_storage()
+    storage.make_folder.execute(f"{storage.root}/sons")
+    storage.upload_file.execute(io.BytesIO(b"x"), f"{storage.root}/sons/boom.mp3", "audio/mpeg")
+    page = client.get("/acervo", params={"path": "sons"}).text
+    assert "sem ficha" in page and "1 sem ficha" in page
+
+    client.post("/acervo/item", data={"path": "sons/boom.mp3", "title": "Explosão", "description": "Grande.",
+                                      "tags": "explosão, Efeito,efeito"})
+    item = session.scalars(select(MediaItem)).one()
+    assert (item.title, item.tags, item.state, item.kind) == ("Explosão", ["efeito", "explosão"], "DONE", "audio")
+    assert "Explosão" in client.get("/acervo/item", params={"path": "sons/boom.mp3"}).text
+
+    client.post("/acervo/rename", data={"path": "sons", "name": "efeitos"})
+    session.expire_all()
+    assert session.scalars(select(MediaItem)).one().path == "efeitos/boom.mp3"
+
+    client.post("/acervo/describe", data={"path": "efeitos"})
+    assert session.scalars(select(Job)).all() == []
+    client.post("/acervo/item/describe", data={"path": "efeitos/boom.mp3"})
+    session.expire_all()
+    assert session.scalars(select(MediaItem)).one().state == "PENDING" and len(session.scalars(select(Job)).all()) == 1
+
+    client.post("/acervo/delete", data={"path": "efeitos"})
+    session.expire_all()
+    assert session.scalars(select(MediaItem)).all() == [] and session.scalars(select(Job)).all() == []
+
+
+def test_describe_button_queues_only_files_without_details(client, session, acervo):
+    storage = acervo_storage()
+    storage.make_folder.execute(f"{storage.root}/imagens")
+    for name in ("a.png", "b.jpg", "notas.txt"):
+        storage.upload_file.execute(io.BytesIO(b"x"), f"{storage.root}/imagens/{name}", "image/png")
+    client.post("/acervo/item", data={"path": "imagens/a.png", "title": "A", "description": "", "tags": ""})
+    assert "1 ficha(s) na fila" in client.post("/acervo/describe", data={"path": "imagens"}).text
+    assert [item.path for item in session.scalars(select(MediaItem).where(MediaItem.state == "PENDING"))] == [
+        "imagens/b.jpg"]

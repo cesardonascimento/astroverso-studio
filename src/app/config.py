@@ -53,6 +53,7 @@ class Settings(BaseSettings):
 
     acervo_storage: Literal["s3", "webdav"] = "s3"
     acervo_dir: str = "Acervo"
+    acervo_model: str = "claude-haiku-5-5"
 
     @property
     def database_url(self) -> str:

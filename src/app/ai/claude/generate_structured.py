@@ -1,3 +1,4 @@
+import base64
 import json
 import time
 from dataclasses import dataclass, field
@@ -43,6 +44,12 @@ class WebSearch:
 
 
 @dataclass
+class ImageInput:
+    data: bytes
+    media_type: str = "image/jpeg"
+
+
+@dataclass
 class WebSource:
     url: str
     title: str
@@ -56,6 +63,7 @@ class StructuredResult(Generic[T]):
 
 
 MAX_CONTINUATIONS = 5
+MODELS_WITH_FALLBACK = ("claude-fable-", "claude-opus-5", "claude-sonnet-5-5")
 
 
 PERMANENT_ERRORS = (anthropic.AuthenticationError, anthropic.PermissionDeniedError, anthropic.BadRequestError,
@@ -76,13 +84,13 @@ class GenerateStructured(Generic[T]):
         self.effort = effort
         self.max_tokens = max_tokens
 
-    def execute(self, system: str, user: str, output: type[T],
-                web_search: WebSearch | None = None) -> StructuredResult[T]:
+    def execute(self, system: str, user: str, output: type[T], web_search: WebSearch | None = None,
+                images: list[ImageInput] | None = None) -> StructuredResult[T]:
         usage = ClaudeUsage(model=self.model)
         sources: dict[str, WebSource] = {}
         started = time.monotonic()
         try:
-            messages = [{"role": "user", "content": user}]
+            messages = [{"role": "user", "content": self._content(user, images or [])}]
             for _ in range(MAX_CONTINUATIONS):
                 response = self._request(system, messages, output, web_search)
                 self._count(response, usage, sources)
@@ -99,14 +107,24 @@ class GenerateStructured(Generic[T]):
 
     def _request(self, system: str, messages: list, output: type[T], web_search: WebSearch | None):
         extra = {"tools": self._web_tools(web_search)} if web_search else {}
+        if self.model.startswith(MODELS_WITH_FALLBACK):
+            extra["extra_headers"] = {"anthropic-beta": "server-side-fallback-2026-07-01"}
+            extra["extra_body"] = {"fallbacks": "default"}
         with self.client.messages.stream(
             model=self.model, max_tokens=self.max_tokens, system=system, messages=messages,
             output_config={"effort": self.effort,
                            "format": {"type": "json_schema", "schema": BuildStrictSchema().execute(output)}},
-            extra_headers={"anthropic-beta": "server-side-fallback-2026-07-01"},
-            extra_body={"fallbacks": "default"}, **extra,
+            **extra,
         ) as stream:
             return stream.get_final_message()
+
+    def _content(self, user: str, images: list[ImageInput]) -> str | list[dict]:
+        if not images:
+            return user
+        blocks = [{"type": "image", "source": {"type": "base64", "media_type": image.media_type,
+                                               "data": base64.standard_b64encode(image.data).decode()}}
+                  for image in images]
+        return [*blocks, {"type": "text", "text": user}]
 
     def _web_tools(self, web_search: WebSearch) -> list[dict]:
         search = {"type": "web_search_20260209", "name": "web_search", "max_uses": web_search.max_uses}

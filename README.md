@@ -139,6 +139,14 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
   pastas, cria pastas, envia vários arquivos de uma vez (um nome repetido ganha ` (2)`), renomeia, apaga e mostra a
   prévia de vídeos, imagens e áudios. Também dá para alimentar à mão: um arquivo copiado direto na pasta (a do
   versitygw em `S3_DATA_DIR/<bucket>/<ACERVO_DIR>/`, ou a pasta sincronizada do WebDAV) aparece sozinho.
+  - **Ficha:** cada vídeo, imagem ou áudio tem uma ficha com título, descrição, tags, fala transcrita e os dados
+    técnicos (duração, resolução, tamanho), que os algoritmos vão usar para achar o material certo. O Claude preenche
+    a ficha na fila: tira 4 quadros dos vídeos (a imagem inteira, nas imagens), transcreve até 60 s de fala com o
+    Whisper e descreve o que aparece, o sentimento e para que serve numa edição. Áudio sem fala ele não escuta: usa o
+    nome e a pasta. Arquivos enviados pela página são descritos sozinhos; os que chegam direto na pasta aparecem como
+    **sem ficha**, com o botão **Descrever** (nada é gasto sem pedir). A página da ficha mostra o arquivo, deixa
+    editar à mão e **Descrever de novo**. Renomear ou apagar pela página leva a ficha junto; um arquivo movido por
+    fora aparece como novo. O custo entra no gasto do mês.
 - **Configurações:** a página mostra o que está no `.env` (segredos mascarados), se o Whisper está na GPU ou na CPU,
   e testa a conexão com o WebDAV.
 - **Estratégias editáveis pelo site:** criar, editar (com prévia do markdown), apagar, importar e exportar no formato
@@ -266,6 +274,7 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
 | `WEBDAV_*` | Destino dos vídeos prontos (Nextcloud ou outro WebDAV). `WEBDAV_URL` vazio desliga o envio |
 | `ACERVO_STORAGE` | Onde fica o acervo: `s3` (no bucket) ou `webdav` (no mesmo WebDAV do envio, que precisa estar ligado) |
 | `ACERVO_DIR` | Pasta do acervo, dentro do bucket ou do WebDAV |
+| `ACERVO_MODEL` | Modelo do Claude que preenche as fichas do acervo. O Haiku, o mais barato, basta para descrever quadros |
 
 ## Como desenvolver
 
@@ -298,6 +307,7 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
     `growth/paths.md`: os prompts das etapas de precedentes e de caminhos; `growth/revise_path.md`: o que se soma ao
     prompt dos caminhos num pedido de alteração; `growth/plan.md`: o prompt das fases do
     plano de uma conta; `growth/revise.md`: o que se soma a ele numa revisão.
+  - `acervo/describe.md`: o prompt da ficha de um arquivo do acervo.
 
 ### Camadas do app
 
@@ -315,7 +325,8 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
   uma conta: a linha editorial (país, nicho, público, linha, ritmo, estratégias), as fases com os marcos (JSONB), a
   fase atual e a situação (`DRAFTING`, `ACTIVE`, `SUPERSEDED`, `FAILED`); só uma fica ativa. `Account.planned` marca
   uma conta sugerida que ainda não existe na rede. `AccountEvent` é o histórico do plano de uma conta (marco
-  alcançado, fase concluída, plano concluído).
+  alcançado, fase concluída, plano concluído). `MediaItem` é a ficha de um arquivo do acervo, ligada pelo caminho
+  dentro de `ACERVO_DIR`, com a situação da descrição (`PENDING`, `DESCRIBING`, `DONE`, `FAILED`).
 - **`migrations/`:** migrações do Alembic, aplicadas sozinhas quando o app sobe. Depois de mudar um model, gere uma
   nova com `alembic revision --autogenerate -m "<o que mudou>"` (dentro da imagem de teste) e revise o arquivo.
 - **`app/lib/`:** integração com o que é de fora e não é IA. Recebe parâmetros e devolve resultados, sem conhecer
@@ -326,9 +337,10 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
   - **`lib/youtube`:** baixa o vídeo (até 1080p, preferindo H.264) e as legendas do YouTube com tempo por palavra, e
     lê os vídeos mais populares de um país pela YouTube Data API (`FetchPopularVideos`).
   - **`lib/ffmpeg`:** mede vídeos, extrai o áudio, monta o corte vertical 1080x1920 (layouts `crop`, `fit_blur`,
-    `split` ou `auto`), queima as legendas ASS palavra por palavra, normaliza o volume e confere a qualidade.
-  - **`lib/webdav`:** cria pastas, confere se um arquivo existe, envia, lista uma pasta (`PROPFIND`), lê com faixa de
-    bytes, move, apaga e testa a conexão.
+    `split` ou `auto`), queima as legendas ASS palavra por palavra, normaliza o volume e confere a qualidade; tira
+    quadros em tempos escolhidos (`ExtractFrames`) e extrai o áudio com limite de duração.
+  - **`lib/webdav`:** cria pastas, confere se um arquivo existe, envia, baixa, lista uma pasta (`PROPFIND`), lê com
+    faixa de bytes, move, apaga e testa a conexão.
   - **`lib/storage.py`:** `ObjectStream` e `FolderEntry`, os tipos que o S3 e o WebDAV devolvem iguais.
   - **`lib/media.py`:** `Word` e `Segment`, os tipos que circulam entre `lib/` e `ai/`.
   - **`lib/content`:** lê e grava os `.md` com cabeçalho (frontmatter).
@@ -340,7 +352,9 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
   - **`ai/claude`:** uma chamada que devolve JSON validado por um model Pydantic, com o uso de tokens e o custo.
     Com `WebSearch`, o Claude pesquisa na web (`web_search` da API, com limite de buscas e país opcional) e, com
     `max_pages`, lê páginas inteiras que a busca achou (`web_fetch`, sem taxa por uso, só os tokens, com limite de
-    tokens por página). A chamada continua sozinha quando a API pausa a resposta e devolve as páginas vistas.
+    tokens por página). A chamada continua sozinha quando a API pausa a resposta e devolve as páginas vistas. Aceita
+    imagens (`ImageInput`), enviadas antes do texto. O desvio para outro modelo numa recusa (`fallbacks`) só vai
+    nos modelos que o aceitam (Fable, Opus 5 e 5.5, Sonnet 5.5); o Haiku não tem.
   - **`ai/whisper`:** transcrição com tempo por palavra (faster-whisper), na GPU quando houver.
 
 - **`app/controllers/`:** rotas por área. Recebem a requisição, chamam um service e renderizam uma view. Sem regra de
@@ -391,7 +405,11 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
   - **`settings`:** monta o resumo da página de configurações.
   - **`acervo`:** lista, cria pasta, envia, renomeia, apaga e abre arquivos do acervo, sem saber se ele está no S3 ou
     no WebDAV: `dependencies.acervo_storage()` monta as operações do lado escolhido em `ACERVO_STORAGE`. Os caminhos
-    são limpos (`..` e barras no nome são recusados) e nada é sobrescrito.
+    são limpos (`..` e barras no nome são recusados) e nada é sobrescrito. `RequestDescription` cria a ficha
+    pendente e põe um job `acervo.describe` na fila (só vídeo, imagem e áudio; um arquivo já na fila é pulado);
+    `DescribeMediaItem` baixa o arquivo para a pasta de trabalho, mede, tira os quadros, transcreve e chama o Claude
+    com o prompt de `content/acervo/describe.md`; `SaveMediaDetails` grava a edição à mão. Renomear e apagar
+    atualizam as fichas pelo caminho (a pasta inteira, quando é uma pasta).
   - **`jobs`**, **`events`**, **`costs`:** fila, histórico e custo das chamadas à IA (`MonthSpend` soma o mês).
 - **`app/algorithms/`:** os algoritmos de geração. `base.py` define o contrato: campos do formulário, etapas de
   preparação (uma vez por geração), a etapa de roteiro, as etapas de render (uma vez por rede), o template que mostra
@@ -403,7 +421,8 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
 - **`app/worker/`:** reserva o próximo job da instância (`FOR UPDATE SKIP LOCKED`), roda a etapa e decide a próxima:
   preparação → roteiro de cada rede → aprovação (ou direto, com `auto_approve` e nas revisões) → render → pronto →
   envio WebDAV. O envio é uma etapa do sistema (`worker/export_step.py`), igual para todos os algoritmos. Um job com
-  `study_id` é um estudo de mercado (`worker/run_study_job.py`), com as mesmas tentativas.
+  `study_id` é um estudo de mercado (`worker/run_study_job.py`), com as mesmas tentativas; um com `media_item_id`
+  é a ficha de um arquivo do acervo (`worker/run_media_job.py`).
 
 ### Como criar um algoritmo
 

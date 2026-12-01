@@ -8,8 +8,8 @@ from app.config import settings
 from app.lib.s3 import (CreateFolder, DeleteObject, DeleteTree, DownloadFile, ListFolder, MoveTree, ReadObject,
                         UploadFile, s3_client)
 from app.lib.trends import FetchNewsHeadlines, FetchSearchTrends, FetchWikipediaTop
-from app.lib.webdav import (DeleteFromWebdav, EnsureFolder, ListWebdavFolder, MoveOnWebdav, ReadWebdavFile,
-                            UploadToWebdav, WebdavConnection)
+from app.lib.webdav import (DeleteFromWebdav, DownloadFromWebdav, EnsureFolder, ListWebdavFolder, MoveOnWebdav,
+                            ReadWebdavFile, UploadToWebdav, WebdavConnection)
 from app.lib.youtube import DownloadVideo, FetchPopularVideos
 
 
@@ -68,6 +68,7 @@ class AcervoStorage:
     make_folder: CreateFolder | EnsureFolder
     move: MoveTree | MoveOnWebdav
     delete: DeleteTree | DeleteFromWebdav
+    download: DownloadFile | DownloadFromWebdav
 
 
 def acervo_storage() -> AcervoStorage | None:
@@ -76,12 +77,18 @@ def acervo_storage() -> AcervoStorage | None:
     if config.acervo_storage == "s3":
         client, bucket = storage_client(), config.s3_bucket
         return AcervoStorage(root, ListFolder(client, bucket), ReadObject(client, bucket), UploadFile(client, bucket),
-                             CreateFolder(client, bucket), MoveTree(client, bucket), DeleteTree(client, bucket))
+                             CreateFolder(client, bucket), MoveTree(client, bucket), DeleteTree(client, bucket),
+                             DownloadFile(client, bucket))
     connection = webdav_connection()
     if connection is None:
         return None
     return AcervoStorage(root, ListWebdavFolder(connection), ReadWebdavFile(connection), UploadToWebdav(connection),
-                         EnsureFolder(connection), MoveOnWebdav(connection), DeleteFromWebdav(connection))
+                         EnsureFolder(connection), MoveOnWebdav(connection), DeleteFromWebdav(connection),
+                         DownloadFromWebdav(connection))
+
+
+def acervo_describer() -> GenerateStructured:
+    return GenerateStructured(settings().anthropic_api_key, settings().acervo_model, "low", 8000)
 
 
 def search_trends() -> FetchSearchTrends:

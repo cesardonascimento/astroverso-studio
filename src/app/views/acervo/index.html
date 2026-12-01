@@ -16,6 +16,7 @@
   <a href="#" class="btn btn-ghost-secondary btn-icon btn-sm" data-bs-toggle="dropdown" aria-label="Ações de {{ item.name }}">{{ icon("adjustments", "icon") }}</a>
   <div class="dropdown-menu dropdown-menu-end">
     {% if not item.folder %}
+    <a class="dropdown-item" href="/acervo/item?path={{ item.path | urlencode }}">{{ icon("file-text", "icon dropdown-item-icon") }}Ficha</a>
     <a class="dropdown-item" href="/acervo/file?path={{ item.path | urlencode }}&download=true">{{ icon("download", "icon dropdown-item-icon") }}Baixar</a>
     {% endif %}
     <form method="post" action="/acervo/rename" x-data>
@@ -71,7 +72,17 @@
 {% endif %}
 
 {% if folder.files %}
-<h3 class="mb-3">Arquivos <span class="text-secondary fw-normal">({{ folder.files | length }})</span></h3>
+<div id="acervo-files"{% if folder.describing %} hx-get="/acervo?path={{ folder.path | urlencode }}" hx-trigger="every 5s" hx-select="#acervo-files" hx-swap="outerHTML"{% endif %}>
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+  <h3 class="mb-0">Arquivos <span class="text-secondary fw-normal">({{ folder.files | length }})</span></h3>
+  {% if folder.without_details %}
+  <form method="post" action="/acervo/describe" class="d-flex align-items-center gap-3">
+    <input type="hidden" name="path" value="{{ folder.path }}">
+    <span class="text-secondary">{{ folder.without_details }} sem ficha</span>
+    <button class="btn">{{ icon("sparkles", "icon me-1") }}Descrever</button>
+  </form>
+  {% endif %}
+</div>
 <div class="row row-cards">
   {% for item in folder.files %}
   {% set source = "/acervo/file?path=" ~ (item.path | urlencode) %}
@@ -87,14 +98,28 @@
       <div class="card-body d-flex align-items-start gap-3">
         {% if item.kind in ("audio", "other") %}<span class="avatar bg-secondary-lt">{{ icon("music" if item.kind == "audio" else "file-text", "icon") }}</span>{% endif %}
         <div class="flex-fill text-truncate">
-          <a class="d-block text-truncate fw-medium" href="{{ source }}" target="_blank" title="{{ item.name }}">{{ item.name }}</a>
-          <div class="text-secondary small">{{ item.size | filesizeformat }}{% if item.modified %} · {{ item.modified | local_time("%d/%m/%Y") }}{% endif %}</div>
+          {% set media = item.media %}
+          <a class="d-block text-truncate fw-medium" href="/acervo/item?path={{ item.path | urlencode }}" title="{{ item.name }}">{{ media.title if media and media.title else item.name }}</a>
+          <div class="text-secondary small text-truncate">{% if media and media.title %}{{ item.name }} · {% endif %}{{ item.size | filesizeformat }}{% if media and media.duration %} · {{ media.duration | clock }}{% endif %}</div>
+          <div class="d-flex flex-wrap gap-1 mt-2">
+            {% if not media %}
+              {% if item.kind != "other" %}<span class="badge bg-secondary-lt">sem ficha</span>{% endif %}
+            {% elif media.state in ("PENDING", "DESCRIBING") %}
+              <span class="badge bg-blue-lt">descrevendo…</span>
+            {% elif media.state == "FAILED" %}
+              <span class="badge bg-red-lt" title="{{ media.last_error or '' }}">ficha falhou</span>
+            {% else %}
+              {% for tag in media.tags[:4] %}<span class="badge bg-secondary-lt">{{ tag }}</span>{% endfor %}
+              {% if media.tags | length > 4 %}<span class="badge bg-secondary-lt">+{{ media.tags | length - 4 }}</span>{% endif %}
+            {% endif %}
+          </div>
         </div>
         {{ item_actions(item) }}
       </div>
     </div>
   </div>
   {% endfor %}
+</div>
 </div>
 {% endif %}
 
@@ -123,7 +148,7 @@
         <input type="hidden" name="path" value="{{ folder.path }}">
         <label class="form-label" for="upload-files">Arquivos para {{ folder.crumbs[-1][0] if folder.crumbs else "Acervo" }}</label>
         <input class="form-control" type="file" id="upload-files" name="files" multiple required>
-        <div class="form-hint mt-2">Um nome repetido ganha um número no fim; nada é sobrescrito.</div>
+        <div class="form-hint mt-2">Um nome repetido ganha um número no fim; nada é sobrescrito. Vídeos, imagens e áudios ganham uma ficha sozinhos.</div>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn" data-bs-dismiss="modal">Cancelar</button>

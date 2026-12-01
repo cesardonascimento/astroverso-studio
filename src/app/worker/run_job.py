@@ -15,6 +15,7 @@ from app.worker.advance_flow import AdvanceFlow
 from app.worker.export_step import ExportStep
 from app.worker.run_account_plan_job import RunAccountPlanJob
 from app.worker.run_growth_job import RunGrowthJob
+from app.worker.run_media_job import RunMediaJob
 from app.worker.run_study_job import RunStudyJob
 
 SYSTEM_STEPS = {ExportStep.name: ExportStep}
@@ -32,6 +33,7 @@ class RunJob:
         with open_session(self.database_url) as session:
             job = session.get(Job, job_id)
             study_id, growth_analysis_id, account_plan_id = job.study_id, job.growth_analysis_id, job.account_plan_id
+            media_item_id = job.media_item_id
         if study_id is not None:
             RunStudyJob(self.database_url).execute(job_id)
             return
@@ -40,6 +42,9 @@ class RunJob:
             return
         if account_plan_id is not None:
             RunAccountPlanJob(self.database_url).execute(job_id)
+            return
+        if media_item_id is not None:
+            RunMediaJob(self.database_url, self.workspace).execute(job_id)
             return
         started = time.monotonic()
         try:

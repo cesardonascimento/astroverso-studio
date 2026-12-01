@@ -26,6 +26,8 @@ class Job(Timestamps, Base):
                                                            index=True)
     account_plan_id: Mapped[int | None] = mapped_column(ForeignKey("account_plans.id", ondelete="CASCADE"),
                                                         index=True)
+    media_item_id: Mapped[int | None] = mapped_column(ForeignKey("media_items.id", ondelete="CASCADE"),
+                                                      index=True)
     output_id: Mapped[int | None] = mapped_column(ForeignKey("outputs.id", ondelete="CASCADE"))
     step: Mapped[str] = mapped_column(String(64))
     state: Mapped[str] = mapped_column(String(16), default=JobState.QUEUED)

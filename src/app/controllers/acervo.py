@@ -4,10 +4,13 @@ from fastapi import APIRouter, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, StreamingResponse
 
 from app.config import settings
+from app.controllers.database import DatabaseSession
 from app.controllers.flash import redirect_with_flash
 from app.controllers.templates import templates
-from app.services.acervo import (AcervoUpload, CreateAcervoFolder, DeleteAcervoItem, InvalidAcervoItem, ListAcervo,
-                                 OpenAcervoFile, RenameAcervoItem, UploadToAcervo)
+from app.services.acervo import (AcervoUpload, CreateAcervoFolder, DeleteAcervoItem, DescribeAcervoFolder,
+                                 GetMediaItem, InvalidAcervoItem, ListAcervo, OpenAcervoFile, RenameAcervoItem,
+                                 RequestDescription, SaveMediaDetails, UploadToAcervo)
+from app.services.acervo.acervo_path import file_kind
 
 router = APIRouter()
 
@@ -16,14 +19,18 @@ def folder_url(path: str) -> str:
     return "/acervo?" + urlencode({"path": path}) if path else "/acervo"
 
 
+def item_url(path: str) -> str:
+    return "/acervo/item?" + urlencode({"path": path})
+
+
 def parent(path: str) -> str:
     return path.strip("/").rsplit("/", 1)[0] if "/" in path.strip("/") else ""
 
 
 @router.get("/acervo", response_class=HTMLResponse)
-def index(request: Request, path: str = ""):
+def index(request: Request, session: DatabaseSession, path: str = ""):
     try:
-        folder, problem = ListAcervo().execute(path), None
+        folder, problem = ListAcervo(session).execute(path), None
     except InvalidAcervoItem as error:
         folder, problem = None, str(error)
     config = settings()
@@ -32,16 +39,18 @@ def index(request: Request, path: str = ""):
 
 
 @router.post("/acervo/upload")
-async def upload(request: Request, path: str = Form(""), files: list[UploadFile] | None = None):
+async def upload(request: Request, session: DatabaseSession, path: str = Form(""),
+                 files: list[UploadFile] | None = None):
     uploads = [AcervoUpload(file.filename or "", file.file, file.content_type or "") for file in files or []
                if file.filename]
     if not uploads:
         return redirect_with_flash(request, folder_url(path), "Escolha pelo menos um arquivo.", "warning")
     try:
-        saved = UploadToAcervo().execute(path, uploads)
+        saved = UploadToAcervo(session).execute(path, uploads)
     except InvalidAcervoItem as error:
         return redirect_with_flash(request, folder_url(path), str(error), "danger")
-    return redirect_with_flash(request, folder_url(path), f"{len(saved)} arquivo(s) enviado(s): {', '.join(saved)}.")
+    return redirect_with_flash(request, folder_url(path), f"{len(saved)} arquivo(s) enviado(s): {', '.join(saved)}. "
+                                                          "As fichas estão sendo preenchidas.")
 
 
 @router.post("/acervo/folders")
@@ -54,21 +63,63 @@ def create_folder(request: Request, path: str = Form(""), name: str = Form("")):
 
 
 @router.post("/acervo/rename")
-def rename(request: Request, path: str = Form(""), name: str = Form("")):
+def rename(request: Request, session: DatabaseSession, path: str = Form(""), name: str = Form("")):
     try:
-        RenameAcervoItem().execute(path, name)
+        RenameAcervoItem(session).execute(path, name)
     except InvalidAcervoItem as error:
         return redirect_with_flash(request, folder_url(parent(path)), str(error), "danger")
     return redirect_with_flash(request, folder_url(parent(path)), f"Renomeado para {name.strip()}.")
 
 
 @router.post("/acervo/delete")
-def delete(request: Request, path: str = Form("")):
+def delete(request: Request, session: DatabaseSession, path: str = Form("")):
     try:
-        DeleteAcervoItem().execute(path)
+        DeleteAcervoItem(session).execute(path)
     except InvalidAcervoItem as error:
         return redirect_with_flash(request, folder_url(parent(path)), str(error), "danger")
     return redirect_with_flash(request, folder_url(parent(path)), f"{path.rsplit('/', 1)[-1]} apagado.")
+
+
+@router.post("/acervo/describe")
+def describe_folder(request: Request, session: DatabaseSession, path: str = Form("")):
+    try:
+        requested = DescribeAcervoFolder(session).execute(path)
+    except InvalidAcervoItem as error:
+        return redirect_with_flash(request, folder_url(path), str(error), "danger")
+    return redirect_with_flash(request, folder_url(path), f"{requested} ficha(s) na fila.")
+
+
+@router.get("/acervo/item", response_class=HTMLResponse)
+def item(request: Request, session: DatabaseSession, path: str):
+    try:
+        media = GetMediaItem(session).execute(path)
+    except InvalidAcervoItem as error:
+        raise HTTPException(404, str(error)) from error
+    path = path.strip("/")
+    return templates.TemplateResponse(request, "acervo/item.html", {
+        "path": path, "name": path.rsplit("/", 1)[-1], "folder": parent(path), "kind": file_kind(path),
+        "media": media, "crumbs": [(part, "/".join(path.split("/")[:index + 1]))
+                                   for index, part in enumerate(parent(path).split("/")) if part]})
+
+
+@router.post("/acervo/item")
+def save_item(request: Request, session: DatabaseSession, path: str = Form(""), title: str = Form(""),
+              description: str = Form(""), tags: str = Form("")):
+    try:
+        SaveMediaDetails(session).execute(path, title, description, tags)
+    except InvalidAcervoItem as error:
+        return redirect_with_flash(request, item_url(path), str(error), "danger")
+    return redirect_with_flash(request, folder_url(parent(path)), "Ficha salva.")
+
+
+@router.post("/acervo/item/describe")
+def describe_item(request: Request, session: DatabaseSession, path: str = Form("")):
+    try:
+        requested = RequestDescription(session).execute([path])
+    except InvalidAcervoItem as error:
+        return redirect_with_flash(request, item_url(path), str(error), "danger")
+    message = "Descrevendo de novo." if requested else "Esse arquivo já está na fila."
+    return redirect_with_flash(request, item_url(path), message)
 
 
 @router.get("/acervo/file")
