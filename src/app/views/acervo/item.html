@@ -27,7 +27,7 @@
   <div class="col-lg-5">
     <div class="card">
       {% if kind == "video" %}
-      <video class="card-img-top acervo-detail" src="{{ source }}" controls preload="metadata" x-ref="player"></video>
+      <video class="card-img-top acervo-detail" src="{{ source }}{% if start %}#t={{ start }}{% endif %}" controls preload="metadata" x-ref="player"></video>
       {% elif kind == "image" %}
       <img class="card-img-top acervo-detail" src="{{ source }}" alt="{{ name }}">
       {% elif kind == "audio" %}

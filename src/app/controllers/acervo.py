@@ -7,9 +7,11 @@ from app.services.settings import studio_settings
 from app.controllers.database import DatabaseSession
 from app.controllers.flash import redirect_with_flash
 from app.controllers.templates import templates
-from app.services.acervo import (AUTOMATIC_MAX_SECONDS, AcervoUpload, CreateAcervoFolder, DeleteAcervoItem,
-                                 DescribeAcervoFolder, GetMediaItem, InvalidAcervoItem, ListAcervo, OpenAcervoFile,
-                                 RenameAcervoItem, RequestDescription, RequestMoments, SaveMediaDetails,
+from app.lib.media_providers import KINDS
+from app.services.acervo import (AUTOMATIC_MAX_SECONDS, AcervoQuery, AcervoUpload, CreateAcervoFolder,
+                                 DeleteAcervoItem, DescribeAcervoFolder, GetMediaItem, ImportFromProvider,
+                                 InvalidAcervoItem, ListAcervo, OpenAcervoFile, RenameAcervoItem, RequestDescription,
+                                 RequestMoments, SaveMediaDetails, SearchAcervo, SearchMediaProviders,
                                  UploadToAcervo, has_moments)
 from app.services.acervo.acervo_path import file_kind
 
@@ -29,14 +31,40 @@ def parent(path: str) -> str:
 
 
 @router.get("/acervo", response_class=HTMLResponse)
-def index(request: Request, session: DatabaseSession, path: str = ""):
+def index(request: Request, session: DatabaseSession, path: str = "", q: str = "", kind: str = "",
+          orientation: str = "", duration: str = "", scope: str = "folder"):
+    search = AcervoQuery(q.strip(), kind if kind in KINDS else "", orientation, duration,
+                         path if scope == "folder" else "")
     try:
         folder, problem = ListAcervo(session).execute(path), None
+        hits = SearchAcervo(session).execute(search) if search.text else None
     except InvalidAcervoItem as error:
-        folder, problem = None, str(error)
+        folder, problem, hits = None, str(error), None
     config = studio_settings()
     return templates.TemplateResponse(request, "acervo/index.html", {
-        "folder": folder, "problem": problem, "storage": config.acervo_storage, "root": config.acervo_dir})
+        "folder": folder, "problem": problem, "storage": config.acervo_storage, "root": config.acervo_dir,
+        "search": search, "scope": scope, "hits": hits,
+        "providers_query": urlencode({"q": search.text, "kind": search.kind, "orientation": orientation,
+                                      "duration": duration})})
+
+
+@router.get("/acervo/providers", response_class=HTMLResponse)
+def providers(request: Request, session: DatabaseSession, q: str = "", kind: str = "", orientation: str = "",
+              duration: str = ""):
+    kind = kind if kind in KINDS else "video"
+    results = SearchMediaProviders(session).execute(q, kind, orientation, duration)
+    return templates.TemplateResponse(request, "acervo/_providers.html", {
+        "results": results, "query": q.strip(), "kind": kind})
+
+
+@router.post("/acervo/import", response_class=HTMLResponse)
+def import_file(request: Request, session: DatabaseSession, provider_id: int = Form(...), kind: str = Form(...),
+                hit_id: str = Form(...), download_url: str = Form(...), query: str = Form("")):
+    try:
+        item, problem = ImportFromProvider(session).execute(provider_id, kind, hit_id, download_url, query), None
+    except InvalidAcervoItem as error:
+        item, problem = None, str(error)
+    return templates.TemplateResponse(request, "acervo/_imported.html", {"item": item, "problem": problem})
 
 
 @router.post("/acervo/upload")
@@ -91,7 +119,7 @@ def describe_folder(request: Request, session: DatabaseSession, path: str = Form
 
 
 @router.get("/acervo/item", response_class=HTMLResponse)
-def item(request: Request, session: DatabaseSession, path: str):
+def item(request: Request, session: DatabaseSession, path: str, t: float | None = None):
     try:
         media = GetMediaItem(session).execute(path)
     except InvalidAcervoItem as error:
@@ -99,7 +127,7 @@ def item(request: Request, session: DatabaseSession, path: str):
     path = path.strip("/")
     return templates.TemplateResponse(request, "acervo/item.html", {
         "path": path, "name": path.rsplit("/", 1)[-1], "folder": parent(path), "kind": file_kind(path),
-        "media": media, "can_mark": media is not None and has_moments(media),
+        "media": media, "can_mark": media is not None and has_moments(media), "start": t,
         "automatic_max_minutes": AUTOMATIC_MAX_SECONDS // 60, "crumbs": [(part, "/".join(path.split("/")[:index + 1]))
                                    for index, part in enumerate(parent(path).split("/")) if part]})
 

@@ -33,10 +33,87 @@
   </div>
 </div>
 {%- endmacro %}
+{% macro media_card(path, name, kind, size, media, actions="", folder=none, moments=[]) -%}
+  {% set source = "/acervo/file?path=" ~ (path | urlencode) %}
+  <div class="col-sm-6 col-lg-4 col-xl-3">
+    <div class="card card-sm">
+      {% if kind == "video" %}
+      <video class="card-img-top acervo-preview" src="{{ source }}" controls preload="metadata"></video>
+      {% elif kind == "image" %}
+      <a href="{{ source }}" target="_blank"><img class="card-img-top acervo-preview" src="{{ source }}" alt="{{ name }}" loading="lazy"></a>
+      {% elif kind == "audio" %}
+      <div class="card-body pb-0"><audio class="w-100" src="{{ source }}" controls preload="none"></audio></div>
+      {% endif %}
+      <div class="card-body d-flex align-items-start gap-3">
+        {% if kind in ("audio", "other") %}<span class="avatar bg-secondary-lt">{{ icon("music" if kind == "audio" else "file-text", "icon") }}</span>{% endif %}
+        <div class="flex-fill text-truncate">
+          <a class="d-block text-truncate fw-medium" href="/acervo/item?path={{ path | urlencode }}" title="{{ name }}">{{ media.title if media and media.title else name }}</a>
+          <div class="text-secondary small text-truncate">{% if media and media.title %}{{ name }} · {% endif %}{{ size | filesizeformat }}{% if media and media.duration %} · {{ media.duration | clock }}{% endif %}</div>
+          {% if folder is not none %}<a class="d-block text-secondary small text-truncate" href="/acervo?path={{ folder | urlencode }}">{{ icon("folder", "icon icon-sm me-1") }}{{ folder or "Acervo" }}</a>{% endif %}
+          <div class="d-flex flex-wrap gap-1 mt-2">
+            {% if not media %}
+              {% if kind != "other" %}<span class="badge bg-secondary-lt">sem ficha</span>{% endif %}
+            {% elif media.state in ("PENDING", "DESCRIBING") %}
+              <span class="badge bg-blue-lt">descrevendo…</span>
+            {% elif media.state == "FAILED" %}
+              <span class="badge bg-red-lt" title="{{ media.last_error or '' }}">ficha falhou</span>
+            {% else %}
+              {% if media.moments %}<span class="badge bg-purple-lt">{{ media.moments | length }} momentos</span>{% endif %}
+              {% for tag in media.tags[:4] %}<span class="badge bg-secondary-lt">{{ tag }}</span>{% endfor %}
+              {% if media.tags | length > 4 %}<span class="badge bg-secondary-lt">+{{ media.tags | length - 4 }}</span>{% endif %}
+            {% endif %}
+          </div>
+          {% if moments %}
+          <div class="list-group list-group-flush mt-3">
+            {% for moment in moments %}
+            <a class="list-group-item list-group-item-action px-0 py-2 small" href="/acervo/item?path={{ path | urlencode }}&t={{ moment.start }}">
+              <span class="text-secondary me-2">{{ moment.start | clock }}</span>{{ moment.title }}
+            </a>
+            {% endfor %}
+          </div>
+          {% endif %}
+        </div>
+        {{ actions }}
+      </div>
+    </div>
+  </div>
+{%- endmacro %}
 {% block content %}
 {% if problem %}
 <div class="alert alert-warning">{{ problem }}</div>
 {% else %}
+<form class="card card-body mb-4" method="get" action="/acervo">
+  <input type="hidden" name="path" value="{{ folder.path }}">
+  <div class="d-flex gap-2 mb-3">
+    <input class="form-control" type="search" name="q" value="{{ search.text }}" aria-label="Buscar"
+           placeholder='Buscar nas fichas: reação de decepção, "tela verde", meme -gato'>
+    <button class="btn btn-primary">{{ icon("search", "icon me-1") }}Buscar</button>
+  </div>
+  <div class="row g-3">
+    <div class="col-sm-6 col-lg-3">
+      <select class="form-select" name="kind" aria-label="Tipo">
+        {% for value, label in [("", "Todos os tipos"), ("video", "Vídeos"), ("image", "Imagens"), ("audio", "Áudios")] %}<option value="{{ value }}"{% if search.kind == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+      <select class="form-select" name="orientation" aria-label="Formato">
+        {% for value, label in [("", "Qualquer formato"), ("vertical", "Vertical"), ("horizontal", "Horizontal"), ("square", "Quadrado")] %}<option value="{{ value }}"{% if search.orientation == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+      <select class="form-select" name="duration" aria-label="Duração">
+        {% for value, label in [("", "Qualquer duração"), ("short", "Até 10 s"), ("medium", "De 10 s a 1 min"), ("long", "Mais de 1 min")] %}<option value="{{ value }}"{% if search.duration == value %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+      <select class="form-select" name="scope" aria-label="Onde"{% if not folder.path %} disabled{% endif %}>
+        <option value="folder"{% if scope == "folder" %} selected{% endif %}>{{ "Nesta pasta e nas de dentro" if folder.path else "No acervo inteiro" }}</option>
+        <option value="all"{% if scope == "all" %} selected{% endif %}>No acervo inteiro</option>
+      </select>
+    </div>
+  </div>
+</form>
+
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
   <ol class="breadcrumb breadcrumb-arrows mb-0">
     <li class="breadcrumb-item{% if not folder.path %} active{% endif %}"><a href="/acervo">{{ icon("folder", "icon me-1") }}Acervo</a></li>
@@ -47,6 +124,38 @@
   <span class="badge bg-secondary-lt">{{ "WebDAV" if storage == "webdav" else "S3" }} · {{ root }}</span>
 </div>
 
+{% if hits is not none %}
+<div class="card">
+  <div class="card-header">
+    <ul class="nav nav-tabs card-header-tabs" data-bs-toggle="tabs">
+      <li class="nav-item"><a class="nav-link active" href="#found-acervo" data-bs-toggle="tab">No acervo <span class="badge bg-secondary-lt ms-2">{{ hits | length }}</span></a></li>
+      <li class="nav-item"><a class="nav-link" href="#found-providers" data-bs-toggle="tab" hx-get="/acervo/providers?{{ providers_query }}" hx-target="#found-providers" hx-trigger="click once">Bancos de mídia</a></li>
+    </ul>
+    <div class="card-actions"><a class="btn btn-ghost-secondary btn-sm" href="/acervo?path={{ folder.path | urlencode }}">{{ icon("x", "icon me-1") }}Limpar busca</a></div>
+  </div>
+  <div class="card-body">
+    <div class="tab-content">
+      <div class="tab-pane active show" id="found-acervo">
+        {% if hits %}
+        <div class="row row-cards">
+          {% for hit in hits %}
+          {{ media_card(hit.item.path, hit.name, hit.item.kind, hit.item.size, hit.item, folder=hit.folder, moments=hit.moments) }}
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty">
+          <p class="empty-title">Nada no acervo</p>
+          <p class="empty-subtitle text-secondary">Só entram arquivos com ficha pronta. Veja nos bancos de mídia ou mude os filtros.</p>
+        </div>
+        {% endif %}
+      </div>
+      <div class="tab-pane" id="found-providers">
+        <div class="text-secondary">Buscando nos bancos de mídia…</div>
+      </div>
+    </div>
+  </div>
+</div>
+{% else %}
 {% if not folder.folders and not folder.files %}
 <div class="empty">
   <p class="empty-title">Pasta vazia</p>
@@ -85,43 +194,12 @@
 </div>
 <div class="row row-cards">
   {% for item in folder.files %}
-  {% set source = "/acervo/file?path=" ~ (item.path | urlencode) %}
-  <div class="col-sm-6 col-lg-4 col-xl-3">
-    <div class="card card-sm">
-      {% if item.kind == "video" %}
-      <video class="card-img-top acervo-preview" src="{{ source }}" controls preload="metadata"></video>
-      {% elif item.kind == "image" %}
-      <a href="{{ source }}" target="_blank"><img class="card-img-top acervo-preview" src="{{ source }}" alt="{{ item.name }}" loading="lazy"></a>
-      {% elif item.kind == "audio" %}
-      <div class="card-body pb-0"><audio class="w-100" src="{{ source }}" controls preload="none"></audio></div>
-      {% endif %}
-      <div class="card-body d-flex align-items-start gap-3">
-        {% if item.kind in ("audio", "other") %}<span class="avatar bg-secondary-lt">{{ icon("music" if item.kind == "audio" else "file-text", "icon") }}</span>{% endif %}
-        <div class="flex-fill text-truncate">
-          {% set media = item.media %}
-          <a class="d-block text-truncate fw-medium" href="/acervo/item?path={{ item.path | urlencode }}" title="{{ item.name }}">{{ media.title if media and media.title else item.name }}</a>
-          <div class="text-secondary small text-truncate">{% if media and media.title %}{{ item.name }} · {% endif %}{{ item.size | filesizeformat }}{% if media and media.duration %} · {{ media.duration | clock }}{% endif %}</div>
-          <div class="d-flex flex-wrap gap-1 mt-2">
-            {% if not media %}
-              {% if item.kind != "other" %}<span class="badge bg-secondary-lt">sem ficha</span>{% endif %}
-            {% elif media.state in ("PENDING", "DESCRIBING") %}
-              <span class="badge bg-blue-lt">descrevendo…</span>
-            {% elif media.state == "FAILED" %}
-              <span class="badge bg-red-lt" title="{{ media.last_error or '' }}">ficha falhou</span>
-            {% else %}
-              {% if media.moments %}<span class="badge bg-purple-lt">{{ media.moments | length }} momentos</span>{% endif %}
-              {% for tag in media.tags[:4] %}<span class="badge bg-secondary-lt">{{ tag }}</span>{% endfor %}
-              {% if media.tags | length > 4 %}<span class="badge bg-secondary-lt">+{{ media.tags | length - 4 }}</span>{% endif %}
-            {% endif %}
-          </div>
-        </div>
-        {{ item_actions(item) }}
-      </div>
-    </div>
-  </div>
+  {{ media_card(item.path, item.name, item.kind, item.size, item.media, item_actions(item)) }}
   {% endfor %}
 </div>
 </div>
+{% endif %}
+
 {% endif %}
 
 <div class="modal" id="new-folder" tabindex="-1">

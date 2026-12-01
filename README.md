@@ -153,6 +153,14 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
     os momentos junto com a ficha; os mais longos, só pelo botão **Marcar momentos** da ficha (até cerca de US$ 0,01
     por vídeo com o Haiku). Clicar num momento leva o player até ele. **Descrever de novo** refaz os momentos só dos
     vídeos de até 10 minutos.
+  - **Busca:** uma caixa no topo procura nas fichas prontas (título, descrição, tags, fala e momentos) com a busca de
+    texto do Postgres em português, sem acento e sem plural, e a sintaxe de buscador (`luta chefe`, `"tela verde"`,
+    `meme -gato`), sem custo. Filtros: tipo, formato (vertical, horizontal, quadrado), duração (até 10 s, até 1 min,
+    mais) e onde (a pasta atual e as de dentro, ou o acervo inteiro). Cada resultado mostra a pasta e os momentos que
+    bateram; clicar num momento abre a ficha com o player naquele trecho.
+  - **Bancos de mídia:** a aba ao lado faz a mesma busca nos bancos ligados (só quando aberta). **Trazer para o
+    acervo** baixa o arquivo na fila para `<banco>/<busca>/<banco>-<id>.<ext>` e preenche a ficha; o id no nome evita
+    baixar de novo (o resultado mostra "já no acervo").
 - **Configurações:** chaves de APIs e contas (Anthropic, YouTube, WebDAV), modelos e esforço do Claude, idioma,
   país do criador e acervo, guardados no banco e valendo para todas as instâncias. Os segredos ficam cifrados com o
   `SECRET_KEY` e aparecem mascarados; testa a chave da Anthropic e o WebDAV. Um bloco recolhido mostra o que vem do
@@ -321,7 +329,7 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   `services/settings/catalog.py` e o `StudioSettings`, e são lidas com `studio_settings()` (cache de 30 s).
 - **`app/models/`:** as tabelas (SQLAlchemy), só dados. `Generation` é um pedido; `Output` é o resultado dele para
   uma rede; `OutputVersion` guarda cada versão do roteiro com a estratégia usada e o vídeo; `Job` é a fila de
-  etapas, sempre de uma instância; `Event` é o histórico mostrado na página; `Export` é um envio; `LlmCall` é o custo
+  etapas, sempre de uma instância, com `payload` (JSONB) para o que a etapa precisar, como o link de um download; `Event` é o histórico mostrado na página; `Export` é um envio; `LlmCall` é o custo
   de cada chamada à IA. `Account` é uma conta numa rede, com os mercados-alvo; `AccountMetric` é uma medição dela,
   com `source` (`manual` hoje) e `data` para o que cada rede tiver a mais. `Study` é um estudo de uma visão (e de um
   país, quando a visão pede), com o prompt usado, as fontes, os dados coletados das fontes diretas (`signals`) e o
@@ -356,7 +364,8 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
     `{page}` e `{per_page}`, chave no cabeçalho ou na URL) e lê cada resultado pelos caminhos do mapeamento com
     `read_path`: ponto entre chaves e colchetes nas listas (`[0]`, `[first]`, `[best]`, a maior resolução até 1920 px; os dois últimos também num objeto de
     qualidades, como `videos.[best].url`).
-    `FetchProviderSample` traz uma resposta real resumida (2 itens por lista), usada para corrigir o mapeamento.
+    `FetchProviderSample` traz uma resposta real resumida (2 itens por lista), usada para corrigir o mapeamento;
+    `DownloadMedia` baixa um arquivo em partes (até 2 GB).
   - **`lib/storage.py`:** `ObjectStream` e `FolderEntry`, os tipos que o S3 e o WebDAV devolvem iguais.
   - **`lib/media.py`:** `Word` e `Segment`, os tipos que circulam entre `lib/` e `ai/`.
   - **`lib/content`:** lê e grava os `.md` com cabeçalho (frontmatter).
@@ -432,7 +441,10 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
     atualizam as fichas pelo caminho (a pasta inteira, quando é uma pasta). `FindMoments` monta as folhas de contato
     e pede os momentos (prompt `content/acervo/moments.md`), descartando trechos fora do vídeo ou com menos de 1 s;
     `RequestMoments` põe um job `acervo.moments` na fila (`MarkMoments`). Os limites (1 minuto, 10 minutos
-    automáticos, 5 s entre quadros, 30 folhas) estão em `find_moments.py`.
+    automáticos, 5 s entre quadros, 30 folhas) estão em `find_moments.py`. `SearchAcervo` busca nas fichas (SQL com
+    `websearch_to_tsquery` e `unaccent`) e devolve os momentos que bateram; `SearchMediaProviders` busca nos bancos
+    ligados e marca o que já está no acervo; `ImportFromProvider` cria a ficha pendente e um job `acervo.import`, e
+    `ImportMediaFile` baixa, guarda no acervo e pede a ficha. Os algoritmos usam os mesmos services.
   - **`jobs`**, **`events`**, **`costs`:** fila, histórico e custo das chamadas à IA (`MonthSpend` soma o mês).
 - **`app/algorithms/`:** os algoritmos de geração. `base.py` define o contrato: campos do formulário, etapas de
   preparação (uma vez por geração), a etapa de roteiro, as etapas de render (uma vez por rede), o template que mostra

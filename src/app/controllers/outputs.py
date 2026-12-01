@@ -128,5 +128,5 @@ def export(request: Request, output_id: int, session: DatabaseSession):
     except ActionNotAllowed as error:
         return back(request, output, str(error), "danger")
     if requested is None:
-        return back(request, output, "WebDAV desligado: preencha WEBDAV_URL no .env.", "warning")
+        return back(request, output, "WebDAV desligado: preencha o endereço nas Configurações.", "warning")
     return back(request, output, "Envio para o WebDAV na fila.")

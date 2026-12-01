@@ -73,7 +73,7 @@ def test_rejects_paths_outside_and_name_clashes(client, acervo):
 def test_webdav_storage_without_url_shows_warning(client, monkeypatch):
     monkeypatch.setattr(studio_settings(), "acervo_storage", "webdav")
     monkeypatch.setattr(studio_settings(), "webdav_url", "")
-    assert "WEBDAV_URL está vazio" in client.get("/acervo").text
+    assert "endereço do WebDAV está vazio" in client.get("/acervo").text
 
 
 @needs_webdav

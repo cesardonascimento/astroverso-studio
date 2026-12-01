@@ -43,7 +43,7 @@ def join(*parts: str) -> str:
 def open_storage() -> AcervoStorage:
     storage = acervo_storage()
     if storage is None:
-        raise InvalidAcervoItem("O acervo está no WebDAV, mas o WEBDAV_URL está vazio no .env.")
+        raise InvalidAcervoItem("O acervo está no WebDAV, mas o endereço do WebDAV está vazio nas Configurações.")
     return storage
 
 

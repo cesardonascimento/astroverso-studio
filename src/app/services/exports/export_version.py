@@ -19,7 +19,7 @@ class ExportVersion:
     def execute(self, output: Output) -> str:
         connection = webdav_connection()
         if connection is None:
-            raise RuntimeError("WebDAV não configurado (WEBDAV_URL vazio)")
+            raise RuntimeError("WebDAV não configurado (endereço vazio nas Configurações)")
         export = self.session.scalars(select(Export).join(OutputVersion)
                                       .where(OutputVersion.output_id == output.id, Export.state == ExportState.PENDING)
                                       .order_by(Export.id.desc()).limit(1)).first()

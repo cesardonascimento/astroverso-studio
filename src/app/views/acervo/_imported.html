@@ -1,0 +1,5 @@
+{% if problem %}
+<div class="text-danger small">{{ problem }}</div>
+{% else %}
+<a class="badge bg-blue-lt" href="/acervo?path={{ item.path.rsplit('/', 1)[0] | urlencode }}">trazendo para {{ item.path.rsplit('/', 1)[0] }}…</a>
+{% endif %}

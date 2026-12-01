@@ -1,0 +1,43 @@
+{% from "macros.html" import icon %}
+{% if not results %}
+<div class="empty">
+  <p class="empty-title">Nenhum banco de mídia para esta busca</p>
+  <p class="empty-subtitle text-secondary">Cadastre um banco (Pexels, Pixabay…) que busque {{ {"video": "vídeos", "image": "imagens", "audio": "áudios"}[kind] }} nas <a href="/settings#media-providers">Configurações</a>.</p>
+</div>
+{% endif %}
+{% for result in results %}
+<div class="{% if not loop.last %}mb-5{% endif %}">
+  <h3 class="mb-3">{{ result.provider.name }}{% if result.hits %} <span class="text-secondary fw-normal">({{ result.hits | length }})</span>{% endif %}</h3>
+  {% if result.problem %}
+  <div class="alert alert-danger">{{ result.problem }}</div>
+  {% elif not result.hits %}
+  <div class="text-secondary">Nenhum resultado.</div>
+  {% else %}
+  <div class="row row-cards">
+    {% for hit in result.hits %}
+    <div class="col-sm-6 col-lg-4 col-xl-3">
+      <div class="card card-sm">
+        {% if hit.preview %}<img class="card-img-top acervo-preview" src="{{ hit.preview }}" alt="{{ hit.title or hit.id }}" loading="lazy">{% endif %}
+        <div class="card-body">
+          <div class="text-truncate fw-medium" title="{{ hit.title }}">{{ hit.title or (result.provider.name ~ " " ~ hit.id) }}</div>
+          <div class="text-secondary small mb-3">{% if hit.width %}{{ hit.width }}×{{ hit.height }}{% endif %}{% if hit.duration %} · {{ hit.duration | clock }}{% endif %}{% if hit.page %} · <a href="{{ hit.page }}" target="_blank" rel="noopener">ver no site</a>{% endif %}</div>
+          {% if result.imported[hit.id] %}
+          <a class="badge bg-green-lt" href="/acervo/item?path={{ result.imported[hit.id] | urlencode }}">já no acervo</a>
+          {% else %}
+          <form hx-post="/acervo/import" hx-swap="outerHTML">
+            <input type="hidden" name="provider_id" value="{{ result.provider.id }}">
+            <input type="hidden" name="kind" value="{{ kind }}">
+            <input type="hidden" name="hit_id" value="{{ hit.id }}">
+            <input type="hidden" name="download_url" value="{{ hit.download }}">
+            <input type="hidden" name="query" value="{{ query }}">
+            <button class="btn btn-sm w-100">{{ icon("download", "icon me-1") }}Trazer para o acervo</button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endfor %}

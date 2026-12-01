@@ -7,7 +7,7 @@ from sqlalchemy import func
 from app.ai.claude import ClaudeCallFailed
 from app.lib.database import open_session
 from app.models import Job, JobState, MediaItem, MediaState
-from app.services.acervo import MOMENTS_STEP, DescribeMediaItem, MarkMoments
+from app.services.acervo import IMPORT_STEP, MOMENTS_STEP, DescribeMediaItem, ImportMediaFile, MarkMoments
 from app.services.costs import RecordLlmCall
 
 log = logging.getLogger(__name__)
@@ -26,8 +26,12 @@ class RunMediaJob:
         try:
             with open_session(self.database_url) as session:
                 job = session.get(Job, job_id)
-                step = MarkMoments if job.step == MOMENTS_STEP else DescribeMediaItem
-                step(session, self.workspace).execute(session.get(MediaItem, job.media_item_id))
+                item = session.get(MediaItem, job.media_item_id)
+                if job.step == IMPORT_STEP:
+                    ImportMediaFile(session, self.workspace).execute(item, job.payload["url"])
+                else:
+                    step = MarkMoments if job.step == MOMENTS_STEP else DescribeMediaItem
+                    step(session, self.workspace).execute(item)
                 job.state = JobState.DONE
                 job.locked_until = None
                 job.last_error = None
