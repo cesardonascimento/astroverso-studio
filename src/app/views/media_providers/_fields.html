@@ -33,7 +33,7 @@
               <li><code>results</code>: onde fica a lista de resultados na resposta.</li>
               <li><code>id</code> e <code>download</code> (obrigatórios); <code>preview</code>, <code>title</code>, <code>width</code>, <code>height</code>, <code>duration</code> e <code>page</code> (opcionais): onde cada coisa fica dentro de um resultado.</li>
             </ul>
-            <p class="mb-2">Os caminhos usam ponto (<code>src.original</code>) e colchetes numa lista: <code>[0]</code> ou <code>[first]</code> pega o primeiro, <code>[best]</code> pega o de maior resolução até 1920 px (pela <code>width</code> e <code>height</code> de cada item).</p>
+            <p class="mb-2">Os caminhos usam ponto (<code>src.original</code>) e colchetes numa lista: <code>[0]</code> ou <code>[first]</code> pega o primeiro, <code>[best]</code> pega o de maior resolução até 1920 px (pela <code>width</code> e <code>height</code> de cada item). Os dois também valem num objeto de qualidades: <code>videos.[best].url</code>.</p>
             <p class="mb-0">Exemplo:</p>
             <pre class="mt-2 mb-0">{{ provider_example }}</pre>
           </div>

@@ -354,7 +354,8 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
     faixa de bytes, move, apaga e testa a conexão.
   - **`lib/media_providers`:** busca genérica numa API de mídia a partir de um `ProviderSpec` (URL com `{query}`,
     `{page}` e `{per_page}`, chave no cabeçalho ou na URL) e lê cada resultado pelos caminhos do mapeamento com
-    `read_path`: ponto entre chaves e colchetes nas listas (`[0]`, `[first]`, `[best]`, a maior resolução até 1920 px).
+    `read_path`: ponto entre chaves e colchetes nas listas (`[0]`, `[first]`, `[best]`, a maior resolução até 1920 px; os dois últimos também num objeto de
+    qualidades, como `videos.[best].url`).
     `FetchProviderSample` traz uma resposta real resumida (2 itens por lista), usada para corrigir o mapeamento.
   - **`lib/storage.py`:** `ObjectStream` e `FolderEntry`, os tipos que o S3 e o WebDAV devolvem iguais.
   - **`lib/media.py`:** `Word` e `Segment`, os tipos que circulam entre `lib/` e `ai/`.

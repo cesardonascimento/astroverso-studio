@@ -53,6 +53,13 @@ def test_read_path_follows_keys_indexes_and_best():
     assert read_path(PEXELS_LIKE, "videos[0].video_files[best].link") == "https://site/101-hd.mp4"
     only_big = [{"link": "x", "width": 3840, "height": 2160}, {"link": "y", "width": 2560, "height": 1440}]
     assert read_path({"f": only_big}, "f[best].link") == "y"
+    qualities = {"videos": {"large": {"url": "4k", "width": 3840, "height": 2160},
+                            "medium": {"url": "hd", "width": 1920, "height": 1080},
+                            "tiny": {"url": "sd", "width": 640, "height": 360}}}
+    assert read_path(qualities, "videos.[best].url") == "hd"
+    assert read_path(qualities, "videos[best].width") == 1920
+    assert read_path(qualities, "videos.[first].url") == "4k"
+    assert read_path(qualities, "videos[0]") is None
 
 
 def test_search_maps_fields_and_sends_key_in_header():

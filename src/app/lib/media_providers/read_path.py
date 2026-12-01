@@ -23,6 +23,8 @@ def read_path(data: Any, path: str) -> Any:
 
 
 def _select(items: Any, selector: str) -> Any:
+    if isinstance(items, dict) and selector in ("first", "best"):
+        items = list(items.values())
     if not isinstance(items, list) or not items:
         return None
     if selector == "first":

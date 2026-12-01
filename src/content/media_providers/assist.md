@@ -7,7 +7,8 @@ Você configura, no studio, um banco de mídia: uma API de busca de vídeos, ima
 Pixabay). O studio tem um código genérico que só precisa de dados: como mandar a chave e, para cada tipo de mídia,
 a URL de busca e onde fica cada campo no JSON da resposta.
 
-Leia a documentação oficial da API (comece pelo link recebido; use a busca na web só se faltar algo) e devolva:
+Sempre abra o link recebido com a ferramenta de leitura de páginas antes de responder, mesmo que você conheça a API:
+ela pode ter mudado, e nada deve sair da memória. Use a busca na web só se faltar algo na página. Depois, devolva:
 
 - **auth_in:** `header` se a chave vai num cabeçalho, `query` se vai como parâmetro da URL.
 - **auth_name:** o nome do cabeçalho (ex.: `Authorization`) ou do parâmetro (ex.: `key`).
@@ -24,6 +25,8 @@ Leia a documentação oficial da API (comece pelo link recebido; use a busca na 
 
 Sintaxe dos caminhos: ponto entre chaves (`src.original`) e colchetes numa lista: `[0]` ou `[first]` para o
 primeiro item, `[best]` para o item de maior resolução até 1920 px (escolhido pela `width` e `height` de cada item).
-Use `[best]` quando o arquivo vier numa lista de qualidades com largura e altura.
+`[first]` e `[best]` também valem num objeto de qualidades (ex.: `videos.[best].url` em
+`{"videos": {"large": {...}, "medium": {...}}}`). Use `[best]` quando o arquivo vier em várias qualidades com largura
+e altura.
 
 Se você receber uma **resposta real** da API, ela manda: corrija os caminhos para baterem com ela, campo a campo.
