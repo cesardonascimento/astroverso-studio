@@ -155,9 +155,6 @@ html[data-bs-theme="dark"] {
   --tblr-secondary: #8e8a9b;
   --tblr-secondary-color: #8e8a9b;
   --tblr-secondary-rgb: 142, 138, 155;
-  --tblr-border-radius: .625rem;
-  --tblr-border-radius-lg: .875rem;
-  --tblr-card-border-radius: .875rem;
 }
 
 html[data-bs-theme="dark"] body {
@@ -167,7 +164,6 @@ html[data-bs-theme="dark"] body {
 html[data-bs-theme="dark"] .card {
   background: var(--studio-surface);
   border-color: var(--studio-line);
-  border-radius: .875rem;
 }
 
 html[data-bs-theme="dark"] .navbar-vertical {
@@ -178,11 +174,6 @@ html[data-bs-theme="dark"] .navbar-vertical {
 html[data-bs-theme="dark"] .sidebar-spend {
   background: var(--studio-surface);
   border-color: var(--studio-line);
-  border-radius: .875rem;
-}
-
-html[data-bs-theme="dark"] .navbar-vertical .nav-link {
-  border-radius: .625rem;
 }
 
 html[data-bs-theme="dark"] .navbar-vertical[class*=navbar-expand] .navbar-nav .nav-item.active > .nav-link {
