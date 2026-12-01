@@ -155,3 +155,10 @@ html[data-bs-theme="dark"] .table {
 .network-setup ol { padding-left: 1.25rem; }
 .network-setup li { margin-bottom: .5rem; }
 .network-setup p:last-child { margin-bottom: 0; }
+
+.acervo-preview {
+  aspect-ratio: 9 / 16;
+  max-height: 320px;
+  object-fit: contain;
+  background: #000;
+}

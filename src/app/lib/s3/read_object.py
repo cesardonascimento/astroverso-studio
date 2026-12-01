@@ -1,16 +1,6 @@
-from collections.abc import Iterator
-from dataclasses import dataclass
-
 from botocore.client import BaseClient
 
-
-@dataclass
-class ObjectStream:
-    chunks: Iterator[bytes]
-    content_type: str
-    content_length: int
-    content_range: str | None
-    total_size: int
+from app.lib.storage import ObjectStream
 
 
 class ReadObject:

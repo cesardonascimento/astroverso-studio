@@ -59,6 +59,9 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
   S3. Player e download passam pelo app, que lê do S3.
 - **Conteúdo em `.md`, versionado:** prompts, redes, estratégias e presets de legenda ficam em `src/content/`. O
   banco guarda só o estado das gerações, versões de roteiro, eventos, envios e custos.
+- **Acervo:** material reutilizável (memes, imagens, músicas) em pastas, no S3 ou numa pasta do WebDAV
+  (`ACERVO_STORAGE`), alimentado à mão ou pelos algoritmos. O que for baixado da internet vai para o acervo, para não
+  buscar de novo.
 - **Fluxo:** algoritmo (hoje só o corte de vídeo do YouTube) → redes de destino, cada uma com uma estratégia (ou
   Auto) → geração → aprovação/edição do roteiro → resultado → envio por WebDAV (`yyyyMMddHHmm - título.mp4` + `.txt`
   com legenda e hashtags).

@@ -1,5 +1,6 @@
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -49,6 +50,9 @@ class Settings(BaseSettings):
     webdav_user: str = ""
     webdav_password: str = ""
     webdav_dir: str = "Studio"
+
+    acervo_storage: Literal["s3", "webdav"] = "s3"
+    acervo_dir: str = "Acervo"
 
     @property
     def database_url(self) -> str:

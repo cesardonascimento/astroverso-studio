@@ -23,7 +23,7 @@ def test_top_menu_and_user_menu(client):
     page = client.get("/generations/new").text
     menu = page[page.index('id="menu"'):page.index("</ul>", page.index('id="menu"'))]
     labels = re.findall(r'<span class="nav-link-title">([^<]+)</span>', menu)
-    assert labels == ["Dashboard", "Gerações", "Estudos", "Crescimento", "Contas", "Estratégias"]
+    assert labels == ["Dashboard", "Gerações", "Estudos", "Crescimento", "Contas", "Estratégias", "Acervo"]
     assert re.search(r'<li class="nav-item active">\s*<a class="nav-link" href="/generations">', page)
     user_menu = page[page.index('class="dropdown-menu dropdown-menu-end'):page.index('id="menu"')]
     assert "Instância" in user_menu and 'hx-get="/costs/month"' in user_menu

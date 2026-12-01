@@ -133,6 +133,12 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
 - **Gasto do mês:** o menu do usuário (o avatar no canto do menu do topo) mostra o ícone do Claude e quanto o studio
   gastou com ele desde o dia 1 do mês (no fuso de `TZ`), somando o custo de cada chamada registrada (tokens e buscas).
   Atualiza sozinho a cada minuto. Gastos feitos com a mesma chave fora do studio não entram.
+- **Acervo:** pastas de material reutilizável nas criações (memes, imagens, músicas, vídeos), para não buscar o
+  mesmo arquivo de novo. Fica no S3 (`ACERVO_STORAGE=s3`, dentro de `ACERVO_DIR` no bucket) ou numa pasta do WebDAV
+  (`webdav`, que pode estar em outro PC, como um Nextcloud), com o mesmo endereço do envio. A página navega pelas
+  pastas, cria pastas, envia vários arquivos de uma vez (um nome repetido ganha ` (2)`), renomeia, apaga e mostra a
+  prévia de vídeos, imagens e áudios. Também dá para alimentar à mão: um arquivo copiado direto na pasta (a do
+  versitygw em `S3_DATA_DIR/<bucket>/<ACERVO_DIR>/`, ou a pasta sincronizada do WebDAV) aparece sozinho.
 - **Configurações:** a página mostra o que está no `.env` (segredos mascarados), se o Whisper está na GPU ou na CPU,
   e testa a conexão com o WebDAV.
 - **Estratégias editáveis pelo site:** criar, editar (com prévia do markdown), apagar, importar e exportar no formato
@@ -249,6 +255,8 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
 | `YOUTUBE_COOKIES_FILE` | Cookies do navegador, se o YouTube pedir login. Vazio na maioria dos casos |
 | `YOUTUBE_API_KEY` | Chave da YouTube Data API (grátis): https://console.cloud.google.com → APIs e serviços → ative a "YouTube Data API v3" → Credenciais → Criar chave de API. Vazia, os Assuntos seguem sem os vídeos mais populares |
 | `WEBDAV_*` | Destino dos vídeos prontos (Nextcloud ou outro WebDAV). `WEBDAV_URL` vazio desliga o envio |
+| `ACERVO_STORAGE` | Onde fica o acervo: `s3` (no bucket) ou `webdav` (no mesmo WebDAV do envio, que precisa estar ligado) |
+| `ACERVO_DIR` | Pasta do acervo, dentro do bucket ou do WebDAV |
 
 ## Como desenvolver
 
@@ -304,12 +312,15 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
 - **`app/lib/`:** integração com o que é de fora e não é IA. Recebe parâmetros e devolve resultados, sem conhecer
   models nem services. Cada operação é uma classe com `execute`.
   - **`lib/database`:** abre sessões e aplica as migrações.
-  - **`lib/s3`:** garante o bucket, envia, baixa, lê (com faixa de bytes, para o player) e apaga objetos.
+  - **`lib/s3`:** garante o bucket, envia, baixa, lê (com faixa de bytes, para o player) e apaga objetos; lista uma
+    pasta, cria pasta e move ou apaga uma pasta inteira (`ListFolder`, `CreateFolder`, `MoveTree`, `DeleteTree`).
   - **`lib/youtube`:** baixa o vídeo (até 1080p, preferindo H.264) e as legendas do YouTube com tempo por palavra, e
     lê os vídeos mais populares de um país pela YouTube Data API (`FetchPopularVideos`).
   - **`lib/ffmpeg`:** mede vídeos, extrai o áudio, monta o corte vertical 1080x1920 (layouts `crop`, `fit_blur`,
     `split` ou `auto`), queima as legendas ASS palavra por palavra, normaliza o volume e confere a qualidade.
-  - **`lib/webdav`:** cria pastas, confere se um arquivo existe, envia e testa a conexão.
+  - **`lib/webdav`:** cria pastas, confere se um arquivo existe, envia, lista uma pasta (`PROPFIND`), lê com faixa de
+    bytes, move, apaga e testa a conexão.
+  - **`lib/storage.py`:** `ObjectStream` e `FolderEntry`, os tipos que o S3 e o WebDAV devolvem iguais.
   - **`lib/media.py`:** `Word` e `Segment`, os tipos que circulam entre `lib/` e `ai/`.
   - **`lib/content`:** lê e grava os `.md` com cabeçalho (frontmatter).
   - **`lib/countries`:** a lista de países (código ISO 3166 e nome em português) usada nos mercados-alvo.
@@ -369,6 +380,9 @@ Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `
     texto é escapado).
   - **`exports`:** põe o envio na fila e envia a versão (vídeo + `.txt`) sem sobrescrever.
   - **`settings`:** monta o resumo da página de configurações.
+  - **`acervo`:** lista, cria pasta, envia, renomeia, apaga e abre arquivos do acervo, sem saber se ele está no S3 ou
+    no WebDAV: `dependencies.acervo_storage()` monta as operações do lado escolhido em `ACERVO_STORAGE`. Os caminhos
+    são limpos (`..` e barras no nome são recusados) e nada é sobrescrito.
   - **`jobs`**, **`events`**, **`costs`:** fila, histórico e custo das chamadas à IA (`MonthSpend` soma o mês).
 - **`app/algorithms/`:** os algoritmos de geração. `base.py` define o contrato: campos do formulário, etapas de
   preparação (uma vez por geração), a etapa de roteiro, as etapas de render (uma vez por rede), o template que mostra
