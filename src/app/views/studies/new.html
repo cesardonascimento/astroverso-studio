@@ -35,6 +35,10 @@
           <div class="form-hint mt-2">Quanto menos itens, mais barato.{% if spec.carries_unselected %} O que ficar de fora é copiado do estudo anterior e mostra a data em que foi medido.{% else %} Cada rede marcada tem a própria pesquisa do que está em alta nela.{% endif %}</div>
         </div>
       </div>
+      <div class="mt-3 d-flex justify-content-end gap-2">
+        <a class="btn" href="/studies/{{ view }}">Voltar</a>
+        <button class="btn btn-primary">{{ icon("refresh", "icon me-1") }}Rodar estudo</button>
+      </div>
     </div>
     <div class="col-lg-5">
       <div class="card">
@@ -64,10 +68,6 @@
         </div>
       </div>
     </div>
-  </div>
-  <div class="mt-3 d-flex justify-content-end gap-2">
-    <a class="btn" href="/studies/{{ view }}">Voltar</a>
-    <button class="btn btn-primary">{{ icon("refresh", "icon me-1") }}Rodar estudo</button>
   </div>
 </form>
 {% endblock %}

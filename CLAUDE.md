@@ -95,7 +95,8 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
 - **Título e subtítulo:** toda página tem título e subtítulo (`block subtitle` do `layout.html`, o `page-subtitle` do
   Tabler): uma frase curta dizendo para que serve a página.
 - **Botões de ação:** no fim de um formulário ou etapa, os botões ficam à direita, com o de confirmar por último
-  (mais à direita) e o de voltar ou cancelar à esquerda dele.
+  (mais à direita) e o de voltar ou cancelar à esquerda dele. Numa tela com coluna lateral (parâmetros, dados), eles
+  ficam no fim da coluna do formulário principal, alinhados à direita dela.
 - **Respiro:** espaçamento generoso entre e dentro dos componentes. Não encavalar muitos itens na mesma linha: o que
   não cabe com folga vai para uma linha abaixo.
 - **Primeira vista enxuta:** só o mais relevante aparece de cara. Blocos grandes de informação (tabelas, listas,
