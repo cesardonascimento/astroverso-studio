@@ -54,3 +54,10 @@ def test_archived_account_leaves_list_but_keeps_page(client):
     client.post(f"/accounts/{account_id}/archive")
     assert "Cortes de ciência" not in client.get("/accounts").text
     assert "arquivada" in client.get(f"/accounts/{account_id}").text
+
+
+def test_new_account_shows_every_network_with_its_setup_tutorial(client):
+    page = client.get("/accounts/new").text
+    for network in ("tiktok", "youtube", "instagram", "facebook", "kwai"):
+        assert f'value="{network}"' in page and f"x-show=\"network === '{network}'\"" in page
+    assert "Como preparar a conta no" in page and "Programa de Parcerias" in page and "<ol>" in page

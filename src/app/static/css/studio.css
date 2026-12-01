@@ -150,3 +150,8 @@ html[data-bs-theme="dark"] .form-select {
 html[data-bs-theme="dark"] .table {
   --tblr-table-bg: transparent;
 }
+
+.network-setup summary { cursor: pointer; }
+.network-setup ol { padding-left: 1.25rem; }
+.network-setup li { margin-bottom: .5rem; }
+.network-setup p:last-child { margin-bottom: 0; }

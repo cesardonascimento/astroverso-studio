@@ -39,7 +39,9 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
   sobrescreve: um nome repetido ganha ` (2)`. Uma falha no envio não estraga o vídeo e dá para enviar de novo.
 - **Contas:** cada página ou canal que você tem nas redes, com várias contas na mesma rede. Cada conta tem os
   mercados-alvo (países) e um histórico de medições (seguidores e views em 30 dias), digitadas à mão por enquanto.
-  Uma conta arquivada sai da lista, mas o histórico fica.
+  Uma conta arquivada sai da lista, mas o histórico fica. Ao cadastrar, um tutorial curto da rede escolhida mostra
+  como preparar a conta (tipo de conta, país, programa de ganho e requisitos), com fontes e data, em
+  `content/networks/<rede>/setup.md`.
 - **Estudos de mercado:** o Claude pesquisa na web (busca da própria API) e dá a cada item um termômetro de 0 a 100,
   que vira um nível: baixo, médio, alto ou bombando. Cada visão é atualizada à parte, com o botão **Atualizar
   estudo**, e roda na fila. Antes de rodar, você marca o que atualizar e ajusta a pesquisa (modelo, máximo de buscas

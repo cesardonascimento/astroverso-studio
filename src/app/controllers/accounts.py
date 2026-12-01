@@ -11,6 +11,7 @@ from app.services.accounts import (AccountForm, ArchiveAccount, GetAccount, Inva
                                    RecordMetrics, SaveAccount)
 from app.services.catalog import ListNetworks
 from app.services.growth import AdvanceAccountPlan, DescribePlanProgress, GetAccountPlans
+from app.services.strategies import RenderMarkdown
 
 router = APIRouter()
 
@@ -24,8 +25,10 @@ def load(session: Session, account_id: int) -> Account:
 
 def editor(request: Request, form: AccountForm, account_id: int | None = None, error: str | None = None,
            status_code: int = 200):
+    networks = ListNetworks().execute()
     return templates.TemplateResponse(request, "accounts/edit.html", {
-        "form": form, "account_id": account_id, "error": error, "networks": ListNetworks().execute(),
+        "form": form, "account_id": account_id, "error": error, "networks": networks,
+        "setups": {network.id: RenderMarkdown().execute(network.setup) for network in networks if network.setup},
         "countries": ListCountries().execute()}, status_code=status_code)
 
 

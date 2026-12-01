@@ -22,6 +22,7 @@ class Network:
     subtitle_preset: str
     layout: str
     guidance: str
+    setup: str = ""
     strategies: list[Strategy] = field(default_factory=list)
 
 
