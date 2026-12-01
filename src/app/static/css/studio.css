@@ -162,3 +162,44 @@ html[data-bs-theme="dark"] .table {
   object-fit: contain;
   background: #000;
 }
+
+a[href],
+button,
+summary,
+select,
+.btn,
+.dropdown-item,
+.nav-link,
+.form-check-label,
+.form-selectgroup-label,
+.form-check-input,
+.form-select,
+input[type="checkbox"],
+input[type="radio"],
+input[type="file"],
+input[type="submit"],
+input[type="range"],
+input[type="color"],
+[role="button"],
+[data-bs-toggle],
+[data-bs-dismiss],
+[onclick],
+[hx-get]:not([hx-trigger]),
+[hx-post]:not([hx-trigger]),
+[hx-trigger*="click"],
+[\@click],
+[\@click\.prevent],
+[x-on\:click] {
+  cursor: pointer;
+}
+
+button:disabled,
+.btn.disabled,
+.btn:disabled,
+.dropdown-item.disabled,
+fieldset:disabled .btn,
+input:disabled,
+select:disabled,
+[aria-disabled="true"] {
+  cursor: not-allowed;
+}
