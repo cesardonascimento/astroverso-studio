@@ -6,6 +6,8 @@
 {% block subtitle %}O estilo que todas as thumbs deste canal seguem, para os vídeos terem a mesma cara.{% endblock %}
 {% block content %}
 {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+{% if suggested %}<div class="alert alert-info">O formulário foi preenchido com a sugestão da pesquisa. Confira e salve.</div>
+{% else %}{% include "thumbnails/_suggestion.html" %}{% endif %}
 {% if channel.style %}
 <details class="card card-body mb-4">
   <summary class="text-secondary">{{ icon("photo", "icon me-1") }}Prévia da identidade salva</summary>

@@ -134,7 +134,10 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
   os vídeos dele seguem: um modelo do catálogo (rosto e texto, antes e depois, montagem), a fonte, as cores do texto,
   de realce e de destaque, o logo ou selo com a posição, uma thumb de referência que serve de inspiração e as notas do
   estilo. O card do canal mostra a prévia renderizada com um texto de exemplo, sem custo: com a pessoa da thumb de
-  referência, recortada na fila, ou com uma silhueta.
+  referência, recortada na fila, ou com uma silhueta. **Pesquisar o estilo** pede ao Claude, com busca na web, as
+  thumbs dos canais que dão certo no nicho (do plano da conta) e nos mercados do canal; ele sugere modelo, fonte,
+  cores e notas, com os precedentes e as páginas citadas (marcado como inferido quando não acha precedentes).
+  **Usar sugestão** preenche o formulário para conferir e salvar.
 - **Thumbs:** thumbs de vídeos longos do YouTube, no menu do topo. O pedido leva o vídeo (do acervo, por envio,
   que entra na pasta `thumbs/` do acervo, ou por link do YouTube), o canal (opcional: com ele, vale a identidade do
   canal; sem ele, um modelo de estilo), a thumb de referência (opcional, só para esse pedido), o título e as
@@ -347,7 +350,8 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
     algoritmos de thumb que entendem o layout; hoje só `quadros`), `font`, `composition`, `evidence`, as cores padrão
     e o layout no cabeçalho, e as regras para o Claude no corpo; `thumbnails/fonts/`: as fontes livres (OFL), com a
     licença de cada uma; `thumbnails/analyze.md`, `thumbnails/pick.md` e `thumbnails/revise.md`: os prompts da
-    análise do vídeo, da escolha dos quadros e da alteração de uma variante;
+    análise do vídeo, da escolha dos quadros e da alteração de uma variante; `thumbnails/suggest_style.md`: o da
+    pesquisa do estilo de um canal;
   - `networks/<rede>/thumbnail.md`: tamanho, peso e formatos da thumb da rede, com as fontes no corpo. Só as redes
     com esse arquivo têm identidade de thumb;
   - `studies/<visão>.md`: o prompt de cada visão de estudo, com `name` e `description` no cabeçalho, mais o que dá
@@ -534,8 +538,8 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   preparação → roteiro de cada rede → aprovação (ou direto, com `auto_approve` e nas revisões) → render → pronto →
   envio WebDAV. O envio é uma etapa do sistema (`worker/export_step.py`), igual para todos os algoritmos. Um job com
   `study_id` é um estudo de mercado (`worker/run_study_job.py`), com as mesmas tentativas; um com `media_item_id`
-  é a ficha de um arquivo do acervo (`worker/run_media_job.py`); o passo `cutout_reference` recorta a pessoa da thumb
-  de referência de um canal (`worker/run_channel_job.py`); um com `thumbnail_id` é uma etapa de thumb
+  é a ficha de um arquivo do acervo (`worker/run_media_job.py`); os passos de canal (`worker/run_channel_job.py`) recortam a
+  pessoa da thumb de referência (`cutout_reference`) e pesquisam o estilo sugerido (`suggest_thumbnail_style`); um com `thumbnail_id` é uma etapa de thumb
   (`worker/run_thumbnail_job.py`), que põe a seguinte na fila, com as mesmas tentativas.
 
 ### Como criar um algoritmo

@@ -59,3 +59,13 @@ class CutoutState:
     DONE = "done"
     NO_PERSON = "no_person"
     FAILED = "failed"
+
+
+SUGGEST_STYLE_STEP = "suggest_thumbnail_style"
+SUGGESTION_KEY = "suggestion"
+
+
+class SuggestionState:
+    PENDING = "pending"
+    DONE = "done"
+    FAILED = "failed"

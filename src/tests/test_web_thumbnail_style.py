@@ -3,8 +3,11 @@ import io
 import pytest
 from PIL import Image
 
-from app.models import Account
+from app.ai.claude import ClaudeCallFailed, ClaudeUsage, StructuredResult, WebSource
+from app.models import Account, Job, LlmCall
 from app.services.catalog import GetNetwork, ListThumbnailStyles
+from app.services.thumbnails import SUGGEST_STYLE_STEP
+from app.worker.run_job import RunJob
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 64
 STYLE = {"style": "rosto-texto", "text_color": "#ffffff", "highlight_color": "#00ff00", "accent_color": "#ff0000",
@@ -101,3 +104,66 @@ def logo_png() -> bytes:
     buffer = io.BytesIO()
     Image.new("RGBA", (200, 200), "#FF0000").save(buffer, "PNG")
     return buffer.getvalue()
+
+
+class FakeResearch:
+    def __init__(self, calls: list):
+        self.calls = calls
+
+    def execute(self, system, user, output, web_search=None, images=None):
+        self.calls.append((user, web_search))
+        value = output.model_validate({
+            "style": "antes-depois", "font": "Bebas Neue", "text_color": "#FFFFFF", "highlight_color": "#00E5FF",
+            "accent_color": "nada", "notes": "texto em pergunta", "reasoning": "o nicho usa contraste",
+            "evidence": "pesquisado",
+            "precedents": [{"channel": "Canal A", "url": "https://exemplo.test/a", "observation": "antes e depois"},
+                           {"channel": "Canal B", "url": "javascript:alert(1)", "observation": "inventado"}]})
+        usage = ClaudeUsage("claude-sonnet-5-5", 5000, 800, 10, web_searches=3)
+        return StructuredResult(value, usage, [WebSource("https://exemplo.test/a", "Análise do canal A")])
+
+
+def test_research_suggests_a_style_that_fills_the_form(client, session, channel, database_url, tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr("app.services.thumbnails.suggest_channel_style.study_generator",
+                        lambda model, effort: FakeResearch(calls))
+    assert "Pesquisar o estilo" in client.get(f"/accounts/{channel}/thumbnails").text
+    client.post(f"/accounts/{channel}/thumbnails", data=STYLE)
+    client.post(f"/accounts/{channel}/thumbnails/suggest")
+    assert "Pesquisando" in client.get(f"/accounts/{channel}/thumbnails/suggestion").text
+    assert "já está na fila" in client.post(f"/accounts/{channel}/thumbnails/suggest").text
+
+    job = session.query(Job).filter_by(step=SUGGEST_STYLE_STEP).one()
+    job.attempts = 1
+    session.commit()
+    RunJob(database_url, tmp_path).execute(job.id)
+    session.expire_all()
+
+    suggestion = session.get(Account, channel).thumbnail_style["suggestion"]
+    assert suggestion["state"] == "done" and suggestion["style"] == "antes-depois" and suggestion["accent_color"] == ""
+    assert suggestion["evidence"] == "pesquisado" and [item["verified"] for item in suggestion["precedents"]] == [
+        True, False]
+    assert "BR" == calls[0][1].country and "sempre uma pergunta" in calls[0][0] and "Bebas Neue" in calls[0][0]
+    assert session.query(LlmCall).filter_by(step="thumbnails.style").count() == 1
+    page = client.get(f"/accounts/{channel}/thumbnails").text
+    assert "Sugestão da pesquisa" in page and "javascript:" not in page and "Análise do canal A" in page
+
+    filled = client.get(f"/accounts/{channel}/thumbnails?use_suggestion=true").text
+    assert "preenchido com a sugestão" in filled
+    assert 'value="antes-depois" class="form-selectgroup-input" checked' in filled
+    assert "texto em pergunta" in filled and "#00E5FF" in filled
+    assert session.get(Account, channel).thumbnail_style["style"] == "rosto-texto"
+
+
+def test_failed_research_shows_the_error(client, session, channel, database_url, tmp_path, monkeypatch):
+    def refuse(model, effort):
+        raise ClaudeCallFailed("chave recusada", ClaudeUsage("claude-sonnet-5-5"), permanent=True)
+
+    monkeypatch.setattr("app.services.thumbnails.suggest_channel_style.study_generator", refuse)
+    client.post(f"/accounts/{channel}/thumbnails/suggest")
+    job = session.query(Job).filter_by(step=SUGGEST_STYLE_STEP).one()
+    job.attempts = 1
+    session.commit()
+    RunJob(database_url, tmp_path).execute(job.id)
+    session.expire_all()
+    assert session.get(Account, channel).thumbnail_style["suggestion"]["state"] == "failed"
+    assert "chave recusada" in client.get(f"/accounts/{channel}/thumbnails").text

@@ -12,7 +12,7 @@ from app.models import Account, MediaItem, Thumbnail
 from app.services.acervo.upload_to_acervo import AcervoUpload, UploadToAcervo
 from app.services.catalog import GetNetwork, GetThumbnailStyle
 from app.services.jobs import EnqueueJob
-from app.services.thumbnails.channel_style import ImageUpload, InvalidChannelStyle
+from app.services.thumbnails.channel_style import SUGGESTION_KEY, ImageUpload, InvalidChannelStyle
 from app.services.thumbnails.store_request_image import StoreRequestImage
 
 UPLOAD_FOLDER = "thumbs"
@@ -69,7 +69,8 @@ class CreateThumbnail:
 
     def _look(self, account: Account | None, style_id: str) -> dict:
         if account is not None:
-            return {**account.thumbnail_style, "network": account.network}
+            identity = {key: value for key, value in account.thumbnail_style.items() if key != SUGGESTION_KEY}
+            return {**identity, "network": account.network}
         try:
             style = GetThumbnailStyle().execute(style_id)
         except LookupError as error:

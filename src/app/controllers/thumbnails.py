@@ -16,8 +16,9 @@ from app.services.thumbnails import (CHANNEL_IMAGES, LOGO_POSITIONS, ChannelStyl
                                      FindSourceVideos, GetThumbnail, ImageUpload, InvalidChannelStyle,
                                      InvalidThumbnail, ListThumbnailChannels, ListThumbnails, OpenChannelImage,
                                      OpenThumbnailFrame, OpenThumbnailImage, RenderChannelPreview,
-                                     RequestVariantEdit, RequestVariantRevision, RetryThumbnail, SaveChannelStyle, SendThumbnail, TakeEdit,
-                                     ThumbnailRequest, VariantEdit)
+                                     RequestStyleSuggestion, RequestVariantEdit, RequestVariantRevision,
+                                     RetryThumbnail, SaveChannelStyle, SendThumbnail, TakeEdit, ThumbnailRequest,
+                                     VariantEdit)
 
 router = APIRouter()
 
@@ -33,11 +34,12 @@ def load(session: Session, account_id: int) -> Account:
 
 
 def editor(request: Request, account: Account, form: ChannelStyleForm, error: str | None = None,
-           status_code: int = 200):
+           status_code: int = 200, suggested: bool = False):
     return templates.TemplateResponse(request, "thumbnails/channel_style.html", {
         "account": account, "form": form, "error": error, "styles": ListThumbnailStyles().execute(),
         "fonts": ListThumbnailFonts().execute(),
-        "positions": LOGO_POSITIONS, "channel": DescribeChannelStyle().execute(account)}, status_code=status_code)
+        "positions": LOGO_POSITIONS, "channel": DescribeChannelStyle().execute(account),
+        "suggested": suggested}, status_code=status_code)
 
 
 def image_upload(upload: UploadFile | None) -> ImageUpload | None:
@@ -47,9 +49,10 @@ def image_upload(upload: UploadFile | None) -> ImageUpload | None:
 
 
 @router.get("/accounts/{account_id}/thumbnails", response_class=HTMLResponse)
-def edit(request: Request, account_id: int, session: DatabaseSession):
+def edit(request: Request, account_id: int, session: DatabaseSession, use_suggestion: bool = False):
     account = load(session, account_id)
-    return editor(request, account, DescribeChannelStyle().execute(account).form)
+    return editor(request, account, DescribeChannelStyle().execute(account, use_suggestion).form,
+                  suggested=use_suggestion)
 
 
 @router.post("/accounts/{account_id}/thumbnails")
@@ -75,6 +78,24 @@ def preview(account_id: int, session: DatabaseSession):
     except LookupError as error:
         raise HTTPException(404, str(error)) from error
     return Response(image, media_type="image/jpeg", headers={"Cache-Control": "no-cache"})
+
+
+@router.post("/accounts/{account_id}/thumbnails/suggest")
+def suggest(request: Request, account_id: int, session: DatabaseSession):
+    load(session, account_id)
+    try:
+        RequestStyleSuggestion(session).execute(account_id)
+    except InvalidChannelStyle as error:
+        return redirect_with_flash(request, f"/accounts/{account_id}/thumbnails", str(error), "danger")
+    return redirect_with_flash(request, f"/accounts/{account_id}/thumbnails", "Pesquisa do estilo na fila.")
+
+
+@router.get("/accounts/{account_id}/thumbnails/suggestion", response_class=HTMLResponse)
+def suggestion(request: Request, account_id: int, session: DatabaseSession):
+    account = load(session, account_id)
+    return templates.TemplateResponse(request, "thumbnails/_suggestion.html", {
+        "account": account, "channel": DescribeChannelStyle().execute(account),
+        "styles": ListThumbnailStyles().execute()})
 
 
 @router.get("/accounts/{account_id}/thumbnails/{kind}")
