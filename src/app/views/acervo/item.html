@@ -1,18 +1,15 @@
 {% extends "layout.html" %}
-{% from "macros.html" import icon %}
+{% from "macros.html" import icon, breadcrumb %}
 {% block title %}{{ name }}{% endblock %}
+{% block breadcrumb %}
+{% set trail = namespace(items=[("Acervo", "/acervo")]) %}
+{% for part, part_path in crumbs %}{% set trail.items = trail.items + [(part, "/acervo?path=" ~ (part_path | urlencode))] %}{% endfor %}
+{{ breadcrumb(trail.items + [(name, "")]) }}
+{% endblock %}
 {% block heading %}{{ media.title if media and media.title else name }}{% endblock %}
 {% block subtitle %}A ficha do arquivo: o que ele mostra e as tags que os algoritmos usam para encontrá-lo.{% endblock %}
 {% block content %}
 {% set source = "/acervo/file?path=" ~ (path | urlencode) %}
-<ol class="breadcrumb breadcrumb-arrows mb-4">
-  <li class="breadcrumb-item"><a href="/acervo">{{ icon("folder", "icon me-1") }}Acervo</a></li>
-  {% for part, part_path in crumbs %}
-  <li class="breadcrumb-item"><a href="/acervo?path={{ part_path | urlencode }}">{{ part }}</a></li>
-  {% endfor %}
-  <li class="breadcrumb-item active"><a href="#">{{ name }}</a></li>
-</ol>
-
 {% if media and media.state in ("PENDING", "DESCRIBING") %}
 <div class="alert alert-info" hx-get="/acervo/item?path={{ path | urlencode }}" hx-trigger="every 5s" hx-select=".page-body" hx-target=".page-body" hx-swap="outerHTML">A ficha está sendo preenchida pelo Claude. Esta página atualiza sozinha.</div>
 {% elif media and media.state == "FAILED" %}

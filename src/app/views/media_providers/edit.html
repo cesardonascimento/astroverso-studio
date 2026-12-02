@@ -1,6 +1,7 @@
 {% extends "layout.html" %}
-{% from "macros.html" import icon %}
+{% from "macros.html" import icon, breadcrumb %}
 {% block title %}{{ provider.name if provider else "Novo banco de mídia" }}{% endblock %}
+{% block breadcrumb %}{{ breadcrumb([("Configurações", "/settings"), (provider.name if provider else "Novo banco de mídia", "")]) }}{% endblock %}
 {% block heading %}{{ provider.name if provider else "Novo banco de mídia" }}{% endblock %}
 {% block subtitle %}Uma API de busca com chave: onde buscar e onde ficam o link, a prévia e o tamanho de cada resultado.{% endblock %}
 {% block actions %}

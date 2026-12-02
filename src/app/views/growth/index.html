@@ -1,7 +1,8 @@
 {% extends "layout.html" %}
-{% from "macros.html" import icon %}
+{% from "macros.html" import icon, breadcrumb %}
 {% from "studies/_macros.html" import study_state %}
 {% block title %}Crescimento{% endblock %}
+{% block breadcrumb %}{{ breadcrumb([("Crescimento", "")]) }}{% endblock %}
 {% block heading %}Crescimento{% endblock %}
 {% block subtitle %}{{ guide.description }}{% endblock %}
 {% block actions %}

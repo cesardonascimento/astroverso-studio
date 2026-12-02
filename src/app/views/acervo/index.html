@@ -1,6 +1,7 @@
 {% extends "layout.html" %}
-{% from "macros.html" import icon %}
+{% from "macros.html" import icon, breadcrumb %}
 {% block title %}Acervo{% endblock %}
+{% block breadcrumb %}{{ breadcrumb([("Acervo", "")]) }}{% endblock %}
 {% block heading %}Acervo{% endblock %}
 {% block subtitle %}Material reutilizável nas criações, em pastas: memes, imagens, músicas e vídeos.{% endblock %}
 {% block actions %}

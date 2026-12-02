@@ -1,5 +1,7 @@
 {% extends "layout.html" %}
+{% from "macros.html" import breadcrumb %}
 {% block title %}Dashboard{% endblock %}
+{% block breadcrumb %}{{ breadcrumb([]) }}{% endblock %}
 {% block heading %}Dashboard{% endblock %}
 {% block subtitle %}O resumo do studio num só lugar.{% endblock %}
 {% block content %}

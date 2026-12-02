@@ -1,6 +1,7 @@
 {% extends "layout.html" %}
-{% from "macros.html" import icon, combobox %}
+{% from "macros.html" import icon, combobox, breadcrumb %}
 {% block title %}Configurações{% endblock %}
+{% block breadcrumb %}{{ breadcrumb([("Configurações", "")]) }}{% endblock %}
 {% block heading %}Configurações{% endblock %}
 {% block subtitle %}Chaves, contas e preferências do studio, guardadas no banco e valendo para todas as instâncias.{% endblock %}
 {% block content %}

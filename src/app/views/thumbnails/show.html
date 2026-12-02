@@ -1,8 +1,8 @@
 {% extends "layout.html" %}
-{% from "macros.html" import icon, network_logo, state_badge %}
+{% from "macros.html" import icon, network_logo, state_badge, breadcrumb %}
 {% set sent = thumbnail.history | selectattr("label", "equalto", "Envio") | list %}
 {% block title %}{{ thumbnail.title or "Thumb" }}{% endblock %}
-{% block pretitle %}<div class="page-pretitle">Thumbs{% if thumbnail.account %} · {{ network_logo(thumbnail.account.network) }}{{ thumbnail.account.name }}{% endif %}</div>{% endblock %}
+{% block breadcrumb %}{{ breadcrumb([("Thumbs", "/thumbnails"), (thumbnail.title or "Thumb %d" % thumbnail.id, "")]) }}{% endblock %}
 {% block heading %}{{ thumbnail.title or "Thumb %d" % thumbnail.id }}{% endblock %}
 {% block subtitle %}As variantes da thumb deste vídeo: escolha uma e baixe.{% endblock %}
 {% block actions %}

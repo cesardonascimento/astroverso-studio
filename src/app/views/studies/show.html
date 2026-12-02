@@ -1,8 +1,8 @@
 {% extends "layout.html" %}
-{% from "macros.html" import country_flag %}
+{% from "macros.html" import country_flag, breadcrumb %}
 {% from "studies/_macros.html" import study_state %}
 {% block title %}Estudo #{{ study.id }}{% endblock %}
-{% block pretitle %}<div class="page-pretitle"><a href="/studies/{{ study.view }}">Estudos · {{ prompt.name }}</a></div>{% endblock %}
+{% block breadcrumb %}{{ breadcrumb([("Estudos", "/studies"), (prompt.name, "/studies/" ~ study.view), ((country_flag(study.country) ~ "Estudo #" ~ study.id) if study.country else "Estudo #" ~ study.id, "")]) }}{% endblock %}
 {% block heading %}Estudo #{{ study.id }}{% if study.country %} · {{ country_flag(study.country) }}{{ country_names.get(study.country, study.country) }}{% endif %}{% endblock %}
 {% block subtitle %}As notas, as fontes e os parâmetros deste estudo.{% endblock %}
 {% block content %}

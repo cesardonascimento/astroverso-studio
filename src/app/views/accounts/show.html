@@ -1,7 +1,7 @@
 {% extends "layout.html" %}
-{% from "macros.html" import icon, network_logo %}
+{% from "macros.html" import icon, network_logo, breadcrumb %}
 {% block title %}{{ account.name }}{% endblock %}
-{% block pretitle %}<div class="page-pretitle">Contas · {{ network_logo(account.network) }}{{ networks.get(account.network, account.network) }}</div>{% endblock %}
+{% block breadcrumb %}{{ breadcrumb([("Contas", "/accounts"), (network_logo(account.network) ~ account.name, "")]) }}{% endblock %}
 {% block heading %}{{ account.name }}{% if account.handle %} <span class="text-secondary fw-normal">@{{ account.handle }}</span>{% endif %}{% endblock %}
 {% block subtitle %}O plano de crescimento e as medições desta conta.{% endblock %}
 {% block actions %}

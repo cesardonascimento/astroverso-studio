@@ -1,6 +1,7 @@
 {% extends "layout.html" %}
-{% from "macros.html" import icon, network_logo, state_badge %}
+{% from "macros.html" import icon, network_logo, state_badge, breadcrumb %}
 {% block title %}Thumbs{% endblock %}
+{% block breadcrumb %}{{ breadcrumb([("Thumbs", "")]) }}{% endblock %}
 {% block heading %}Thumbs{% endblock %}
 {% block subtitle %}Thumbs de vídeos longos do YouTube, criadas a partir do vídeo e do estilo de cada canal.{% endblock %}
 {% block actions %}

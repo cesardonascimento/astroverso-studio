@@ -47,3 +47,15 @@ def test_dashboard_is_the_home_page(client):
     page = client.get("/").text
     assert "Dashboard" in page and "Em construção" in page
     assert re.search(r'<li class="nav-item active">\s*<a class="nav-link" href="/">', page)
+
+
+def test_every_page_has_a_breadcrumb(client):
+    from app.config import APP_DIR
+
+    pages = [path for path in (APP_DIR / "views").rglob("*.html") if 'extends "layout.html"' in path.read_text()]
+    missing = [path.name for path in pages if "{{ breadcrumb(" not in path.read_text()]
+    assert pages and missing == []
+    page = client.get("/growth/new").text
+    trail = page[page.index('class="breadcrumb'):page.index("</ol>")]
+    assert '<a href="/">' in trail and '<a href="/growth">' in trail
+    assert re.search(r'<li class="breadcrumb-item active" aria-current="page">Nova análise</li>', trail)

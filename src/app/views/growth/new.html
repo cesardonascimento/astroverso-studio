@@ -1,7 +1,7 @@
 {% extends "layout.html" %}
-{% from "macros.html" import icon %}
+{% from "macros.html" import icon, breadcrumb %}
 {% block title %}Nova análise · Crescimento{% endblock %}
-{% block pretitle %}<div class="page-pretitle"><a href="/growth">Crescimento</a></div>{% endblock %}
+{% block breadcrumb %}{{ breadcrumb([("Crescimento", "/growth"), ("Nova análise", "")]) }}{% endblock %}
 {% block heading %}Nova análise{% endblock %}
 {% block subtitle %}Marque os objetivos e as suas restrições: o Claude monta um caminho para cada objetivo.{% endblock %}
 {% block content %}

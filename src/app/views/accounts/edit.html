@@ -1,7 +1,7 @@
 {% extends "layout.html" %}
-{% from "macros.html" import icon, combobox, network_logo %}
+{% from "macros.html" import icon, combobox, network_logo, breadcrumb %}
 {% block title %}Conta{% endblock %}
-{% block pretitle %}<div class="page-pretitle">Contas</div>{% endblock %}
+{% block breadcrumb %}{{ breadcrumb([("Contas", "/accounts"), (network_logo(form.network) ~ form.name, "/accounts/" ~ account_id), ("Editar", "")] if account_id else [("Contas", "/accounts"), ("Nova conta", "")]) }}{% endblock %}
 {% block heading %}{{ form.name if account_id else "Nova conta" }}{% endblock %}
 {% block subtitle %}Os dados da conta e os países que ela mira.{% endblock %}
 {% block content %}

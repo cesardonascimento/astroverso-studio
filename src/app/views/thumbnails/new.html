@@ -1,7 +1,7 @@
 {% extends "layout.html" %}
-{% from "macros.html" import icon, image_field, network_logo %}
+{% from "macros.html" import icon, image_field, network_logo, breadcrumb %}
 {% block title %}Nova thumb{% endblock %}
-{% block pretitle %}<div class="page-pretitle">Thumbs</div>{% endblock %}
+{% block breadcrumb %}{{ breadcrumb([("Thumbs", "/thumbnails"), ("Nova thumb", "")]) }}{% endblock %}
 {% block heading %}Nova thumb{% endblock %}
 {% block subtitle %}Escolha o vídeo e o canal: o studio entende o vídeo e monta 3 variantes no estilo do canal.{% endblock %}
 {% block content %}

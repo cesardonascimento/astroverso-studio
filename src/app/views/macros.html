@@ -80,6 +80,16 @@
 {% for key in NETWORK_LOGOS if plain.startswith(key) %}{{ icon("brand-" ~ key, "icon network-logo network-logo-" ~ key ~ " me-1") }}{% endfor %}
 {%- endmacro %}
 
+{% macro breadcrumb(items=[]) -%}
+<ol class="breadcrumb breadcrumb-arrows page-breadcrumb" aria-label="Caminho">
+  {% set trail = [("Dashboard", "/")] + items %}
+  {% for label, href in trail %}
+  {% if loop.last %}<li class="breadcrumb-item active" aria-current="page">{% if loop.first %}{{ icon("layout-dashboard", "icon me-1") }}{% endif %}{{ label }}</li>
+  {% else %}<li class="breadcrumb-item"><a href="{{ href }}">{% if loop.first %}{{ icon("layout-dashboard", "icon me-1") }}{% endif %}{{ label }}</a></li>{% endif %}
+  {% endfor %}
+</ol>
+{%- endmacro %}
+
 {% macro country_flag(code) -%}
 <span class="country-flag me-1">{{ code | flag }}</span>
 {%- endmacro %}

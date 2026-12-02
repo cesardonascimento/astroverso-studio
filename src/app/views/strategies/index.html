@@ -1,6 +1,7 @@
 {% extends "layout.html" %}
-{% from "macros.html" import icon, network_logo %}
+{% from "macros.html" import icon, network_logo, breadcrumb %}
 {% block title %}Estratégias{% endblock %}
+{% block breadcrumb %}{{ breadcrumb([("Estratégias", "")]) }}{% endblock %}
 {% block heading %}Estratégias{% endblock %}
 {% block subtitle %}As receitas de estilo que a IA segue em cada rede.{% endblock %}
 {% block content %}

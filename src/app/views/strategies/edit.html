@@ -1,7 +1,7 @@
 {% extends "layout.html" %}
-{% from "macros.html" import icon %}
+{% from "macros.html" import icon, breadcrumb, network_logo %}
 {% block title %}Estratégia{% endblock %}
-{% block pretitle %}<div class="page-pretitle">Estratégias · {{ network }}</div>{% endblock %}
+{% block breadcrumb %}{{ breadcrumb([("Estratégias", "/strategies"), (network_logo(network) ~ network, "/strategies?network=" ~ network), (strategy.name if strategy and previous_name else "Nova estratégia", "")]) }}{% endblock %}
 {% block heading %}{{ strategy.name if strategy and previous_name else "Nova estratégia" }}{% endblock %}
 {% block subtitle %}O texto que a IA segue e a descrição que ela lê no modo Auto.{% endblock %}
 {% block content %}

@@ -1,7 +1,7 @@
 {% extends "layout.html" %}
-{% from "macros.html" import icon, network_logo, country_flag %}
+{% from "macros.html" import icon, network_logo, country_flag, breadcrumb %}
 {% block title %}Editar plano · {{ account.name }}{% endblock %}
-{% block pretitle %}<div class="page-pretitle"><a href="/accounts/{{ account.id }}">{{ network_logo(account.network) }}{{ account.name }}</a></div>{% endblock %}
+{% block breadcrumb %}{{ breadcrumb([("Contas", "/accounts"), (network_logo(account.network) ~ account.name, "/accounts/" ~ account.id), ("Editar plano", "")]) }}{% endblock %}
 {% block heading %}Editar plano{% endblock %}
 {% block subtitle %}Ajuste a linha editorial, o ritmo e as metas das fases.{% endblock %}
 {% block content %}

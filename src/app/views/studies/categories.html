@@ -1,7 +1,8 @@
 {% extends "layout.html" %}
-{% from "macros.html" import network_logo, country_flag %}
+{% from "macros.html" import network_logo, country_flag, breadcrumb %}
 {% from "studies/_macros.html" import thermometer, LEVELS %}
 {% block title %}Estudos · Categorias{% endblock %}
+{% block breadcrumb %}{{ breadcrumb([("Estudos", "")]) }}{% endblock %}
 {% block heading %}Estudos{% endblock %}
 {% block subtitle %}Pesquisas de mercado com nota de 0 a 100, refeitas quando você pede.{% endblock %}
 {% block content %}

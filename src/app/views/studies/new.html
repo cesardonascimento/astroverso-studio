@@ -1,7 +1,7 @@
 {% extends "layout.html" %}
-{% from "macros.html" import icon, combobox, network_logo %}
+{% from "macros.html" import icon, combobox, network_logo, breadcrumb %}
 {% block title %}Atualizar estudo · {{ prompt.name }}{% endblock %}
-{% block pretitle %}<div class="page-pretitle"><a href="/studies/{{ view }}">Estudos · {{ prompt.name }}</a></div>{% endblock %}
+{% block breadcrumb %}{{ breadcrumb([("Estudos", "/studies"), (prompt.name, "/studies/" ~ view), ("Atualizar estudo", "")]) }}{% endblock %}
 {% block heading %}Atualizar estudo{% endblock %}
 {% block subtitle %}Marque o que atualizar e ajuste a pesquisa: o estudo roda na fila.{% endblock %}
 {% block content %}

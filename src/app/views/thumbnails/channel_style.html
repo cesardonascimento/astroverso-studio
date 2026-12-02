@@ -1,7 +1,7 @@
 {% extends "layout.html" %}
-{% from "macros.html" import icon, image_field, network_logo %}
+{% from "macros.html" import icon, image_field, network_logo, breadcrumb %}
 {% block title %}Identidade das thumbs{% endblock %}
-{% block pretitle %}<div class="page-pretitle">Contas · {{ network_logo(account.network) }}{{ account.name }}</div>{% endblock %}
+{% block breadcrumb %}{{ breadcrumb([("Contas", "/accounts"), (network_logo(account.network) ~ account.name, "/accounts/" ~ account.id), ("Identidade das thumbs", "")]) }}{% endblock %}
 {% block heading %}Identidade das thumbs{% endblock %}
 {% block subtitle %}O estilo que todas as thumbs deste canal seguem, para os vídeos terem a mesma cara.{% endblock %}
 {% block content %}

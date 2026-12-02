@@ -98,6 +98,8 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
 
 - **Título e subtítulo:** toda página tem título e subtítulo (`block subtitle` do `layout.html`, o `page-subtitle` do
   Tabler): uma frase curta dizendo para que serve a página.
+- **Breadcrumb:** toda página tem o caminho desde o Dashboard, com o macro `breadcrumb` de `views/macros.html` no
+  `block breadcrumb` do `layout.html`. Recebe pares `(rótulo, link)`; o último é a página atual.
 - **Botões de ação:** no fim de um formulário ou etapa, os botões ficam à direita, com o de confirmar por último
   (mais à direita) e o de voltar ou cancelar à esquerda dele. Numa tela com coluna lateral (parâmetros, dados), eles
   ficam no fim da coluna do formulário principal, alinhados à direita dela.

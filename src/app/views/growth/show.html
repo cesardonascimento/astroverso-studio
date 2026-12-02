@@ -1,7 +1,8 @@
 {% extends "layout.html" %}
+{% from "macros.html" import breadcrumb %}
 {% from "studies/_macros.html" import study_state %}
 {% block title %}Análise #{{ analysis.id }}{% endblock %}
-{% block pretitle %}<div class="page-pretitle"><a href="/growth">Crescimento</a></div>{% endblock %}
+{% block breadcrumb %}{{ breadcrumb([("Crescimento", "/growth"), ("Análise #" ~ analysis.id, "")]) }}{% endblock %}
 {% block heading %}Análise #{{ analysis.id }}{% endblock %}
 {% block subtitle %}Os caminhos desta análise, com os precedentes e os dados usados.{% endblock %}
 {% block content %}

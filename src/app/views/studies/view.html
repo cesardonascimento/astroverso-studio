@@ -1,7 +1,8 @@
 {% extends "layout.html" %}
-{% from "macros.html" import icon, country_flag %}
+{% from "macros.html" import icon, country_flag, breadcrumb %}
 {% from "studies/_macros.html" import study_state %}
 {% block title %}Estudos · {{ prompt.name }}{% endblock %}
+{% block breadcrumb %}{{ breadcrumb([("Estudos", "/studies"), (prompt.name, "")]) }}{% endblock %}
 {% block heading %}Estudos{% endblock %}
 {% block subtitle %}Pesquisas de mercado com nota de 0 a 100, refeitas quando você pede.{% endblock %}
 {% block actions %}
