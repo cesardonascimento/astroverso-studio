@@ -227,7 +227,8 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
 
 ### Requisitos
 
-Linux com Podman e `podman-compose`.
+Linux com Docker (Engine com o plugin `compose`, ou o Docker Desktop no WSL2) ou com Podman, `podman-compose` e
+`podman-docker` (o comando `docker` que chama o Podman). O `./studio` só usa `docker` e `docker compose`.
 
 ### Instalação numa máquina só
 
@@ -242,8 +243,8 @@ da Anthropic (https://console.anthropic.com → API Keys).
 
 ### Comandos do dia a dia
 
-`./studio` sem argumento lista os comandos. Ele inclui o `compose.gpu.yaml` sozinho quando existe
-`/etc/cdi/nvidia.yaml`.
+`./studio` sem argumento lista os comandos. Ele inclui o `compose.gpu.yaml` sozinho quando o `nvidia-smi` existe
+(no Podman, também o `/etc/cdi/nvidia.yaml`).
 
 | Comando | O que faz |
 |---|---|
@@ -262,9 +263,12 @@ sempre que o driver da NVIDIA mudar):
 
 ```bash
 sudo dnf install nvidia-container-toolkit                   # ou o pacote da sua distribuição
-sudo nvidia-ctk cdi generate --output=/etc/cdi/nvidia.yaml
-podman run --rm --device nvidia.com/gpu=all docker.io/library/ubuntu nvidia-smi   # deve listar a GPU
+sudo nvidia-ctk runtime configure --runtime=docker && sudo systemctl restart docker        # Docker
+sudo nvidia-ctk cdi generate --output=/etc/cdi/nvidia.yaml                                 # Podman
+docker run --rm --gpus all docker.io/library/ubuntu nvidia-smi   # deve listar a GPU
 ```
+
+No WSL2 com o Docker Desktop, basta o driver da NVIDIA no Windows.
 
 Depois, `./studio start` sobe o app com a GPU (o `compose.gpu.yaml` entra sozinho).
 
@@ -295,7 +299,6 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
 | `SECRET_KEY` | Chave que assina o cookie de login e cifra os segredos das Configurações. Gere com `openssl rand -hex 32`. Trocar obriga a digitar os segredos de novo |
 | `TZ` | Fuso dos horários, no formato `<região>/<cidade>` |
 | `WORK_DATA_DIR` | Pasta local de trabalho (download, transcrição, render). Pode ser apagada com o app parado |
-| `STORAGE_BIND_ADDRESS` | Onde o banco e o S3 escutam no host (para os testes). `127.0.0.1` |
 | `DATABASE_*` | Endereço, porta, nome, usuário, senha e pasta de dados do Postgres |
 | `S3_*` | Endereço, porta, bucket, chaves e pasta de dados do S3. A porta de `S3_ENDPOINT` é a mesma de `S3_PORT` |
 | `S3_RUN_AS` | Usuário (`uid:gid`) do container do S3, dono dos arquivos que ele grava. `0:0` é o seu usuário; para um Nextcloud que monta a pasta como armazenamento externo ler e escrever, use o usuário dele (`33:33`, o `www-data` da imagem oficial) |
@@ -311,7 +314,8 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
 ### Peças
 
 - **`compose.yaml`:** `db` (Postgres), `s3` (versitygw no modo `posix`) e o app (`studio`).
-- **`compose.gpu.yaml`:** acrescenta a GPU (`nvidia.com/gpu=all`, por CDI) ao serviço `studio`.
+- **`compose.gpu.yaml`:** acrescenta a GPU ao serviço `studio` no formato do Docker (`deploy.resources`, driver
+  `nvidia`). O `podman-compose` converte para CDI (`nvidia.com/gpu=all`).
 - **`studio`:** os comandos do projeto, como os scripts do `package.json`. Um comando novo é um caso a mais no
   `case` e uma linha na ajuda e na tabela de **Comandos do dia a dia**.
 - **`src/`:** o app (FastAPI). `Containerfile` com Python, FFmpeg, a fonte das legendas, o Deno que o yt-dlp usa e
@@ -542,7 +546,7 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
 ### Testes
 
 ```bash
-./studio test              # usa o .env; precisa do banco e do S3 rodando
+./studio test              # usa o .env; precisa do banco e do S3 rodando (entra na rede do compose)
 ./studio test tests/test_s3.py
 ```
 

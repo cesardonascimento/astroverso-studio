@@ -2,31 +2,40 @@
 set -e
 cd "$(dirname "$0")"
 
+export PODMAN_COMPOSE_WARNING_LOGS=false
+NETWORK=astroverso-studio_default
+
 env_value() {
   sed -n "s/^$1=//p" .env | tail -n 1
 }
 
+uses_podman() {
+  docker --version 2>/dev/null | grep -qi podman
+}
+
+gpu_ready() {
+  command -v nvidia-smi >/dev/null 2>&1 || return 1
+  if uses_podman; then
+    [ -f /etc/cdi/nvidia.yaml ]
+  fi
+}
+
 compose() {
   files="-f compose.yaml"
-  if [ -f /etc/cdi/nvidia.yaml ]; then
+  if gpu_ready; then
     files="$files -f compose.gpu.yaml"
   fi
-  podman-compose $files "$@"
+  docker compose $files "$@"
 }
 
 run_tests() {
-  set -a
-  . ./.env
-  set +a
-  podman build -q --target test -t astroverso-studio-test src >/dev/null
-  podman run --rm --network host --env-file .env \
-    -e DATABASE_HOST="$(echo "$DATABASE_HOST" | sed 's#^db$#127.0.0.1#')" \
-    -e S3_ENDPOINT="$(echo "$S3_ENDPOINT" | sed 's#//s3:#//127.0.0.1:#')" \
-    -v .:/repo:z -w /repo/src astroverso-studio-test python -m pytest -q "$@"
+  docker build -q --target test -t astroverso-studio-test src >/dev/null
+  docker run --rm --network "$NETWORK" --env-file .env \
+    -v "$PWD":/repo:z -w /repo/src astroverso-studio-test python -m pytest -q "$@"
 }
 
 show_status() {
-  podman ps -a --filter name=astroverso-studio --format '{{.Names}}\t{{.Status}}\t{{.Ports}}'
+  docker ps -a --filter name=astroverso-studio --format '{{.Names}}\t{{.Status}}\t{{.Ports}}'
   code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$(env_value STUDIO_PORT)/health" || true)
   echo "health: $code"
 }
@@ -44,11 +53,11 @@ case "$command" in
   stop) compose down ;;
   restart) compose up -d --force-recreate studio ;;
   update) git pull && compose up -d --build --force-recreate studio ;;
-  logs) podman logs -f --tail 100 astroverso-studio ;;
+  logs) docker logs -f --tail 100 astroverso-studio ;;
   status) show_status ;;
   test) run_tests "$@" ;;
   *)
-    cat <<'EOF'
+    cat <<'HELP'
 Uso: ./studio <comando>
 
   start     sobe tudo (banco, S3 e app)
@@ -58,6 +67,6 @@ Uso: ./studio <comando>
   logs      acompanha os logs do app
   status    mostra os containers e o /health
   test      roda os testes (aceita argumentos do pytest)
-EOF
+HELP
     ;;
 esac

@@ -64,7 +64,8 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
   Auto) → geração → aprovação/edição do roteiro → resultado, baixado pela página.
 - **Tudo local:** os dados ficam no banco e no S3 desta máquina. O WebDAV serve só para a cópia de segurança de uma
   via do S3; nada é lido de lá.
-- **Whisper na GPU NVIDIA** (faster-whisper com CUDA): a GPU entra no Podman por CDI. Com 4 GB de VRAM, `medium` ou
+- **Docker como comando:** o `./studio` só chama `docker` e `docker compose`; o Podman funciona pelo `podman-docker`.
+- **Whisper na GPU NVIDIA** (faster-whisper com CUDA): a GPU entra pelo `compose.gpu.yaml` (formato do Docker). Com 4 GB de VRAM, `medium` ou
   `large-v3` em `int8_float16`; sem GPU, CPU em `int8`.
 - **Só a API da Anthropic** para o Claude.
 
@@ -169,13 +170,17 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
 
 ## Armadilhas
 
-- O CDI da GPU (`nvidia-ctk cdi generate`) precisa ser refeito quando o driver da NVIDIA muda. Sem o CDI, o
+- No Podman, o CDI da GPU (`nvidia-ctk cdi generate`) precisa ser refeito quando o driver da NVIDIA muda. Sem o CDI, o
   `compose.gpu.yaml` impede o container de subir; sem ele, o Whisper roda na CPU.
 - As bibliotecas CUDA vêm do pip (`nvidia-cublas-cu12`, `nvidia-cudnn-cu12`) e são achadas pelo `LD_LIBRARY_PATH` do
   `Containerfile`. Trocar a versão do Python da imagem exige atualizar esse caminho.
 - SELinux: pastas do repositório montadas em containers usam `:z` (compartilhado). `:Z` dá um rótulo exclusivo e tira
   o acesso dos outros containers que montam a mesma pasta (aconteceu com o banco de teste).
 - Estratégias editadas pelo site gravam em `src/content/`: a mudança só fica salva de verdade depois do commit.
+- O banco e o S3 não publicam portas no host: os testes rodam num container na rede do compose
+  (`astroverso-studio_default`, o mesmo nome no Docker e no Podman) e usam `db` e `s3` direto.
+- `docker compose` no Podman chama o `podman-compose`, que avisa isso a cada comando: o `./studio` desliga o aviso com
+  `PODMAN_COMPOSE_WARNING_LOGS=false`.
 - `podman-compose up --build` não recria um container que já existe com a mesma configuração: use
   `--force-recreate` para pegar a imagem nova.
 - O faster-whisper 1.2.1 quebra com o PyAV 19 (`metadata_errors`): o `av` fica fixado abaixo da 19 até sair uma

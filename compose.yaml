@@ -13,8 +13,6 @@ services:
       TZ: ${TZ}
     volumes:
       - ${DATABASE_DATA_DIR}:/var/lib/postgresql/data:Z
-    ports:
-      - "${STORAGE_BIND_ADDRESS}:${DATABASE_PORT}:${DATABASE_PORT}"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DATABASE_USER} -d ${DATABASE_NAME}"]
       interval: 10s
@@ -32,12 +30,10 @@ services:
       ROOT_SECRET_KEY: ${S3_SECRET_KEY}
     volumes:
       - ${S3_DATA_DIR}:/data:Z
-    ports:
-      - "${STORAGE_BIND_ADDRESS}:${S3_PORT}:${S3_PORT}"
 
   studio:
     container_name: astroverso-studio
-    image: localhost/astroverso-studio
+    image: astroverso-studio
     build: ./src
     restart: unless-stopped
     env_file: .env
