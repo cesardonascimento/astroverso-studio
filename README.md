@@ -155,8 +155,9 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
   **Enviar** manda a variante escolhida para a pasta do WebDAV, como `yyyyMMddHHmm - título.jpg`.
 - **Recorte de pessoas:** tira o fundo de um quadro e deixa só a pessoa, com modelos abertos de uso comercial livre
   (BiRefNet, IS-Net, U²-Net, pelo `rembg`), na máquina, sem custo. O modelo e a GPU ou CPU são escolhidos pelo
-  hardware de cada host (`CUTOUT_MODEL=auto`), e a tela de Configurações mostra a escolha. As imagens entram colando (Ctrl+V), arrastando ou escolhendo o arquivo e ficam no S3, em
-  `thumbnails/channels/<conta>/`. Os modelos atuais são marcados como **inferido** até serem refeitos com pesquisa.
+  hardware de cada host (`CUTOUT_MODEL=auto`), e a tela de Configurações mostra a escolha. As imagens entram
+  colando (Ctrl+V), arrastando ou escolhendo o arquivo e ficam no S3, em `thumbnails/channels/<conta>/`. Os modelos
+  de estilo trazem no corpo as fontes da pesquisa que embasa as regras (`evidence: pesquisado`, com a data).
 - **Gasto do mês:** o menu do usuário (o avatar no canto do menu do topo) mostra o ícone do Claude e quanto o studio
   gastou com ele desde o dia 1 do mês (no fuso de `TZ`), somando o custo de cada chamada registrada (tokens e buscas).
   Atualiza sozinho a cada minuto. Gastos feitos com a mesma chave fora do studio não entram.
