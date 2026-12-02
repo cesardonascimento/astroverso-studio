@@ -7,6 +7,7 @@ from app.ai.whisper import TranscribeAudio
 from app.config import settings
 from app.services.settings import studio_settings
 from app.lib.media_providers import DownloadMedia, FetchProviderSample, SearchProvider
+from app.lib.web_media import FindPageMedia
 from app.lib.s3 import (CreateFolder, DeleteObject, DeleteTree, DownloadFile, ListFolder, MoveTree, ReadObject,
                         UploadFile, s3_client)
 from app.lib.trends import FetchNewsHeadlines, FetchSearchTrends, FetchWikipediaTop
@@ -126,3 +127,7 @@ def provider_assistant() -> GenerateStructured:
 
 def download_media() -> DownloadMedia:
     return DownloadMedia()
+
+
+def page_media() -> FindPageMedia:
+    return FindPageMedia()

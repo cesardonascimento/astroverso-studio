@@ -7,6 +7,7 @@
 {% if folder %}
 <div class="btn-list">
   <button class="btn" data-bs-toggle="modal" data-bs-target="#new-folder">{{ icon("folder-plus", "icon me-1") }}Nova pasta</button>
+  <button class="btn" data-bs-toggle="modal" data-bs-target="#links">{{ icon("link", "icon me-1") }}Trazer por link</button>
   <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#upload">{{ icon("cloud-upload", "icon me-1") }}Enviar arquivos</button>
 </div>
 {% endif %}
@@ -215,6 +216,25 @@
       <div class="modal-footer">
         <button type="button" class="btn" data-bs-dismiss="modal">Cancelar</button>
         <button class="btn btn-primary">Criar pasta</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal" id="links" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <form class="modal-content" hx-post="/acervo/import-links" hx-target="#links-result" hx-disabled-elt="find button[type=submit]">
+      <div class="modal-header"><h5 class="modal-title">Trazer por link</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <input type="hidden" name="path" value="{{ folder.path }}">
+        <label class="form-label" for="links-text">Links para {{ folder.crumbs[-1][0] if folder.crumbs else "Acervo" }}, um por linha</label>
+        <textarea class="form-control font-monospace" id="links-text" name="links" rows="8" required spellcheck="false" placeholder="https://site.com/clips/gato-chorando&#10;https://site.com/arquivos/aplausos.mp4"></textarea>
+        <div class="form-hint mt-2">Vale o link direto do arquivo ou a página onde ele aparece: o studio acha o vídeo, a imagem ou o áudio da página e baixa na fila, com a ficha preenchida depois. Até 50 links por vez.</div>
+        <div id="links-result" class="mt-4"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" data-bs-dismiss="modal">Fechar</button>
+        <button type="submit" class="btn btn-primary"><span class="htmx-indicator spinner-border spinner-border-sm me-2"></span>{{ icon("download", "icon me-1") }}Trazer</button>
       </div>
     </form>
   </div>

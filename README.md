@@ -163,6 +163,11 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
     original; a aba escolhida continua aberta numa busca nova. **Trazer para o
     acervo** baixa o arquivo na fila para `<banco>/<busca>/<banco>-<id>.<ext>` e preenche a ficha; o id no nome evita
     baixar de novo (o resultado mostra "já no acervo").
+  - **Trazer por link:** dentro de uma pasta, cole vários links (um por linha, até 50): o link direto de um arquivo
+    ou a página onde ele aparece. O studio acha o vídeo, a imagem ou o áudio da página (tag `<video>`, `<audio>`,
+    `<source>` ou as metas `og:`), baixa na fila para a pasta aberta e preenche a ficha; um arquivo que já está lá
+    não é baixado de novo. Use só em sites que permitem baixar o que mostram, um link por vez (nada de raspar o
+    site inteiro).
 - **Configurações:** chaves de APIs e contas (Anthropic, YouTube, WebDAV), modelos e esforço do Claude, idioma,
   país do criador e acervo, guardados no banco e valendo para todas as instâncias. Os segredos ficam cifrados com o
   `SECRET_KEY` e aparecem mascarados; testa a chave da Anthropic e o WebDAV. Um bloco recolhido mostra o que vem do
@@ -369,6 +374,8 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
     e `[smallest]`, a menor; os três últimos também num objeto de qualidades, como `videos.[best].url`).
     `FetchProviderSample` traz uma resposta real resumida (2 itens por lista), usada para corrigir o mapeamento;
     `DownloadMedia` baixa um arquivo em partes (até 2 GB).
+  - **`lib/web_media`:** `FindPageMedia` abre um link e devolve o arquivo de mídia: o próprio link, se ele já for
+    um arquivo, ou o primeiro vídeo, áudio ou meta `og:` da página (lê até 2 MB do HTML).
   - **`lib/storage.py`:** `ObjectStream` e `FolderEntry`, os tipos que o S3 e o WebDAV devolvem iguais.
   - **`lib/media.py`:** `Word` e `Segment`, os tipos que circulam entre `lib/` e `ai/`.
   - **`lib/content`:** lê e grava os `.md` com cabeçalho (frontmatter).

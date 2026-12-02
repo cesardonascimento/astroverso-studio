@@ -9,7 +9,7 @@ from app.controllers.flash import redirect_with_flash
 from app.controllers.templates import templates
 from app.lib.media_providers import KINDS
 from app.services.acervo import (AUTOMATIC_MAX_SECONDS, AcervoQuery, AcervoUpload, CreateAcervoFolder,
-                                 DeleteAcervoItem, DescribeAcervoFolder, GetMediaItem, ImportFromProvider,
+                                 DeleteAcervoItem, DescribeAcervoFolder, GetMediaItem, ImportFromLinks, ImportFromProvider,
                                  InvalidAcervoItem, ListAcervo, OpenAcervoFile, RenameAcervoItem, RequestDescription,
                                  RequestMoments, SaveMediaDetails, SearchAcervo, SearchMediaProviders,
                                  UploadToAcervo, has_moments)
@@ -68,6 +68,15 @@ def import_file(request: Request, session: DatabaseSession, provider_id: int = F
     except InvalidAcervoItem as error:
         item, problem = None, str(error)
     return templates.TemplateResponse(request, "acervo/_imported.html", {"item": item, "problem": problem})
+
+
+@router.post("/acervo/import-links", response_class=HTMLResponse)
+def import_links(request: Request, session: DatabaseSession, path: str = Form(""), links: str = Form("")):
+    try:
+        results, problem = ImportFromLinks(session).execute(path, links), None
+    except InvalidAcervoItem as error:
+        results, problem = [], str(error)
+    return templates.TemplateResponse(request, "acervo/_links.html", {"results": results, "problem": problem})
 
 
 @router.post("/acervo/upload")

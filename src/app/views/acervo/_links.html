@@ -1,0 +1,20 @@
+{% if problem %}
+<div class="alert alert-danger mb-0">{{ problem }}</div>
+{% else %}
+{% set queued = results | selectattr("item") | rejectattr("already") | list %}
+<div class="list-group list-group-flush border rounded">
+  {% for result in results %}
+  <div class="list-group-item">
+    <div class="text-truncate small font-monospace mb-1" title="{{ result.link }}">{{ result.link }}</div>
+    {% if result.problem %}
+    <span class="text-danger small">{{ result.problem }}</span>
+    {% elif result.already %}
+    <a class="badge bg-green-lt" href="/acervo/item?path={{ result.item.path | urlencode }}">já no acervo: {{ result.item.path.rsplit('/', 1)[-1] }}</a>
+    {% else %}
+    <span class="badge bg-blue-lt">baixando: {{ result.item.path.rsplit('/', 1)[-1] }}</span>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% if queued %}<div class="form-hint mt-3">{{ queued | length }} na fila. Os arquivos aparecem na pasta quando terminarem de baixar (atualize a página).</div>{% endif %}
+{% endif %}

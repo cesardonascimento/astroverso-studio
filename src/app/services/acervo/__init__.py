@@ -6,6 +6,7 @@ from app.services.acervo.describe_media_item import DescribeMediaItem, MediaDesc
 from app.services.acervo.find_moments import (AUTOMATIC_MAX_SECONDS, MOMENTS_STEP, FindMoments, MomentsOutput,
                                              has_moments)
 from app.services.acervo.get_media_item import GetMediaItem
+from app.services.acervo.import_from_links import MAX_LINKS, ImportFromLinks, LinkImport
 from app.services.acervo.import_from_provider import IMPORT_STEP, ImportFromProvider
 from app.services.acervo.import_media_file import ImportMediaFile
 from app.services.acervo.list_acervo import AcervoFolder, AcervoItem, ListAcervo
@@ -21,7 +22,7 @@ from app.services.acervo.upload_to_acervo import AcervoUpload, UploadToAcervo
 
 __all__ = ["AUTOMATIC_MAX_SECONDS", "DESCRIBE_STEP", "DURATIONS", "IMPORT_STEP", "MOMENTS_STEP", "ORIENTATIONS",
            "AcervoFile", "AcervoFolder", "AcervoItem", "AcervoQuery", "AcervoUpload", "CreateAcervoFolder", "DeleteAcervoItem", "DescribeAcervoFolder", "DescribeMediaItem",
-           "FindMoments", "GetMediaItem", "ImportFromProvider", "ImportMediaFile", "InvalidAcervoItem", "ListAcervo", "MarkMoments", "MediaDescription",
+           "FindMoments", "GetMediaItem", "ImportFromLinks", "ImportFromProvider", "LinkImport", "MAX_LINKS", "ImportMediaFile", "InvalidAcervoItem", "ListAcervo", "MarkMoments", "MediaDescription",
            "MomentsOutput", "OpenAcervoFile", "ProviderResults", "RenameAcervoItem", "RequestDescription", "RequestMoments",
            "SaveMediaDetails", "SearchAcervo", "SearchHit", "SearchMediaProviders", "UploadToAcervo",
            "has_moments"]
