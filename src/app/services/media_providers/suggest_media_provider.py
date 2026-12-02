@@ -27,7 +27,9 @@ class KindSuggestion(BaseModel):
     id: str
     download: str
     preview: str
+    clip: str
     title: str
+    author: str
     width: str
     height: str
     duration: str

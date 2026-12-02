@@ -9,7 +9,7 @@ from app.models import MediaProvider
 from app.services.media_providers import spec_of
 
 PEXELS_LIKE = {"videos": [
-    {"id": 101, "url": "https://site/v/101", "image": "https://site/101.jpg", "width": 3840, "height": 2160,
+    {"id": 101, "url": "https://site/v/101", "image": "https://site/101.jpg", "user": {"name": "Ana Lima"}, "width": 3840, "height": 2160,
      "duration": 12, "video_files": [
          {"link": "https://site/101-sd.mp4", "width": 640, "height": 360},
          {"link": "https://site/101-4k.mp4", "width": 3840, "height": 2160},
@@ -19,6 +19,7 @@ PIXABAY_LIKE = {"hits": [{"id": 7, "tags": "rain, window", "webformatURL": "http
                           "largeImageURL": "https://site/7-big.jpg", "imageWidth": 4000, "imageHeight": 3000}]}
 VIDEO_KIND = {"url": "https://api.exemplo/videos?query={query}&page={page}&per_page={per_page}",
               "results": "videos", "id": "id", "download": "video_files[best].link", "preview": "image",
+              "clip": "video_files[smallest].link", "author": "user.name",
               "width": "width", "height": "height", "duration": "duration", "page": "url"}
 IMAGE_KIND = {"url": "https://api.exemplo/?q={query}", "results": "hits", "id": "id",
               "download": "largeImageURL", "preview": "webformatURL", "title": "tags",
@@ -59,6 +60,8 @@ def test_read_path_follows_keys_indexes_and_best():
     assert read_path(qualities, "videos.[best].url") == "hd"
     assert read_path(qualities, "videos[best].width") == 1920
     assert read_path(qualities, "videos.[first].url") == "4k"
+    assert read_path(qualities, "videos.[smallest].url") == "sd"
+    assert read_path(PEXELS_LIKE, "videos[0].video_files[smallest].link") == "https://site/101-sd.mp4"
     assert read_path(qualities, "videos[0]") is None
 
 
@@ -68,6 +71,7 @@ def test_search_maps_fields_and_sends_key_in_header():
     hits = SearchProvider(fake_api(seen)).execute(spec, "video", "chuva forte", page=2, per_page=5)
     assert len(hits) == 1
     hit = hits[0]
+    assert (hit.clip, hit.author) == ("https://site/101-sd.mp4", "Ana Lima")
     assert (hit.id, hit.download, hit.preview, hit.width, hit.height, hit.duration, hit.page) == (
         "101", "https://site/101-hd.mp4", "https://site/101.jpg", 3840, 2160, 12.0, "https://site/v/101")
     assert seen[0].headers["Authorization"] == "segredo"
@@ -169,7 +173,7 @@ class FakeAssistant:
 def kind_suggestion(**fields):
     from app.services.media_providers import KindSuggestion
 
-    empty = dict.fromkeys(["preview", "title", "width", "height", "duration", "page"], "")
+    empty = dict.fromkeys(["preview", "clip", "title", "author", "width", "height", "duration", "page"], "")
     return KindSuggestion(**{**empty, **fields})
 
 

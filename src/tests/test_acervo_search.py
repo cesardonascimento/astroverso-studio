@@ -112,6 +112,8 @@ def test_provider_tab_brings_files_into_the_acervo(client, session, database_url
                                                    tmp_path, monkeypatch):
     page = client.get("/acervo/providers", params={"q": "mar azul", "kind": "video"}).text
     assert "Banco Livre" in page and "Trazer para o acervo" in page and "https://site/101-hd.mp4" in page
+    assert '<video class="card-img-top acervo-preview" src="https://site/101-sd.mp4"' in page
+    assert "por Ana Lima" in page and 'href="https://site/v/101"' in page
     data = {"provider_id": provider.id, "kind": "video", "hit_id": "101",
             "download_url": "https://site/101-hd.mp4", "query": "mar azul"}
     answer = client.post("/acervo/import", data=data).text

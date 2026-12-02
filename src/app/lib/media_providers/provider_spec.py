@@ -11,7 +11,9 @@ class KindSpec:
     id: str
     download: str
     preview: str = ""
+    clip: str = ""
     title: str = ""
+    author: str = ""
     width: str = ""
     height: str = ""
     duration: str = ""
@@ -33,7 +35,9 @@ class ProviderHit:
     kind: str
     download: str
     preview: str = ""
+    clip: str = ""
     title: str = ""
+    author: str = ""
     width: int | None = None
     height: int | None = None
     duration: float | None = None

@@ -23,7 +23,7 @@ def read_path(data: Any, path: str) -> Any:
 
 
 def _select(items: Any, selector: str) -> Any:
-    if isinstance(items, dict) and selector in ("first", "best"):
+    if isinstance(items, dict) and selector in ("first", "best", "smallest"):
         items = list(items.values())
     if not isinstance(items, list) or not items:
         return None
@@ -31,6 +31,8 @@ def _select(items: Any, selector: str) -> Any:
         return items[0]
     if selector == "best":
         return _best(items)
+    if selector == "smallest":
+        return _smallest(items)
     if selector.lstrip("-").isdigit():
         index = int(selector)
         return items[index] if -len(items) <= index < len(items) else None
@@ -44,6 +46,13 @@ def _best(items: list) -> Any:
     fitting = [item for item in sized if max(_size(item)) <= BEST_LIMIT]
     if fitting:
         return max(fitting, key=lambda item: _size(item)[0] * _size(item)[1])
+    return min(sized, key=lambda item: _size(item)[0] * _size(item)[1])
+
+
+def _smallest(items: list) -> Any:
+    sized = [item for item in items if isinstance(item, dict) and _size(item)]
+    if not sized:
+        return items[0]
     return min(sized, key=lambda item: _size(item)[0] * _size(item)[1])
 
 

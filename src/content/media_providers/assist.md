@@ -17,15 +17,17 @@ ela pode ter mudado, e nada deve sair da memória. Use a busca na web só se fal
   - **url:** a URL completa da busca, sem a chave, com `{query}` no termo buscado e, se a API aceitar, `{page}` e
     `{per_page}` nos parâmetros de página e de quantidade.
   - **results:** o caminho até a lista de resultados na resposta.
-  - **id**, **download** (obrigatórios) e **preview**, **title**, **width**, **height**, **duration**, **page**
-    (deixe vazio o que a API não tiver): o caminho de cada campo **dentro de um resultado**. `download` é o link do
-    arquivo em boa qualidade; `preview` é uma imagem pequena; `page` é a página do arquivo no site.
+  - **id**, **download** (obrigatórios) e **preview**, **clip**, **title**, **author**, **width**, **height**,
+    **duration**, **page** (deixe vazio o que a API não tiver): o caminho de cada campo **dentro de um resultado**.
+    `download` é o link do arquivo em boa qualidade; `preview` é uma imagem pequena; `clip` é o link do arquivo de
+    vídeo ou áudio mais leve, para tocar na busca (em vídeo, use `[smallest]` quando houver várias qualidades);
+    `author` é o nome de quem fez o arquivo, para o crédito; `page` é a página do arquivo no site.
 - **notes:** uma ou duas frases para o usuário: limites de uso, exigências da licença ou da API (ex.: guardar o
   arquivo em vez de usar o link direto, dar crédito), e o que ficou de fora.
 
 Sintaxe dos caminhos: ponto entre chaves (`src.original`) e colchetes numa lista: `[0]` ou `[first]` para o
-primeiro item, `[best]` para o item de maior resolução até 1920 px (escolhido pela `width` e `height` de cada item).
-`[first]` e `[best]` também valem num objeto de qualidades (ex.: `videos.[best].url` em
+primeiro item, `[best]` para o item de maior resolução até 1920 px e `[smallest]` para o de menor resolução (escolhidos pela
+`width` e `height` de cada item). `[first]`, `[best]` e `[smallest]` também valem num objeto de qualidades (ex.: `videos.[best].url` em
 `{"videos": {"large": {...}, "medium": {...}}}`). Use `[best]` quando o arquivo vier em várias qualidades com largura
 e altura.
 

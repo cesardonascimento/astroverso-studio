@@ -23,7 +23,8 @@ class SearchProvider:
             return None
         return ProviderHit(
             id=str(identifier), kind=kind, download=download,
-            preview=self._text(item, spec.preview), title=self._text(item, spec.title),
+            preview=self._text(item, spec.preview), clip=self._text(item, spec.clip),
+            title=self._text(item, spec.title), author=self._text(item, spec.author),
             width=self._number(item, spec.width, int), height=self._number(item, spec.height, int),
             duration=self._number(item, spec.duration, float), page=self._text(item, spec.page))
 

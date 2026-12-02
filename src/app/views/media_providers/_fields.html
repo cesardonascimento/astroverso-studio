@@ -1,4 +1,4 @@
-{% set provider_example = '{\n  "video": {\n    "url": "https://api.exemplo.com/videos/search?query={query}&page={page}&per_page={per_page}",\n    "results": "videos",\n    "id": "id",\n    "download": "video_files[best].link",\n    "preview": "image",\n    "width": "width",\n    "height": "height",\n    "duration": "duration",\n    "page": "url"\n  }\n}' %}
+{% set provider_example = '{\n  "video": {\n    "url": "https://api.exemplo.com/videos/search?query={query}&page={page}&per_page={per_page}",\n    "results": "videos",\n    "id": "id",\n    "download": "video_files[best].link",\n    "preview": "image",\n    "clip": "video_files[smallest].link",\n    "author": "user.name",\n    "width": "width",\n    "height": "height",\n    "duration": "duration",\n    "page": "url"\n  }\n}' %}
 <div id="provider-fields">
 {% if assist_problem %}<div class="alert alert-danger">{{ assist_problem }}</div>{% endif %}
 {% if notes %}<div class="alert alert-info">{{ notes }}</div>{% endif %}
@@ -31,9 +31,9 @@
             <ul>
               <li><code>url</code>: a busca, com <code>{query}</code> e, se quiser, <code>{page}</code> e <code>{per_page}</code>.</li>
               <li><code>results</code>: onde fica a lista de resultados na resposta.</li>
-              <li><code>id</code> e <code>download</code> (obrigatórios); <code>preview</code>, <code>title</code>, <code>width</code>, <code>height</code>, <code>duration</code> e <code>page</code> (opcionais): onde cada coisa fica dentro de um resultado.</li>
+              <li><code>id</code> e <code>download</code> (obrigatórios); <code>preview</code> (imagem), <code>clip</code> (vídeo ou áudio leve, que toca na busca), <code>title</code>, <code>author</code> (crédito), <code>width</code>, <code>height</code>, <code>duration</code> e <code>page</code> (opcionais): onde cada coisa fica dentro de um resultado.</li>
             </ul>
-            <p class="mb-2">Os caminhos usam ponto (<code>src.original</code>) e colchetes numa lista: <code>[0]</code> ou <code>[first]</code> pega o primeiro, <code>[best]</code> pega o de maior resolução até 1920 px (pela <code>width</code> e <code>height</code> de cada item). Os dois também valem num objeto de qualidades: <code>videos.[best].url</code>.</p>
+            <p class="mb-2">Os caminhos usam ponto (<code>src.original</code>) e colchetes numa lista: <code>[0]</code> ou <code>[first]</code> pega o primeiro, <code>[best]</code> pega o de maior resolução até 1920 px e <code>[smallest]</code> o de menor (pela <code>width</code> e <code>height</code> de cada item). Os três também valem num objeto de qualidades: <code>videos.[best].url</code>.</p>
             <p class="mb-0">Exemplo:</p>
             <pre class="mt-2 mb-0">{{ provider_example }}</pre>
           </div>
