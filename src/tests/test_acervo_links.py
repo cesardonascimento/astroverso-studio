@@ -54,6 +54,7 @@ def test_links_are_queued_into_the_open_folder(client, session, acervo, pages):
     answer = client.post("/acervo/import-links", data={"path": "memes/reações", "links": links}).text
     assert answer.count("baixando:") == 3 and "3 na fila" in answer
     assert "precisa começar com https://" in answer and "respondeu 404" in answer
+    assert 'addEventListener("hidden.bs.modal"' in answer
     items = {item.path: item for item in session.scalars(select(MediaItem))}
     assert set(items) == {"memes/reações/gato-chorando.mp4", "memes/reações/aplausos.webm",
                           "memes/reações/foto.png"}
@@ -65,6 +66,11 @@ def test_links_are_queued_into_the_open_folder(client, session, acervo, pages):
     again = client.post("/acervo/import-links", data={"path": "memes/reações", "links": "https://site.com/clips/gato"})
     assert "já no acervo: gato-chorando.mp4" in again.text
     assert len(session.scalars(select(Job)).all()) == 3
+    folder = client.get("/acervo", params={"path": "memes/reações"}).text
+    assert "baixando 3 arquivo(s)" in folder and 'hx-trigger="every 5s"' in folder
+    assert "baixando 0" not in client.get("/acervo", params={"path": "memes"}).text
+    ok = client.post("/acervo/import-links", data={"path": "memes", "links": "https://site.com/clips/og"}).text
+    assert "setTimeout(reload" in ok
 
 
 def test_links_modal_and_bad_folder(client, acervo, pages):

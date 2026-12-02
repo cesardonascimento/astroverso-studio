@@ -16,7 +16,7 @@
   <div class="row row-cards">
     {% for hit in result.hits %}
     <div class="col-sm-6 col-lg-4 col-xl-3">
-      <div class="card card-sm">
+      <div class="card card-sm h-100">
         {% if hit.clip and kind == "video" %}
         <video class="card-img-top acervo-preview" src="{{ hit.clip }}"{% if hit.preview %} poster="{{ hit.preview }}"{% endif %} muted loop playsinline preload="none"
                onmouseenter="this.play()" onmouseleave="this.pause()" onclick="this.paused ? this.play() : this.pause()"></video>

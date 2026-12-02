@@ -37,7 +37,7 @@
 {% macro media_card(path, name, kind, size, media, actions="", folder=none, moments=[]) -%}
   {% set source = "/acervo/file?path=" ~ (path | urlencode) %}
   <div class="col-sm-6 col-lg-4 col-xl-3">
-    <div class="card card-sm">
+    <div class="card card-sm h-100">
       {% if kind == "video" %}
       <video class="card-img-top acervo-preview" src="{{ source }}" controls preload="metadata"></video>
       {% elif kind == "image" %}
@@ -158,7 +158,7 @@
   </div>
 </div>
 {% else %}
-{% if not folder.folders and not folder.files %}
+{% if not folder.folders and not folder.files and not folder.downloading %}
 <div class="empty">
   <p class="empty-title">Pasta vazia</p>
   <p class="empty-subtitle text-secondary">Crie pastas por tipo de material (memes, imagens, músicas) e envie os arquivos.{% if storage == "webdav" %} Arquivos copiados para a pasta do WebDAV aparecem aqui sozinhos.{% endif %}</p>
@@ -182,10 +182,13 @@
 </div>
 {% endif %}
 
-{% if folder.files %}
+{% if folder.files or folder.downloading %}
 <div id="acervo-files"{% if folder.describing %} hx-get="/acervo?path={{ folder.path | urlencode }}" hx-trigger="every 5s" hx-select="#acervo-files" hx-swap="outerHTML"{% endif %}>
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
   <h3 class="mb-0">Arquivos <span class="text-secondary fw-normal">({{ folder.files | length }})</span></h3>
+  {% if folder.downloading %}
+  <span class="text-secondary" title="{{ folder.downloading | join(', ') }}"><span class="spinner-border spinner-border-sm me-2"></span>baixando {{ folder.downloading | length }} arquivo(s)…</span>
+  {% endif %}
   {% if folder.without_details %}
   <form method="post" action="/acervo/describe" class="d-flex align-items-center gap-3">
     <input type="hidden" name="path" value="{{ folder.path }}">

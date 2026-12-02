@@ -1,11 +1,13 @@
+import re
 from dataclasses import dataclass, field
 from datetime import datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import MediaItem, MediaState
+from app.models import Job, JobState, MediaItem, MediaState
 from app.services.acervo.acervo_path import clean_path, file_kind, join, open_storage
+from app.services.acervo.import_from_provider import IMPORT_STEP
 from app.services.acervo.request_description import DESCRIBABLE, WAITING
 
 
@@ -26,6 +28,7 @@ class AcervoFolder:
     crumbs: list[tuple[str, str]]
     folders: list[AcervoItem] = field(default_factory=list)
     files: list[AcervoItem] = field(default_factory=list)
+    downloading: list[str] = field(default_factory=list)
 
     @property
     def without_details(self) -> int:
@@ -34,7 +37,8 @@ class AcervoFolder:
 
     @property
     def describing(self) -> bool:
-        return any(item.media is not None and item.media.state in WAITING for item in self.files)
+        return bool(self.downloading) or any(item.media is not None and item.media.state in WAITING
+                                             for item in self.files)
 
 
 class ListAcervo:
@@ -58,4 +62,13 @@ class ListAcervo:
             select(MediaItem).where(MediaItem.path.in_([item.path for item in folder.files])))}
         for item in folder.files:
             item.media = details.get(item.path)
+        folder.downloading = self._downloading(path, {item.path for item in folder.files})
         return folder
+
+    def _downloading(self, path: str, listed: set[str]) -> list[str]:
+        children = "^" + (re.escape(path) + "/" if path else "") + "[^/]+$"
+        paths = self.session.scalars(
+            select(MediaItem.path).join(Job, Job.media_item_id == MediaItem.id)
+            .where(Job.step == IMPORT_STEP, Job.state.in_([JobState.QUEUED, JobState.RUNNING]),
+                   MediaItem.path.op("~")(children)).distinct())
+        return sorted(item_path.rsplit("/", 1)[-1] for item_path in paths if item_path not in listed)

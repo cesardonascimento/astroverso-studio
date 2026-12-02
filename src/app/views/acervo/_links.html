@@ -16,5 +16,14 @@
   </div>
   {% endfor %}
 </div>
-{% if queued %}<div class="form-hint mt-3">{{ queued | length }} na fila. Os arquivos aparecem na pasta quando terminarem de baixar (atualize a página).</div>{% endif %}
+{% if queued %}
+{% set failed = results | selectattr("problem") | list %}
+<div class="form-hint mt-3">{{ queued | length }} na fila. {% if failed %}A pasta atualiza quando você fechar esta janela.{% else %}Voltando para a pasta…{% endif %}</div>
+<script>
+(() => {
+  const reload = () => location.reload();
+  {% if failed %}document.getElementById("links").addEventListener("hidden.bs.modal", reload, {once: true});{% else %}setTimeout(reload, 1200);{% endif %}
+})();
+</script>
+{% endif %}
 {% endif %}

@@ -209,3 +209,12 @@ select:disabled,
   object-fit: contain;
   background: #000;
 }
+
+.btn .htmx-indicator {
+  display: none;
+}
+
+.htmx-request .btn .htmx-indicator,
+.htmx-request.btn .htmx-indicator {
+  display: inline-block;
+}
