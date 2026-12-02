@@ -22,6 +22,9 @@ def folder_url(path: str) -> str:
     return "/acervo?" + urlencode({"path": path}) if path else "/acervo"
 
 
+SEARCH_TABS = ("acervo", "providers")
+
+
 def item_url(path: str) -> str:
     return "/acervo/item?" + urlencode({"path": path})
 
@@ -32,7 +35,7 @@ def parent(path: str) -> str:
 
 @router.get("/acervo", response_class=HTMLResponse)
 def index(request: Request, session: DatabaseSession, path: str = "", q: str = "", kind: str = "",
-          orientation: str = "", duration: str = "", scope: str = "folder"):
+          orientation: str = "", duration: str = "", scope: str = "folder", tab: str = "acervo"):
     search = AcervoQuery(q.strip(), kind if kind in KINDS else "", orientation, duration,
                          path if scope == "folder" else "")
     try:
@@ -43,7 +46,7 @@ def index(request: Request, session: DatabaseSession, path: str = "", q: str = "
     config = studio_settings()
     return templates.TemplateResponse(request, "acervo/index.html", {
         "folder": folder, "problem": problem, "storage": config.acervo_storage, "root": config.acervo_dir,
-        "search": search, "scope": scope, "hits": hits,
+        "search": search, "scope": scope, "hits": hits, "tab": tab if tab in SEARCH_TABS else "acervo",
         "providers_query": urlencode({"q": search.text, "kind": search.kind, "orientation": orientation,
                                       "duration": duration})})
 

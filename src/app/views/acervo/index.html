@@ -84,6 +84,7 @@
 {% else %}
 <form class="card card-body mb-4" method="get" action="/acervo">
   <input type="hidden" name="path" value="{{ folder.path }}">
+  <input type="hidden" name="tab" id="search-tab" value="{{ tab }}">
   <div class="d-flex gap-2 mb-3">
     <input class="form-control" type="search" name="q" value="{{ search.text }}" aria-label="Buscar"
            placeholder='Buscar nas fichas: reação de decepção, "tela verde", meme -gato'>
@@ -128,14 +129,14 @@
 <div class="card">
   <div class="card-header">
     <ul class="nav nav-tabs card-header-tabs" data-bs-toggle="tabs">
-      <li class="nav-item"><a class="nav-link active" href="#found-acervo" data-bs-toggle="tab">No acervo <span class="badge bg-secondary-lt ms-2">{{ hits | length }}</span></a></li>
-      <li class="nav-item"><a class="nav-link" href="#found-providers" data-bs-toggle="tab" hx-get="/acervo/providers?{{ providers_query }}" hx-target="#found-providers" hx-trigger="click once">Bancos de mídia</a></li>
+      <li class="nav-item"><a class="nav-link{% if tab == "acervo" %} active{% endif %}" href="#found-acervo" data-bs-toggle="tab" onclick="document.getElementById('search-tab').value = 'acervo'">No acervo <span class="badge bg-secondary-lt ms-2">{{ hits | length }}</span></a></li>
+      <li class="nav-item"><a class="nav-link{% if tab == "providers" %} active{% endif %}" href="#found-providers" data-bs-toggle="tab" onclick="document.getElementById('search-tab').value = 'providers'" hx-get="/acervo/providers?{{ providers_query }}" hx-target="#found-providers" hx-trigger="{{ 'load' if tab == 'providers' else 'click once' }}">Bancos de mídia</a></li>
+      <li class="nav-item ms-auto d-flex align-items-center pb-2"><a class="btn btn-ghost-secondary btn-sm" href="/acervo?path={{ folder.path | urlencode }}">{{ icon("x", "icon me-1") }}Limpar busca</a></li>
     </ul>
-    <div class="card-actions"><a class="btn btn-ghost-secondary btn-sm" href="/acervo?path={{ folder.path | urlencode }}">{{ icon("x", "icon me-1") }}Limpar busca</a></div>
   </div>
   <div class="card-body">
     <div class="tab-content">
-      <div class="tab-pane active show" id="found-acervo">
+      <div class="tab-pane{% if tab == "acervo" %} active show{% endif %}" id="found-acervo">
         {% if hits %}
         <div class="row row-cards">
           {% for hit in hits %}
@@ -149,7 +150,7 @@
         </div>
         {% endif %}
       </div>
-      <div class="tab-pane" id="found-providers">
+      <div class="tab-pane{% if tab == "providers" %} active show{% endif %}" id="found-providers">
         <div class="text-secondary">Buscando nos bancos de mídia…</div>
       </div>
     </div>

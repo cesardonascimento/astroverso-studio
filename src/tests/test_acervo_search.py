@@ -75,6 +75,15 @@ def test_search_page_shows_hits_folders_and_moment_links(client, session, librar
     assert "#t=130" in client.get("/acervo/item", params={"path": "gameplay/chefe.mp4", "t": 130}).text
 
 
+def test_search_keeps_the_chosen_tab(client, library, acervo):
+    page = client.get("/acervo", params={"q": "chefe"}).text
+    assert 'id="search-tab" value="acervo"' in page and 'hx-trigger="click once"' in page
+    page = client.get("/acervo", params={"q": "chefe", "tab": "providers"}).text
+    assert 'id="search-tab" value="providers"' in page and 'hx-trigger="load"' in page
+    assert 'class="tab-pane active show" id="found-providers"' in page
+    assert 'id="search-tab" value="acervo"' in client.get("/acervo", params={"q": "chefe", "tab": "x"}).text
+
+
 @pytest.fixture
 def provider(session, monkeypatch):
     seen = []
