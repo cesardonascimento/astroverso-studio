@@ -14,14 +14,15 @@ from app.services.thumbnails.open_thumbnail_frame import OpenThumbnailFrame
 from app.services.thumbnails.open_thumbnail_image import OpenThumbnailImage
 from app.services.thumbnails.render_channel_preview import RenderChannelPreview
 from app.services.thumbnails.request_variant_edit import EDIT_STEP, RequestVariantEdit, TakeEdit, VariantEdit
+from app.services.thumbnails.request_variant_revision import REVISE_STEP, RequestVariantRevision
 from app.services.thumbnails.retry_thumbnail import RetryThumbnail
 from app.services.thumbnails.save_channel_style import SaveChannelStyle
 from app.services.thumbnails.send_thumbnail import SENT_LABEL, SendThumbnail
 
-__all__ = ["CHANNEL_IMAGES", "CUTOUT_REFERENCE_STEP", "EDIT_STEP", "LOGO_POSITIONS", "SENT_LABEL", "ChannelStyle",
-           "ChannelStyleForm", "ChooseVariant", "CreateThumbnail", "CutoutReference", "CutoutState",
+__all__ = ["CHANNEL_IMAGES", "CUTOUT_REFERENCE_STEP", "EDIT_STEP", "LOGO_POSITIONS", "REVISE_STEP", "SENT_LABEL",
+           "ChannelStyle", "ChannelStyleForm", "ChooseVariant", "CreateThumbnail", "CutoutReference", "CutoutState",
            "DescribeChannelStyle", "DescribeThumbnailProgress", "FindSourceVideos", "GetThumbnail", "ImageUpload",
            "InvalidChannelStyle", "InvalidThumbnail", "ListThumbnailChannels", "ListThumbnails", "OpenChannelImage",
-           "OpenThumbnailFrame", "OpenThumbnailImage", "ProgressStep", "RenderChannelPreview",
-           "RequestVariantEdit", "RetryThumbnail", "SaveChannelStyle", "SendThumbnail", "TakeEdit",
+           "OpenThumbnailFrame", "OpenThumbnailImage", "ProgressStep", "RenderChannelPreview", "RequestVariantEdit",
+           "RequestVariantRevision", "RetryThumbnail", "SaveChannelStyle", "SendThumbnail", "TakeEdit",
            "ThumbnailChannel", "ThumbnailRequest", "VariantEdit"]

@@ -3,7 +3,7 @@
 {% block title %}Editar variante {{ number }}{% endblock %}
 {% block pretitle %}<div class="page-pretitle">Thumbs · {{ thumbnail.title or "Thumb %d" % thumbnail.id }}</div>{% endblock %}
 {% block heading %}Editar a variante {{ number }}{% endblock %}
-{% block subtitle %}Troque o texto ou o quadro de cada pessoa: a variante é montada de novo, sem chamar a IA.{% endblock %}
+{% block subtitle %}Troque o texto ou o quadro à mão, sem custo, ou peça uma alteração ao Claude.{% endblock %}
 {% block content %}
 {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
 <div class="row g-4">
@@ -12,13 +12,24 @@
       <img class="card-img-top thumbnail-preview" src="/thumbnails/{{ thumbnail.id }}/v{{ version.version }}/{{ number }}.jpg?mini=1" alt="Variante {{ number }}">
       <div class="card-body text-secondary small">Versão {{ version.version }} · como está agora</div>
     </div>
+    <form class="card mt-4" method="post" action="/thumbnails/{{ thumbnail.id }}/variants/{{ number }}/revise">
+      <div class="card-body">
+        <label class="form-label" for="revision">{{ icon("sparkles", "icon me-1") }}Pedir ao Claude</label>
+        <textarea class="form-control" id="revision" name="revision" rows="3" maxlength="2000"
+                  placeholder="Ex.: mais dramático; use o momento da risada; texto em forma de pergunta">{{ revision }}</textarea>
+        <div class="form-hint">O Claude revê o vídeo e refaz o texto e os momentos desta variante. Custa uma chamada à IA.</div>
+      </div>
+      <div class="card-footer d-flex justify-content-end">
+        <button class="btn btn-primary">{{ icon("sparkles", "icon me-1") }}Pedir alteração</button>
+      </div>
+    </form>
   </div>
   <div class="col-lg-7">
     <form method="post" action="/thumbnails/{{ thumbnail.id }}/variants/{{ number }}/edit">
       {% set takes = variant.get("takes", []) %}
       <input type="hidden" name="takes" value="{{ takes | length }}">
       <div class="mb-4">
-        <label class="form-label required" for="text">Texto</label>
+        <label class="form-label required" for="text">{{ icon("pencil", "icon me-1") }}Texto</label>
         <input class="form-control" id="text" name="text" value="{{ text }}" required>
         <div class="form-hint">A palavra entre asteriscos (<code>*assim*</code>) ganha a cor de destaque.</div>
       </div>

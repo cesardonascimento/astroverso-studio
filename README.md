@@ -147,7 +147,9 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
   copiada no pedido: mudar o canal depois não altera thumbs já feitas. O card do canal tem o atalho **Nova thumb**.
   **Editar** troca o texto de uma variante ou o quadro de cada pessoa (entre os 3 mais nítidos guardados, ou tirados
   de outro momento digitado em `m:ss`), sem chamar a IA: na fila, recorta o que mudou e monta só aquela variante numa
-  versão nova. **Enviar** manda a variante escolhida para a pasta do WebDAV, como `yyyyMMddHHmm - título.jpg`.
+  versão nova. **Pedir ao Claude** recebe um pedido livre ("mais dramático", "use o momento da risada"): o Claude
+  revê o vídeo, a variante atual e o pedido e refaz o texto e os momentos, que seguem o mesmo caminho da edição.
+  **Enviar** manda a variante escolhida para a pasta do WebDAV, como `yyyyMMddHHmm - título.jpg`.
 - **Recorte de pessoas:** tira o fundo de um quadro e deixa só a pessoa, com modelos abertos de uso comercial livre
   (BiRefNet, IS-Net, U²-Net, pelo `rembg`), na máquina, sem custo. O modelo e a GPU ou CPU são escolhidos pelo
   hardware de cada host (`CUTOUT_MODEL=auto`), e a tela de Configurações mostra a escolha. As imagens entram colando (Ctrl+V), arrastando ou escolhendo o arquivo e ficam no S3, em
@@ -344,8 +346,8 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   - `thumbnails/styles/*.md`: um modelo de estilo de thumb por arquivo: `title`, `description`, `algorithms` (os
     algoritmos de thumb que entendem o layout; hoje só `quadros`), `font`, `composition`, `evidence`, as cores padrão
     e o layout no cabeçalho, e as regras para o Claude no corpo; `thumbnails/fonts/`: as fontes livres (OFL), com a
-    licença de cada uma; `thumbnails/analyze.md` e `thumbnails/pick.md`: os prompts da análise do vídeo e da escolha
-    dos quadros;
+    licença de cada uma; `thumbnails/analyze.md`, `thumbnails/pick.md` e `thumbnails/revise.md`: os prompts da
+    análise do vídeo, da escolha dos quadros e da alteração de uma variante;
   - `networks/<rede>/thumbnail.md`: tamanho, peso e formatos da thumb da rede, com as fontes no corpo. Só as redes
     com esse arquivo têm identidade de thumb;
   - `studies/<visão>.md`: o prompt de cada visão de estudo, com `name` e `description` no cabeçalho, mais o que dá
@@ -518,14 +520,16 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   `shared/`: `ResolveLook` (estilo + identidade do canal + fonte + logo e referência do S3), `BuildBackground`,
   `BuildPerson`, `BuildHeadline` (`*palavra*` sai na cor de realce), `BuildLogo` e `CutoutPeople` (recorta os quadros
   e descarta máscara vazia ou do quadro inteiro), além do material de exemplo das prévias, `SharpestFrames` e
-  `StoreTakeOptions` (os 3 quadros mais nítidos de um momento, guardados com miniatura), `CutoutTake`,
+  `StoreTakeOptions` (os 3 quadros mais nítidos de um momento, guardados com miniatura), `BriefVideo` (folhas de
+  contato, estilo, notas e transcrição para o Claude), `PlanRevision` (refaz o plano de uma variante), `CutoutTake`,
   `RenderVariant` (monta uma variante no tamanho da rede) e `SaveVersion` (grava a versão). Cada algoritmo tem uma
   lista de etapas (`ThumbnailStep`, com `name`, `label` e `execute(context)`, em que `context.payload` traz os dados
   do job); as comuns ficam em `shared/steps/`: `FetchSource`, `TranscribeVideo`, `AnalyzeVideo`, `PickTakes` e
   `CutoutTakes`. O `quadros` usa as cinco e termina com `ComposeVariants`, que monta com quadros do vídeo (e uma
   imagem do acervo como fundo na montagem), com uma classe por composição em `quadros/compositions/`. As etapas de
-  revisão ficam em `revisions`, fora da sequência: a `edit` (`EditVariant`) refaz uma variante a partir do pedido
-  de edição.
+  revisão ficam em `revisions`, fora da sequência, e usam o `RebuildVariant` para montar só uma variante numa versão
+  nova: a `edit` (`EditVariant`) aplica o texto e os quadros escolhidos à mão; a `revise` (`ReviseVariant`) pede o
+  novo plano ao Claude.
 - **`app/worker/`:** reserva o próximo job da instância (`FOR UPDATE SKIP LOCKED`), roda a etapa e decide a próxima:
   preparação → roteiro de cada rede → aprovação (ou direto, com `auto_approve` e nas revisões) → render → pronto →
   envio WebDAV. O envio é uma etapa do sistema (`worker/export_step.py`), igual para todos os algoritmos. Um job com

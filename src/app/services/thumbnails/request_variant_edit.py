@@ -2,11 +2,9 @@ from dataclasses import dataclass, field
 
 from sqlalchemy.orm import Session
 
-from app.algorithms.thumbnails import get_thumbnail_algorithm
-from app.models import ThumbnailState
-from app.services.jobs import EnqueueJob
 from app.services.thumbnails.create_thumbnail import InvalidThumbnail
-from app.services.thumbnails.get_thumbnail import GetThumbnail
+from app.services.thumbnails.editable_variant import EditableVariant
+from app.services.thumbnails.queue_revision import QueueRevision
 
 EDIT_STEP = "edit"
 
@@ -29,17 +27,7 @@ class RequestVariantEdit:
         self.session = session
 
     def execute(self, thumbnail_id: int, edit: VariantEdit) -> None:
-        thumbnail = GetThumbnail(self.session).execute(thumbnail_id)
-        version = thumbnail.version
-        if thumbnail.state != ThumbnailState.READY or version is None:
-            raise InvalidThumbnail("só dá para editar uma thumb pronta")
-        if not 1 <= edit.variant <= len(version.variants):
-            raise LookupError("variante não encontrada")
-        try:
-            get_thumbnail_algorithm(thumbnail.algorithm).step_named(EDIT_STEP)
-        except LookupError as error:
-            raise InvalidThumbnail("este algoritmo de thumb não tem edição") from error
-        variant = version.variants[edit.variant - 1]
+        thumbnail, variant = EditableVariant(self.session).execute(thumbnail_id, edit.variant, EDIT_STEP)
         text = edit.text.strip()
         if not text:
             raise InvalidThumbnail("o texto não pode ficar vazio")
@@ -60,11 +48,8 @@ class RequestVariantEdit:
         if not described:
             raise InvalidThumbnail("nada mudou nesta variante")
         summary = f"Variante {edit.variant}: " + ", ".join(described)
-        thumbnail.state = ThumbnailState.PREPARING
-        thumbnail.current_step = EDIT_STEP
-        thumbnail.last_error = None
-        EnqueueJob(self.session).execute(thumbnail.instance, None, EDIT_STEP, thumbnail_id=thumbnail.id, payload={
-            "variant": edit.variant, "text": text, "takes": changes, "summary": summary})
+        QueueRevision(self.session).execute(thumbnail, EDIT_STEP, {"variant": edit.variant, "text": text,
+                                                                   "takes": changes, "summary": summary})
 
     def _seconds(self, moment: str, duration: float) -> float:
         parts = moment.strip().split(":")

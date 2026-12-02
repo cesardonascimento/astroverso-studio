@@ -2,6 +2,7 @@ from app.algorithms.thumbnails.base import ThumbnailAlgorithm
 from app.algorithms.thumbnails.quadros.layout import QuadrosLayout
 from app.algorithms.thumbnails.quadros.steps.compose_variants import ComposeVariants
 from app.algorithms.thumbnails.quadros.steps.edit_variant import EditVariant
+from app.algorithms.thumbnails.quadros.steps.revise_variant import ReviseVariant
 from app.algorithms.thumbnails.shared.steps import AnalyzeVideo, CutoutTakes, FetchSource, PickTakes, TranscribeVideo
 
 QUADROS = ThumbnailAlgorithm(
@@ -11,5 +12,5 @@ QUADROS = ThumbnailAlgorithm(
                 "o texto chamariz e o logo do canal.",
     layout=QuadrosLayout,
     steps=[FetchSource, TranscribeVideo, AnalyzeVideo, PickTakes, CutoutTakes, ComposeVariants],
-    revisions=[EditVariant],
+    revisions=[EditVariant, ReviseVariant],
 )

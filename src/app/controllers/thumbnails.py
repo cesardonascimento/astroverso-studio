@@ -16,7 +16,7 @@ from app.services.thumbnails import (CHANNEL_IMAGES, LOGO_POSITIONS, ChannelStyl
                                      FindSourceVideos, GetThumbnail, ImageUpload, InvalidChannelStyle,
                                      InvalidThumbnail, ListThumbnailChannels, ListThumbnails, OpenChannelImage,
                                      OpenThumbnailFrame, OpenThumbnailImage, RenderChannelPreview,
-                                     RequestVariantEdit, RetryThumbnail, SaveChannelStyle, SendThumbnail, TakeEdit,
+                                     RequestVariantEdit, RequestVariantRevision, RetryThumbnail, SaveChannelStyle, SendThumbnail, TakeEdit,
                                      ThumbnailRequest, VariantEdit)
 
 router = APIRouter()
@@ -186,7 +186,7 @@ def retry(request: Request, thumbnail_id: int, session: DatabaseSession):
 
 
 def variant_editor(request: Request, thumbnail: Thumbnail, number: int, edit: VariantEdit | None = None,
-                   error: str | None = None, status_code: int = 200):
+                   error: str | None = None, status_code: int = 200, revision: str = ""):
     version = thumbnail.version
     if version is None or not 1 <= number <= len(version.variants):
         raise HTTPException(404, "variante não encontrada")
@@ -194,7 +194,8 @@ def variant_editor(request: Request, thumbnail: Thumbnail, number: int, edit: Va
     return templates.TemplateResponse(request, "thumbnails/edit.html", {
         "thumbnail": thumbnail, "version": version, "number": number, "variant": variant,
         "text": edit.text if edit else variant["text"],
-        "moments": [take.moment for take in edit.takes] if edit else [], "error": error}, status_code=status_code)
+        "moments": [take.moment for take in edit.takes] if edit else [], "error": error, "revision": revision},
+        status_code=status_code)
 
 
 @router.get("/thumbnails/{thumbnail_id}/variants/{number}/edit", response_class=HTMLResponse)
@@ -217,6 +218,19 @@ async def save_variant(request: Request, thumbnail_id: int, number: int, session
     except InvalidThumbnail as error:
         return variant_editor(request, thumbnail, number, edit, str(error), 422)
     return redirect_with_flash(request, f"/thumbnails/{thumbnail_id}", f"Edição da variante {number} na fila.")
+
+
+@router.post("/thumbnails/{thumbnail_id}/variants/{number}/revise")
+def revise_variant(request: Request, thumbnail_id: int, number: int, session: DatabaseSession,
+                   revision: str = Form("")):
+    thumbnail = load_thumbnail(session, thumbnail_id)
+    try:
+        RequestVariantRevision(session).execute(thumbnail_id, number, revision)
+    except LookupError as error:
+        raise HTTPException(404, str(error)) from error
+    except InvalidThumbnail as error:
+        return variant_editor(request, thumbnail, number, error=str(error), status_code=422, revision=revision)
+    return redirect_with_flash(request, f"/thumbnails/{thumbnail_id}", f"Pedido da variante {number} na fila.")
 
 
 @router.get("/thumbnails/{thumbnail_id}/takes/{name}")

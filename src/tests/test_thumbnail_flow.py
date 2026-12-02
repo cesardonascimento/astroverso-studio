@@ -8,7 +8,7 @@ from sqlalchemy import select
 
 from app.ai.claude import ClaudeUsage, StructuredResult
 from app.ai.cutout import Cutout
-from app.algorithms.thumbnails.shared.steps import Picks, VideoAnalysis
+from app.algorithms.thumbnails.shared.steps import Picks, VariantPlan, VideoAnalysis
 from app.dependencies import read_object
 from app.lib.media import Word
 from app.lib.youtube import Captions, VideoInfo
@@ -32,6 +32,8 @@ class FakeClaude:
         self.calls.append((output, user, len(images or [])))
         if output is VideoAnalysis:
             value = VideoAnalysis.model_validate(self.analysis)
+        elif output is VariantPlan:
+            value = VariantPlan(text="revisado *agora*", moments=[7.0], reason="mais emoção", background_query="")
         else:
             value = Picks.model_validate({"picks": [{"group": 1, "option": 2, "reason": "olhos abertos"}]})
         return StructuredResult(value, ClaudeUsage("claude-sonnet-5-5", 2000, 300, 10))
@@ -74,8 +76,9 @@ def claude_calls(monkeypatch, tmp_path, test_bucket):
     monkeypatch.setattr("app.algorithms.thumbnails.shared.steps.transcribe_video.FetchCaptions", FakeCaptions)
     monkeypatch.setattr("app.algorithms.thumbnails.shared.steps.analyze_video.generate_structured", fake)
     monkeypatch.setattr("app.algorithms.thumbnails.shared.steps.pick_takes.generate_structured", fake)
+    monkeypatch.setattr("app.algorithms.thumbnails.shared.plan_revision.generate_structured", fake)
     monkeypatch.setattr("app.algorithms.thumbnails.shared.steps.cutout_takes.remove_background", FakeRemover)
-    monkeypatch.setattr("app.algorithms.thumbnails.quadros.steps.edit_variant.remove_background", FakeRemover)
+    monkeypatch.setattr("app.algorithms.thumbnails.quadros.rebuild_variant.remove_background", FakeRemover)
     calls.analysis = analysis
     return calls
 
@@ -292,6 +295,32 @@ def test_invalid_edits_are_refused(client, session, database_url, claude_calls, 
     assert client.get(f"/thumbnails/{thumbnail.id}/takes/..%2Fv1%2Fvariante-1.jpg").status_code == 404
     session.expire_all()
     assert session.get(Thumbnail, thumbnail.id).version.version == 1
+
+
+def test_asking_claude_to_revise_a_variant(client, session, database_url, claude_calls, tmp_path):
+    thumbnail = ready_thumbnail(session, database_url, tmp_path / "work")
+    first = thumbnail.version
+    url = f"/thumbnails/{thumbnail.id}/variants/1/revise"
+    assert "escreva o que" in client.post(url, data={"revision": "  "}).text
+    assert "Pedir ao Claude" in client.get(f"/thumbnails/{thumbnail.id}/variants/1/edit").text
+
+    response = client.post(url, data={"revision": "use o momento da risada"}, follow_redirects=False)
+    assert response.status_code == 303
+    assert "Alteração com IA" in client.get(f"/thumbnails/{thumbnail.id}/progress").text
+    run_thumbnail_jobs(session, database_url, tmp_path / "work", thumbnail.id)
+    session.expire_all()
+    thumbnail = session.get(Thumbnail, thumbnail.id)
+
+    assert thumbnail.state == ThumbnailState.READY, thumbnail.last_error
+    revised = thumbnail.version
+    assert revised.kind == "revision" and "use o momento da risada" in revised.request
+    variant = revised.variants[0]
+    assert variant["text"] == "revisado *agora*" and variant["reason"] == "mais emoção"
+    assert 6 <= variant["takes"][0]["time"] <= 8 and "-v2-o" in variant["takes"][0]["frame_key"]
+    assert revised.variants[2]["image_key"] == first.variants[2]["image_key"]
+    call = next(call for call in claude_calls if call[0] is VariantPlan)
+    assert "use o momento da risada" in call[1] and "olha *isso* 0" in call[1] and call[2] >= 2
+    assert session.query(LlmCall).filter_by(thumbnail_id=thumbnail.id).count() == 3
 
 
 class FakeWebdav:
