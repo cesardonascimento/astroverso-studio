@@ -158,7 +158,9 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
     `meme -gato`), sem custo. Filtros: tipo, formato (vertical, horizontal, quadrado), duração (até 10 s, até 1 min,
     mais) e onde (a pasta atual e as de dentro, ou o acervo inteiro). Cada resultado mostra a pasta e os momentos que
     bateram; clicar num momento abre a ficha com o player naquele trecho.
-  - **Bancos de mídia:** a aba ao lado faz a mesma busca nos bancos ligados (só quando aberta). **Trazer para o
+  - **Bancos de mídia:** a aba ao lado faz a mesma busca nos bancos ligados (só quando aberta). O vídeo toca no
+    próprio card (sem som, ao passar o mouse ou tocar), direto do banco, com o crédito do autor e o link da página
+    original; a aba escolhida continua aberta numa busca nova. **Trazer para o
     acervo** baixa o arquivo na fila para `<banco>/<busca>/<banco>-<id>.<ext>` e preenche a ficha; o id no nome evita
     baixar de novo (o resultado mostra "já no acervo").
 - **Configurações:** chaves de APIs e contas (Anthropic, YouTube, WebDAV), modelos e esforço do Claude, idioma,
@@ -167,7 +169,8 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
   `.env` desta máquina, inclusive se o Whisper está na GPU ou na CPU.
 - **Bancos de mídia:** nas Configurações, cadastro de APIs de busca de vídeos, imagens e áudios livres (Pexels,
   Pixabay...) só com dados: nome, chave (cifrada), onde a chave vai (cabeçalho ou URL) e, para cada tipo, a URL de
-  busca e onde ficam o id, o link, a prévia, o título, o tamanho e a duração no JSON da resposta. Uma busca de teste
+  busca e onde ficam o id, o link, a prévia (imagem e vídeo ou áudio leve), o título, o autor, o tamanho e a duração
+  no JSON da resposta. Uma busca de teste
   mostra os resultados antes de salvar. **Preencher com o Claude:** com o nome, a chave e o link da documentação, o
   Claude (modelo dos estudos) lê a documentação e preenche o resto; o studio testa a busca e, se um tipo falhar,
   manda ao Claude uma resposta real da API para ele corrigir os caminhos.
@@ -362,8 +365,8 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
     faixa de bytes, move, apaga e testa a conexão.
   - **`lib/media_providers`:** busca genérica numa API de mídia a partir de um `ProviderSpec` (URL com `{query}`,
     `{page}` e `{per_page}`, chave no cabeçalho ou na URL) e lê cada resultado pelos caminhos do mapeamento com
-    `read_path`: ponto entre chaves e colchetes nas listas (`[0]`, `[first]`, `[best]`, a maior resolução até 1920 px; os dois últimos também num objeto de
-    qualidades, como `videos.[best].url`).
+    `read_path`: ponto entre chaves e colchetes nas listas (`[0]`, `[first]`, `[best]`, a maior resolução até 1920 px,
+    e `[smallest]`, a menor; os três últimos também num objeto de qualidades, como `videos.[best].url`).
     `FetchProviderSample` traz uma resposta real resumida (2 itens por lista), usada para corrigir o mapeamento;
     `DownloadMedia` baixa um arquivo em partes (até 2 GB).
   - **`lib/storage.py`:** `ObjectStream` e `FolderEntry`, os tipos que o S3 e o WebDAV devolvem iguais.
