@@ -79,10 +79,13 @@
             <button type="button" class="btn btn-sm" hx-post="/settings/claude-test" hx-target="#claude-test">Testar a chave da Anthropic</button>
             <div id="claude-test" class="small text-secondary">Usa a chave já salva.</div>
           </div>
-          {% elif group.title == "WebDAV" %}
-          <div class="d-flex align-items-center gap-3">
+          {% elif group.title == "Cópia no WebDAV" %}
+          <div class="d-flex align-items-center gap-3 mb-3">
             <button type="button" class="btn btn-sm" hx-post="/settings/webdav-test" hx-target="#webdav-test">Testar conexão</button>
-            <div id="webdav-test" class="small text-secondary">Usa o que já está salvo.</div>
+            <div id="webdav-test" class="small text-secondary">Usa o que já está salvo: entra, cria a pasta e grava um arquivo de teste.</div>
+          </div>
+          <div id="mirror-status" hx-get="/settings/mirror" hx-trigger="every 30s" hx-swap="innerHTML">
+            {% include "settings/_mirror.html" %}
           </div>
           {% endif %}
         </div>

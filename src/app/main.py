@@ -17,7 +17,7 @@ from app.lib.database import open_session
 from app.lib.database.migrate import MigrateDatabase
 from app.lib.s3 import EnsureBucket
 from app.services.settings import ImportEnvironmentSettings
-from app.worker import WorkerLoop
+from app.worker import MirrorLoop, WorkerLoop
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -34,6 +34,8 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     stop = threading.Event()
     worker = WorkerLoop(config.database_url, WORK_DIR, stop)
     threading.Thread(target=worker.execute, daemon=True, name="worker").start()
+    mirror = MirrorLoop(config.database_url, WORK_DIR, stop)
+    threading.Thread(target=mirror.execute, daemon=True, name="mirror").start()
     yield
     stop.set()
 

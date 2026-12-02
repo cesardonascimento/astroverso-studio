@@ -192,6 +192,13 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
     `<source>` ou as metas `og:`), baixa na fila para a pasta aberta e preenche a ficha; um arquivo que já está lá
     não é baixado de novo. Use só em sites que permitem baixar o que mostram, um link por vez (nada de raspar o
     site inteiro).
+- **Cópia do S3 no WebDAV:** uma cópia de segurança de uma via de todos os arquivos do S3 numa pasta de um Nextcloud
+  (ou outro WebDAV), configurada nas Configurações (endereço, usuário, senha e pasta). **Testar conexão** entra, cria
+  a pasta e grava um arquivo de teste. Roda uma vez por dia, contado da última cópia completa: com o servidor
+  desligado por dias, roda logo depois de ligar; uma rodada com falha tenta de novo em 1 h. **Sincronizar agora**
+  roda na hora. Só envia o que é novo ou mudou (tamanho e ETag), cada arquivo com nome `.partial` até terminar, e
+  retoma de onde parou se o servidor desligar no meio. O que sai do studio também sai da cópia (o histórico fica
+  com o Nextcloud), mas nada é apagado se a listagem do S3 falhar; três falhas seguidas param a rodada.
 - **Configurações:** chaves de APIs e contas (Anthropic, YouTube, WebDAV), modelos e esforço do Claude, idioma,
   país do criador e acervo, guardados no banco. Os segredos ficam cifrados com o
   `SECRET_KEY` e aparecem mascarados; testa a chave da Anthropic e o WebDAV. Um bloco recolhido mostra o que vem do
@@ -369,7 +376,8 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
 - **`app/models/`:** as tabelas (SQLAlchemy), só dados. `Generation` é um pedido; `Output` é o resultado dele para
   uma rede; `OutputVersion` guarda cada versão do roteiro com a estratégia usada e o vídeo; `Job` é a fila de
   etapas, com `payload` (JSONB) para o que a etapa precisar, como o link de um download; `Event` é o histórico mostrado na página; `LlmCall` é o custo
-  de cada chamada à IA. `Account` é uma conta numa rede, com os mercados-alvo; `AccountMetric` é uma medição dela,
+  de cada chamada à IA. `MirrorFile` é um arquivo do S3 já copiado no WebDAV (chave, tamanho e ETag) e `MirrorRun`
+  é uma rodada da cópia. `Account` é uma conta numa rede, com os mercados-alvo; `AccountMetric` é uma medição dela,
   com `source` (`manual` hoje) e `data` para o que cada rede tiver a mais. `Study` é um estudo de uma visão (e de um
   país, quando a visão pede), com o prompt usado, as fontes, os dados coletados das fontes diretas (`signals`) e o
   custo; `StudyItem` é um item dele, com uma linha por
@@ -394,15 +402,16 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   - **`lib/database`:** abre sessões e aplica as migrações.
   - **`lib/crypto`:** cifra e decifra textos com uma chave (`EncryptText`, `DecryptText`).
   - **`lib/s3`:** garante o bucket, envia, baixa, lê (com faixa de bytes, para o player) e apaga objetos; lista uma
-    pasta, cria pasta e move ou apaga uma pasta inteira (`ListFolder`, `CreateFolder`, `MoveTree`, `DeleteTree`).
+    pasta, cria pasta e move ou apaga uma pasta inteira (`ListFolder`, `CreateFolder`, `MoveTree`, `DeleteTree`);
+    lista o bucket inteiro com tamanho e ETag (`ListObjects`).
   - **`lib/youtube`:** baixa o vídeo (até 1080p, preferindo H.264) e as legendas do YouTube com tempo por palavra, e
     lê os vídeos mais populares de um país pela YouTube Data API (`FetchPopularVideos`).
   - **`lib/ffmpeg`:** mede vídeos, extrai o áudio, monta o corte vertical 1080x1920 (layouts `crop`, `fit_blur`,
     `split` ou `auto`), queima as legendas ASS palavra por palavra, normaliza o volume e confere a qualidade; tira
     quadros em tempos escolhidos (`ExtractFrames`), monta folhas de contato 4x3 com o tempo em cada quadro
     (`BuildContactSheets`) e extrai o áudio com limite de duração.
-  - **`lib/webdav`:** cria pastas, confere se um arquivo existe, envia, baixa, lista uma pasta (`PROPFIND`), lê com
-    faixa de bytes, move, apaga e testa a conexão. Usado só pela cópia de segurança do S3.
+  - **`lib/webdav`:** cria pastas, envia, lista uma pasta (`PROPFIND`), move (com ou sem sobrescrever), apaga e testa
+    a conexão. Usado só pela cópia do S3.
   - **`lib/media_providers`:** busca genérica numa API de mídia a partir de um `ProviderSpec` (URL com `{query}`,
     `{page}` e `{per_page}`, chave no cabeçalho ou na URL) e lê cada resultado pelos caminhos do mapeamento com
     `read_path`: ponto entre chaves e colchetes nas listas (`[0]`, `[first]`, `[best]`, a maior resolução até 1920 px,
@@ -488,6 +497,10 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   - **`strategies`:** salva, apaga, importa e exporta estratégias como `.md` e gera a prévia do markdown (HTML do
     texto é escapado).
   - **`settings`:** monta o resumo da página de configurações.
+  - **`mirror`:** a cópia do S3 no WebDAV. `PickMirrorRun` acha a rodada pedida ou cria uma quando a última cópia
+    completa passou de 24 h (e a última tentativa, de 1 h); `MirrorS3ToWebdav` faz a rodada e grava cada arquivo
+    copiado na hora; `QueueMirrorRun` é o **Sincronizar agora**; `ResumeInterruptedMirror` devolve para a fila a
+    rodada que o desligamento interrompeu; `CheckMirrorConnection` é o **Testar conexão**.
   - **`acervo`:** lista, cria pasta, envia, renomeia, apaga e abre arquivos do acervo no S3, pelas operações que
     `dependencies.acervo_storage()` monta. Os caminhos
     são limpos (`..` e barras no nome são recusados) e nada é sobrescrito. `RequestDescription` cria a ficha
@@ -530,7 +543,9 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   `study_id` é um estudo de mercado (`worker/run_study_job.py`), com as mesmas tentativas; um com `media_item_id`
   é a ficha de um arquivo do acervo (`worker/run_media_job.py`); os passos de canal (`worker/run_channel_job.py`) recortam a
   pessoa da thumb de referência (`cutout_reference`) e pesquisam o estilo sugerido (`suggest_thumbnail_style`); um com `thumbnail_id` é uma etapa de thumb
-  (`worker/run_thumbnail_job.py`), que põe a seguinte na fila, com as mesmas tentativas.
+  (`worker/run_thumbnail_job.py`), que põe a seguinte na fila, com as mesmas tentativas. A cópia do S3 roda numa
+  thread à parte (`worker/mirror_loop.py`), fora da fila de jobs, para uma cópia longa não segurar as gerações: a
+  cada 30 s, confere se há rodada pedida ou vencida.
 
 ### Como criar um algoritmo
 

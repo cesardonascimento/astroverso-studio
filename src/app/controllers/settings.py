@@ -6,10 +6,9 @@ from app.ai.claude import CheckClaudeKey
 from app.controllers.database import DatabaseSession
 from app.controllers.flash import redirect_with_flash
 from app.controllers.templates import templates
-from app.dependencies import webdav_connection
 from app.lib.countries import ListCountries
-from app.lib.webdav import CheckWebdavConnection
 from app.services.media_providers import ListMediaProviders
+from app.services.mirror import CheckMirrorConnection, DescribeMirror, MirrorNotConfigured, QueueMirrorRun
 from app.services.settings import (CATALOG, MODELS, DescribeSettings, InvalidSettings, LoadStudioSettings,
                                    SaveStudioSettings, StudioSettings, studio_settings)
 
@@ -25,7 +24,8 @@ def page(request: Request, session: Session, values: StudioSettings, error: str 
     return templates.TemplateResponse(request, "settings/index.html", {
         "providers": ListMediaProviders(session).execute(),
         "catalog": CATALOG, "values": values.model_dump(), "mask": mask, "models": MODELS, "error": error,
-        "countries": ListCountries().execute(), "machine": DescribeSettings().execute()}, status_code=status_code)
+        "countries": ListCountries().execute(), "machine": DescribeSettings().execute(),
+        "mirror": DescribeMirror(session).execute()}, status_code=status_code)
 
 
 @router.get("/settings", response_class=HTMLResponse)
@@ -46,9 +46,25 @@ async def save(request: Request, session: DatabaseSession):
 
 @router.post("/settings/webdav-test", response_class=HTMLResponse)
 def webdav_test(request: Request):
-    connection = webdav_connection()
-    problem = CheckWebdavConnection(connection).execute() if connection else "WebDAV desligado (endereço vazio)"
+    problem = CheckMirrorConnection().execute()
     return templates.TemplateResponse(request, "settings/_test.html", {"problem": problem})
+
+
+@router.get("/settings/mirror", response_class=HTMLResponse)
+def mirror_status(request: Request, session: DatabaseSession):
+    return templates.TemplateResponse(request, "settings/_mirror.html", {"mirror": DescribeMirror(session).execute()})
+
+
+@router.post("/settings/mirror", response_class=HTMLResponse)
+def mirror_now(request: Request, session: DatabaseSession):
+    problem = None
+    try:
+        QueueMirrorRun(session).execute()
+        session.flush()
+    except MirrorNotConfigured as error:
+        problem = str(error)
+    return templates.TemplateResponse(request, "settings/_mirror.html",
+                                      {"mirror": DescribeMirror(session).execute(), "problem": problem})
 
 
 @router.post("/settings/claude-test", response_class=HTMLResponse)

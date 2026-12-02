@@ -201,6 +201,8 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
   idade da última rodada boa e rodam quando passou do prazo. Nada de cron.
 - Com o Docker rootful, o que o S3 e o backup gravam fica com dono `root` no host. No Podman rootless, fica com o seu
   usuário.
+- Na cópia do S3, um marcador de pasta (`chave/`) que saiu do S3 só é apagado do WebDAV se não sobrou nenhum arquivo
+  com aquele prefixo: apagar uma pasta no WebDAV apaga tudo dentro.
 - O S3 e o banco não funcionam em NTFS/exFAT (`/mnt/<letra>` no WSL2): o Postgres precisa de dono e permissões de
   Linux, e o versitygw grava os metadados em xattr.
 - Os segredos das Configurações ficam cifrados com o `SECRET_KEY`. Se ele

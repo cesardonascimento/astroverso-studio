@@ -11,6 +11,8 @@ from app.models.job import Job, JobState
 from app.models.llm_call import LlmCall
 from app.models.media_item import MediaItem, MediaState
 from app.models.media_provider import MediaProvider
+from app.models.mirror_file import MirrorFile
+from app.models.mirror_run import MirrorRun, MirrorState
 from app.models.output import Output, OutputState
 from app.models.setting import Setting
 from app.models.output_version import OutputVersion, VersionKind
@@ -20,5 +22,5 @@ from app.models.thumbnail import Thumbnail, ThumbnailState
 from app.models.thumbnail_version import ThumbnailVersion
 
 __all__ = ["Account", "AccountEvent", "AccountEventKind", "AccountMetric", "AccountPlan", "Base", "Category", "Event", "Generation",
-           "GenerationState", "GrowthAnalysis", "GrowthState", "Job", "JobState", "LlmCall", "MediaItem", "MediaProvider", "MediaState", "MetricSource", "Output", "OutputState", "OutputVersion", "PlanOrigin", "PlanState", "Setting",
+           "GenerationState", "GrowthAnalysis", "GrowthState", "Job", "JobState", "LlmCall", "MediaItem", "MediaProvider", "MediaState", "MetricSource", "MirrorFile", "MirrorRun", "MirrorState", "Output", "OutputState", "OutputVersion", "PlanOrigin", "PlanState", "Setting",
            "Study", "StudyItem", "StudyState", "StudyView", "Thumbnail", "ThumbnailState", "ThumbnailVersion", "VersionKind"]

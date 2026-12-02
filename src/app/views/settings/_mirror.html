@@ -1,0 +1,17 @@
+{% from "macros.html" import icon %}
+<div class="d-flex flex-wrap align-items-center gap-3">
+  <button type="button" class="btn btn-sm" hx-post="/settings/mirror" hx-target="#mirror-status"
+          {% if mirror.busy %}disabled{% endif %}>{{ icon("refresh", "icon me-1") }}Sincronizar agora</button>
+  <div class="small text-secondary">
+    {% if problem %}<span class="text-danger">{{ problem }}</span>
+    {% elif not mirror.configured %}Desligada: preencha o endereço do WebDAV.
+    {% elif mirror.busy %}<span class="spinner-border spinner-border-sm me-1"></span>Copiando{% if mirror.last_run.uploaded %}: {{ mirror.last_run.uploaded }} enviados{% endif %}…
+    {% elif mirror.last_done %}Última cópia completa em {{ mirror.last_done.finished_at | local_time }} · {{ mirror.files }} arquivos no WebDAV
+    {% else %}Nenhuma cópia completa ainda.{% endif %}
+  </div>
+</div>
+{% if mirror.last_run and mirror.last_run.state == "FAILED" and not mirror.busy %}
+<div class="small text-danger mt-2">{{ icon("alert-triangle", "icon me-1") }}A última rodada ({{ mirror.last_run.finished_at | local_time }}) teve falhas: {{ mirror.last_run.last_error }}. Tenta de novo em até 1 h.</div>
+{% elif mirror.last_run and mirror.last_run.state == "DONE" and not mirror.busy %}
+<div class="small text-secondary mt-2">Última rodada: {{ mirror.last_run.uploaded }} enviados, {{ mirror.last_run.deleted }} apagados.</div>
+{% endif %}

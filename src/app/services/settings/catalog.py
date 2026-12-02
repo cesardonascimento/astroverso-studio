@@ -27,10 +27,12 @@ CATALOG = (
         SettingField("youtube_api_key", "Chave da API do YouTube", secret=True,
                      hint="Opcional: vídeos em alta nos estudos."),
     )),
-    SettingGroup("WebDAV", "Conta do Nextcloud (ou outro WebDAV) que recebe a cópia de segurança do S3.", (
-        SettingField("webdav_url", "Endereço", hint="Vazio desliga o WebDAV."),
+    SettingGroup("Cópia no WebDAV", "Cópia de segurança de uma via do S3 num Nextcloud (ou outro WebDAV), uma vez por dia.", (
+        SettingField("webdav_url", "Endereço", hint="Vazio desliga a cópia."),
         SettingField("webdav_user", "Usuário"),
         SettingField("webdav_password", "Senha", secret=True),
+        SettingField("webdav_mirror_dir", "Pasta da cópia",
+                     hint="Recebe os arquivos do S3. O que sai do studio também sai de lá."),
     )),
     SettingGroup("IA", "Modelos do Claude, esforço e buscas na web de cada tarefa.", (
         SettingField("llm_model", "Modelo das gerações", "model"),
