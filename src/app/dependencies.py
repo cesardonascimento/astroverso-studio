@@ -10,8 +10,8 @@ from app.config import settings
 from app.services.settings import studio_settings
 from app.lib.media_providers import DownloadMedia, FetchProviderSample, SearchProvider
 from app.lib.web_media import FindPageMedia
-from app.lib.s3 import (CreateFolder, DeleteObject, DeleteTree, DownloadFile, ListFolder, MoveTree, ReadObject,
-                        UploadFile, s3_client)
+from app.lib.s3 import (CopyObject, CreateFolder, DeleteObject, DeleteTree, DownloadFile, ListFolder, MoveTree,
+                        ReadObject, UploadFile, s3_client)
 from app.lib.hardware import DetectGpu, DetectMemory
 from app.lib.trends import FetchNewsHeadlines, FetchSearchTrends, FetchWikipediaTop
 from app.lib.webdav import (DeleteFromWebdav, DownloadFromWebdav, EnsureFolder, ListWebdavFolder, MoveOnWebdav,
@@ -34,6 +34,10 @@ def download_file() -> DownloadFile:
 
 def read_object() -> ReadObject:
     return ReadObject(storage_client(), settings().s3_bucket)
+
+
+def copy_object() -> CopyObject:
+    return CopyObject(storage_client(), settings().s3_bucket)
 
 
 def delete_object() -> DeleteObject:

@@ -21,13 +21,13 @@ class CutoutReference:
             account.thumbnail_style = identity
             return "sem thumb de referência"
         reference = Image.open(BytesIO(b"".join(read_object().execute(identity["reference_key"]).chunks)))
-        people = CutoutPeople(remove_background()).execute([reference])
-        if not people:
+        person = CutoutPeople(remove_background()).execute([reference])[0]
+        if person is None:
             identity["reference_cutout"] = CutoutState.NO_PERSON
             account.thumbnail_style = identity
             return "nenhuma pessoa na referência"
         buffer = BytesIO()
-        people[0].save(buffer, "PNG")
+        person.save(buffer, "PNG")
         buffer.seek(0)
         key = channel_image_key(account.id, "reference-cutout", "png")
         upload_file().execute(buffer, key, "image/png")

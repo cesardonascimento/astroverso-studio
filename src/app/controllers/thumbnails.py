@@ -1,3 +1,5 @@
+from urllib.parse import quote
+
 from fastapi import APIRouter, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, Response, StreamingResponse
 from sqlalchemy.orm import Session
@@ -5,12 +7,16 @@ from sqlalchemy.orm import Session
 from app.controllers.database import DatabaseSession
 from app.controllers.flash import redirect_with_flash
 from app.controllers.templates import templates
-from app.models import Account
+from app.models import Account, Thumbnail, ThumbnailState
 from app.services.accounts import GetAccount
+from app.services.acervo.upload_to_acervo import AcervoUpload
 from app.services.catalog import ListThumbnailFonts, ListThumbnailStyles
-from app.services.thumbnails import (CHANNEL_IMAGES, LOGO_POSITIONS, ChannelStyleForm, DescribeChannelStyle,
-                                     ImageUpload, InvalidChannelStyle, OpenChannelImage, RenderChannelPreview,
-                                     SaveChannelStyle)
+from app.services.thumbnails import (CHANNEL_IMAGES, LOGO_POSITIONS, ChannelStyleForm, ChooseVariant,
+                                     CreateThumbnail, DescribeChannelStyle, DescribeThumbnailProgress,
+                                     FindSourceVideos, GetThumbnail, ImageUpload, InvalidChannelStyle,
+                                     InvalidThumbnail, ListThumbnailChannels, ListThumbnails, OpenChannelImage,
+                                     OpenThumbnailImage, RenderChannelPreview, RetryThumbnail, SaveChannelStyle,
+                                     ThumbnailRequest)
 
 router = APIRouter()
 
@@ -80,3 +86,99 @@ def image(account_id: int, kind: str, session: DatabaseSession):
         raise HTTPException(404, str(error)) from error
     return StreamingResponse(stream.chunks, media_type=stream.content_type,
                              headers={"Content-Length": str(stream.content_length), "Cache-Control": "no-cache"})
+
+
+def load_thumbnail(session: Session, thumbnail_id: int) -> Thumbnail:
+    try:
+        return GetThumbnail(session).execute(thumbnail_id)
+    except LookupError as error:
+        raise HTTPException(404, str(error)) from error
+
+
+def thumbnail_form(request: Request, session: Session, form: ThumbnailRequest, error: str | None = None,
+                   status_code: int = 200):
+    return templates.TemplateResponse(request, "thumbnails/new.html", {
+        "form": form, "error": error, "channels": ListThumbnailChannels(session).execute(),
+        "styles": ListThumbnailStyles().execute()}, status_code=status_code)
+
+
+@router.get("/thumbnails", response_class=HTMLResponse)
+def index(request: Request, session: DatabaseSession):
+    return templates.TemplateResponse(request, "thumbnails/index.html",
+                                      {"thumbnails": ListThumbnails(session).execute()})
+
+
+@router.get("/thumbnails/new", response_class=HTMLResponse)
+def new(request: Request, session: DatabaseSession, account_id: int | None = None):
+    return thumbnail_form(request, session, ThumbnailRequest(account_id=account_id))
+
+
+@router.get("/thumbnails/sources", response_class=HTMLResponse)
+def sources(request: Request, session: DatabaseSession, q: str = "", selected: int | None = None):
+    return templates.TemplateResponse(request, "thumbnails/_sources.html", {
+        "videos": FindSourceVideos(session).execute(q), "selected": selected})
+
+
+@router.post("/thumbnails")
+def create(request: Request, session: DatabaseSession, source_kind: str = Form("acervo"),
+           media_item_id: int | None = Form(None), url: str = Form(""), video: UploadFile | None = None,
+           account_id: int | None = Form(None), style: str = Form(""), title: str = Form(""),
+           instructions: str = Form(""), reference: UploadFile | None = None):
+    upload = AcervoUpload(video.filename, video.file, video.content_type or "") if video and video.filename else None
+    form = ThumbnailRequest(source_kind, media_item_id, url, upload, account_id, style, title, instructions,
+                            image_upload(reference))
+    try:
+        thumbnail = CreateThumbnail(session).execute(form)
+    except InvalidThumbnail as error:
+        return thumbnail_form(request, session, form, str(error), 422)
+    return redirect_with_flash(request, f"/thumbnails/{thumbnail.id}", "Thumb na fila.")
+
+
+@router.get("/thumbnails/{thumbnail_id}", response_class=HTMLResponse)
+def show(request: Request, thumbnail_id: int, session: DatabaseSession):
+    thumbnail = load_thumbnail(session, thumbnail_id)
+    return templates.TemplateResponse(request, "thumbnails/show.html", {
+        "thumbnail": thumbnail, "steps": DescribeThumbnailProgress().execute(thumbnail)})
+
+
+@router.get("/thumbnails/{thumbnail_id}/progress", response_class=HTMLResponse)
+def progress(request: Request, thumbnail_id: int, session: DatabaseSession):
+    thumbnail = load_thumbnail(session, thumbnail_id)
+    return templates.TemplateResponse(request, "thumbnails/_progress.html", {
+        "thumbnail": thumbnail, "steps": DescribeThumbnailProgress().execute(thumbnail)},
+        headers={"HX-Refresh": "true"} if thumbnail.state != ThumbnailState.PREPARING else None)
+
+
+@router.get("/thumbnails/{thumbnail_id}/v{version}/{variant}.jpg")
+def variant_image(thumbnail_id: int, version: int, variant: int, session: DatabaseSession, mini: bool = False,
+                  download: bool = False):
+    thumbnail = load_thumbnail(session, thumbnail_id)
+    try:
+        stream = OpenThumbnailImage(session).execute(thumbnail_id, version, variant, mini)
+    except LookupError as error:
+        raise HTTPException(404, str(error)) from error
+    headers = {"Content-Length": str(stream.content_length), "Cache-Control": "private, max-age=86400"}
+    if download:
+        name = f"{thumbnail.title or 'thumb'} - variante {variant}.jpg"
+        headers["Content-Disposition"] = f"attachment; filename*=UTF-8''{quote(name)}"
+    return StreamingResponse(stream.chunks, media_type="image/jpeg", headers=headers)
+
+
+@router.post("/thumbnails/{thumbnail_id}/choose")
+def choose(request: Request, thumbnail_id: int, session: DatabaseSession, variant: int = Form(...)):
+    load_thumbnail(session, thumbnail_id)
+    try:
+        ChooseVariant(session).execute(thumbnail_id, variant)
+    except LookupError as error:
+        raise HTTPException(404, str(error)) from error
+    return redirect_with_flash(request, f"/thumbnails/{thumbnail_id}", f"Variante {variant} escolhida.")
+
+
+@router.post("/thumbnails/{thumbnail_id}/retry")
+def retry(request: Request, thumbnail_id: int, session: DatabaseSession):
+    load_thumbnail(session, thumbnail_id)
+    try:
+        RetryThumbnail(session).execute(thumbnail_id)
+    except LookupError as error:
+        raise HTTPException(409, str(error)) from error
+    return redirect_with_flash(request, f"/thumbnails/{thumbnail_id}", "Thumb na fila de novo.")

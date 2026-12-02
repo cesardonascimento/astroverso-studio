@@ -1,5 +1,7 @@
 from app.algorithms.thumbnails.base import ThumbnailAlgorithm
 from app.algorithms.thumbnails.quadros.layout import QuadrosLayout
+from app.algorithms.thumbnails.quadros.steps.compose_variants import ComposeVariants
+from app.algorithms.thumbnails.shared.steps import AnalyzeVideo, CutoutTakes, FetchSource, PickTakes, TranscribeVideo
 
 QUADROS = ThumbnailAlgorithm(
     id="quadros",
@@ -7,4 +9,5 @@ QUADROS = ThumbnailAlgorithm(
     description="Monta a thumb com quadros reais do vídeo: a pessoa recortada no momento mais expressivo, o fundo, "
                 "o texto chamariz e o logo do canal.",
     layout=QuadrosLayout,
+    steps=[FetchSource, TranscribeVideo, AnalyzeVideo, PickTakes, CutoutTakes, ComposeVariants],
 )

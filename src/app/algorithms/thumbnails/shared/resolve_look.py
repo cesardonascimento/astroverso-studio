@@ -1,9 +1,7 @@
-from io import BytesIO
-
 from PIL import Image
 
+from app.algorithms.thumbnails.shared.files import read_image
 from app.algorithms.thumbnails.shared.look import ThumbnailLook
-from app.dependencies import read_object
 from app.services.catalog import GetThumbnailFont, GetThumbnailStyle, ListThumbnailFonts
 
 
@@ -29,7 +27,4 @@ class ResolveLook:
     def _image(self, key: str | None) -> Image.Image | None:
         if not key:
             return None
-        data = b"".join(read_object().execute(key).chunks)
-        image = Image.open(BytesIO(data))
-        image.load()
-        return image
+        return read_image(key)

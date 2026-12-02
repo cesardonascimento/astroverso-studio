@@ -6,9 +6,8 @@ from app.dependencies import delete_object, upload_file
 from app.models import Account
 from app.services.accounts import GetAccount
 from app.services.catalog import GetNetwork, GetThumbnailFont, GetThumbnailStyle
-from app.services.thumbnails.channel_style import (CHANNEL_IMAGES, IMAGE_TYPES, LOGO_POSITIONS, MAX_IMAGE_BYTES,
-                                                   ChannelStyleForm, ImageUpload, InvalidChannelStyle,
-                                                   channel_image_key)
+from app.services.thumbnails.channel_style import (CHANNEL_IMAGES, LOGO_POSITIONS, ChannelStyleForm, ImageUpload,
+                                                   InvalidChannelStyle, channel_image_key, image_extension)
 from app.services.thumbnails.request_reference_cutout import RequestReferenceCutout
 
 HEX_COLOR = re.compile(r"^#[0-9A-Fa-f]{6}$")
@@ -68,15 +67,7 @@ class SaveChannelStyle:
         return color.upper()
 
     def _store(self, account_id: int, kind: str, image: ImageUpload, previous: str | None) -> str:
-        extension = IMAGE_TYPES.get(image.content_type)
-        if extension is None:
-            raise InvalidChannelStyle("a imagem precisa ser PNG, JPG ou WebP")
-        image.file.seek(0, 2)
-        size = image.file.tell()
-        image.file.seek(0)
-        if size > MAX_IMAGE_BYTES:
-            raise InvalidChannelStyle("a imagem passa de 10 MB")
-        key = channel_image_key(account_id, kind, extension)
+        key = channel_image_key(account_id, kind, image_extension(image))
         upload_file().execute(image.file, key, image.content_type)
         if previous and previous != key:
             delete_object().execute(previous)

@@ -135,6 +135,16 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
   de realce e de destaque, o logo ou selo com a posição, uma thumb de referência que serve de inspiração e as notas do
   estilo. O card do canal mostra a prévia renderizada com um texto de exemplo, sem custo: com a pessoa da thumb de
   referência, recortada na fila, ou com uma silhueta.
+- **Thumbs:** thumbs de vídeos longos do YouTube, no menu do topo. O pedido leva o vídeo (do acervo, por envio,
+  que entra na pasta `thumbs/` do acervo, ou por link do YouTube), o canal (opcional: com ele, vale a identidade do
+  canal; sem ele, um modelo de estilo), a thumb de referência (opcional, só para esse pedido), o título e as
+  instruções. Na fila, o studio baixa o vídeo, transcreve o vídeo inteiro (legenda do YouTube ou Whisper), e o
+  Claude vê folhas de contato do vídeo todo, a transcrição, o estilo e a referência para entender o assunto, o
+  sentimento e o gancho e propor 3 variantes (texto e momentos). Em volta de cada momento saem 5 quadros; os 3 mais
+  nítidos vão ao Claude, que escolhe o melhor. A pessoa é recortada, e cada variante é montada no tamanho da rede
+  (3840x2160 no YouTube), com uma miniatura. A página mostra as etapas ao vivo, as 3 variantes para escolher e
+  baixar, o que o Claude entendeu e o histórico; uma etapa que falhou pode ser tentada de novo. A identidade é
+  copiada no pedido: mudar o canal depois não altera thumbs já feitas. O card do canal tem o atalho **Nova thumb**.
 - **Recorte de pessoas:** tira o fundo de um quadro e deixa só a pessoa, com modelos abertos de uso comercial livre
   (BiRefNet, IS-Net, U²-Net, pelo `rembg`), na máquina, sem custo. O modelo e a GPU ou CPU são escolhidos pelo
   hardware de cada host (`CUTOUT_MODEL=auto`), e a tela de Configurações mostra a escolha. As imagens entram colando (Ctrl+V), arrastando ou escolhendo o arquivo e ficam no S3, em
@@ -331,7 +341,8 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   - `thumbnails/styles/*.md`: um modelo de estilo de thumb por arquivo: `title`, `description`, `algorithms` (os
     algoritmos de thumb que entendem o layout; hoje só `quadros`), `font`, `composition`, `evidence`, as cores padrão
     e o layout no cabeçalho, e as regras para o Claude no corpo; `thumbnails/fonts/`: as fontes livres (OFL), com a
-    licença de cada uma;
+    licença de cada uma; `thumbnails/analyze.md` e `thumbnails/pick.md`: os prompts da análise do vídeo e da escolha
+    dos quadros;
   - `networks/<rede>/thumbnail.md`: tamanho, peso e formatos da thumb da rede, com as fontes no corpo. Só as redes
     com esse arquivo têm identidade de thumb;
   - `studies/<visão>.md`: o prompt de cada visão de estudo, com `name` e `description` no cabeçalho, mais o que dá
@@ -371,7 +382,11 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   alcançado, fase concluída, plano concluído). `MediaItem` é a ficha de um arquivo do acervo, ligada pelo caminho
   dentro da pasta do acervo, com a situação da descrição (`PENDING`, `DESCRIBING`, `DONE`, `FAILED`) e os momentos
   dos vídeos longos (`moments`, JSONB). `Setting` é uma configuração da tela (chave e valor; os segredos cifrados). `MediaProvider` é um banco
-  de mídia: a chave cifrada, como ela vai na requisição e o mapeamento de cada tipo (`kinds`, JSONB).
+  de mídia: a chave cifrada, como ela vai na requisição e o mapeamento de cada tipo (`kinds`, JSONB). `Thumbnail` é
+  um pedido de thumb: canal, geração e resultado opcionais (estes dois para a integração futura com vídeos longos),
+  algoritmo, origem, a cópia da identidade (`look`), a análise do Claude e os quadros escolhidos (`analysis`), o
+  histórico e o custo; `ThumbnailVersion` guarda as variantes de cada versão (texto, quadros, pessoas recortadas,
+  imagem e miniatura) e a escolhida.
 - **`migrations/`:** migrações do Alembic, aplicadas sozinhas quando o app sobe. Depois de mudar um model, gere uma
   nova com `alembic revision --autogenerate -m "<o que mudou>"` (dentro da imagem de teste) e revise o arquivo.
 - **`app/lib/`:** integração com o que é de fora e não é IA. Recebe parâmetros e devolve resultados, sem conhecer
@@ -499,13 +514,18 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   pessoas recortadas e quadros) e devolve as camadas do `lib/thumbnail`. As peças comuns a todos ficam em
   `shared/`: `ResolveLook` (estilo + identidade do canal + fonte + logo e referência do S3), `BuildBackground`,
   `BuildPerson`, `BuildHeadline` (`*palavra*` sai na cor de realce), `BuildLogo` e `CutoutPeople` (recorta os quadros
-  e descarta máscara vazia ou do quadro inteiro), além do material de exemplo das prévias. O `quadros` monta com quadros do vídeo, com uma classe por composição em `quadros/compositions/`.
+  e descarta máscara vazia ou do quadro inteiro), além do material de exemplo das prévias e de `ComposeVersion` (monta as variantes no tamanho da rede e grava a
+  versão). Cada algoritmo tem uma lista de etapas (`ThumbnailStep`, com `name`, `label` e `execute(context)`); as
+  comuns ficam em `shared/steps/`: `FetchSource`, `TranscribeVideo`, `AnalyzeVideo`, `PickTakes` e `CutoutTakes`.
+  O `quadros` usa as cinco e termina com `ComposeVariants`, que monta com quadros do vídeo (e uma imagem do acervo
+  como fundo na montagem), com uma classe por composição em `quadros/compositions/`.
 - **`app/worker/`:** reserva o próximo job da instância (`FOR UPDATE SKIP LOCKED`), roda a etapa e decide a próxima:
   preparação → roteiro de cada rede → aprovação (ou direto, com `auto_approve` e nas revisões) → render → pronto →
   envio WebDAV. O envio é uma etapa do sistema (`worker/export_step.py`), igual para todos os algoritmos. Um job com
   `study_id` é um estudo de mercado (`worker/run_study_job.py`), com as mesmas tentativas; um com `media_item_id`
   é a ficha de um arquivo do acervo (`worker/run_media_job.py`); o passo `cutout_reference` recorta a pessoa da thumb
-  de referência de um canal (`worker/run_channel_job.py`).
+  de referência de um canal (`worker/run_channel_job.py`); um com `thumbnail_id` é uma etapa de thumb
+  (`worker/run_thumbnail_job.py`), que põe a seguinte na fila, com as mesmas tentativas.
 
 ### Como criar um algoritmo
 

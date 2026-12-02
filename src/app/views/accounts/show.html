@@ -35,7 +35,8 @@
     <div class="card mt-3">
       <div class="card-header">
         <h3 class="card-title">{{ icon("photo", "icon me-1") }}Identidade das thumbs</h3>
-        <div class="card-actions">
+        <div class="card-actions d-flex gap-2">
+          {% if channel.style %}<a class="btn btn-sm btn-primary" href="/thumbnails/new?account_id={{ account.id }}">{{ icon("plus", "icon me-1") }}Nova thumb</a>{% endif %}
           <a class="btn btn-sm" href="/accounts/{{ account.id }}/thumbnails">{{ icon("pencil", "icon me-1") }}{{ "Editar" if channel.style else "Definir" }}</a>
         </div>
       </div>

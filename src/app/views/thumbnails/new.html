@@ -1,0 +1,71 @@
+{% extends "layout.html" %}
+{% from "macros.html" import icon, image_field, network_logo %}
+{% block title %}Nova thumb{% endblock %}
+{% block pretitle %}<div class="page-pretitle">Thumbs</div>{% endblock %}
+{% block heading %}Nova thumb{% endblock %}
+{% block subtitle %}Escolha o vídeo e o canal: o studio entende o vídeo e monta 3 variantes no estilo do canal.{% endblock %}
+{% block content %}
+{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+{% set ready = channels | selectattr("ready") | list %}
+<form method="post" action="/thumbnails" enctype="multipart/form-data"
+      x-data="{ source: {{ form.source_kind | tojson | forceescape }}, channel: {{ (form.account_id | string if form.account_id else '') | tojson | forceescape }} }">
+  <input type="hidden" name="source_kind" :value="source">
+  <div class="row g-4">
+    <div class="col-12">
+      <label class="form-label required">Vídeo</label>
+      <div class="btn-group w-100 mb-3" role="group">
+        <button type="button" class="btn" :class="source === 'acervo' && 'active'" @click="source = 'acervo'">{{ icon("folder", "icon me-1") }}Do acervo</button>
+        <button type="button" class="btn" :class="source === 'upload' && 'active'" @click="source = 'upload'">{{ icon("cloud-upload", "icon me-1") }}Enviar arquivo</button>
+        <button type="button" class="btn" :class="source === 'youtube' && 'active'" @click="source = 'youtube'">{{ icon("brand-youtube", "icon me-1") }}Link do YouTube</button>
+      </div>
+      <div x-show="source === 'acervo'" {% if form.source_kind != "acervo" %}x-cloak{% endif %}>
+        <input class="form-control" type="search" name="q" placeholder="Buscar nas fichas do acervo…" autocomplete="off"
+               hx-get="/thumbnails/sources" hx-trigger="load, input changed delay:400ms" hx-target="#sources"
+               hx-vals='{"selected": "{{ form.media_item_id or "" }}"}'>
+        <div id="sources" class="mt-2"></div>
+      </div>
+      <div x-show="source === 'upload'" {% if form.source_kind != "upload" %}x-cloak{% endif %}>
+        <input class="form-control" type="file" name="video" accept="video/*">
+        <div class="form-hint">O arquivo vai para a pasta <code>thumbs/</code> do acervo e ganha ficha, como qualquer envio.</div>
+      </div>
+      <div x-show="source === 'youtube'" {% if form.source_kind != "youtube" %}x-cloak{% endif %}>
+        <input class="form-control" type="url" name="url" value="{{ form.url }}" placeholder="https://www.youtube.com/watch?v=…">
+      </div>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label" for="account_id">Canal</label>
+      <select class="form-select" id="account_id" name="account_id" x-model="channel">
+        <option value="">Sem canal</option>
+        {% for item in channels %}
+        <option value="{{ item.account.id }}" {% if not item.ready %}disabled{% endif %} {% if item.account.id == form.account_id %}selected{% endif %}>{{ item.account.name }}{% if not item.ready %} (sem identidade){% endif %}</option>
+        {% endfor %}
+      </select>
+      <div class="form-hint">Com um canal, a thumb segue a identidade dele (modelo, cores, fonte, logo e referência).</div>
+      {% for item in ready %}
+      <img class="thumbnail-preview mt-3" x-show="channel === '{{ item.account.id }}'" x-cloak src="/accounts/{{ item.account.id }}/thumbnails/preview.jpg" alt="Prévia de {{ item.account.name }}" loading="lazy">
+      {% endfor %}
+    </div>
+    <div class="col-md-6" x-show="!channel" {% if form.account_id %}x-cloak{% endif %}>
+      <label class="form-label required" for="style">Modelo de estilo</label>
+      <select class="form-select" id="style" name="style">
+        {% for style in styles %}<option value="{{ style.id }}" {% if style.id == form.style %}selected{% endif %}>{{ style.title }}</option>{% endfor %}
+      </select>
+      <div class="form-hint">Sem canal, a thumb usa as cores e a fonte do modelo.</div>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label" for="title">Título do vídeo</label>
+      <input class="form-control" id="title" name="title" value="{{ form.title }}" placeholder="opcional: ajuda o texto a completar o título">
+      <label class="form-label mt-3" for="instructions">Instruções</label>
+      <textarea class="form-control" id="instructions" name="instructions" rows="5" placeholder="opcional: ex.: destacar a reação no final, nada de setas">{{ form.instructions }}</textarea>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label">Thumb de referência</label>
+      {{ image_field("reference", "", "Opcional. Com um canal, substitui a referência dele só nesta thumb.") }}
+    </div>
+  </div>
+  <div class="mt-4 d-flex justify-content-end gap-2">
+    <a class="btn" href="/thumbnails">Voltar</a>
+    <button class="btn btn-primary">{{ icon("sparkles", "icon me-1") }}Criar thumb</button>
+  </div>
+</form>
+{% endblock %}

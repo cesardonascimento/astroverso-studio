@@ -1,0 +1,17 @@
+{% from "macros.html" import icon %}
+{% if videos %}
+<div class="list-group list-group-flush">
+  {% for video in videos %}
+  <label class="list-group-item d-flex align-items-center gap-3 px-0">
+    <input class="form-check-input m-0" type="radio" name="media_item_id" value="{{ video.id }}" {% if video.id == selected %}checked{% endif %}>
+    {{ icon("movie", "icon text-secondary") }}
+    <span class="flex-fill">
+      <span class="d-block">{{ video.title or video.path.rsplit("/", 1)[-1] }}</span>
+      <span class="small text-secondary">{{ video.path }}{% if video.duration %} · {{ video.duration | clock }}{% endif %}</span>
+    </span>
+  </label>
+  {% endfor %}
+</div>
+{% else %}
+<div class="text-secondary py-2">Nenhum vídeo encontrado no acervo.</div>
+{% endif %}

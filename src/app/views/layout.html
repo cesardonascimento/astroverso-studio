@@ -20,6 +20,7 @@
 {% set links = [
   ("/", "layout-dashboard", "Dashboard", path == "/"),
   ("/generations", "list", "Gerações", path.startswith("/generations")),
+  ("/thumbnails", "photo", "Thumbs", path.startswith("/thumbnails")),
   ("/studies", "chart-line", "Estudos", path.startswith("/studies")),
   ("/growth", "trending-up", "Crescimento", path.startswith("/growth")),
   ("/accounts", "users", "Contas", path.startswith("/accounts")),

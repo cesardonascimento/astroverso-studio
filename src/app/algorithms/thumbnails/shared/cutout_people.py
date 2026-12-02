@@ -10,10 +10,9 @@ class CutoutPeople:
     def __init__(self, remover: RemoveBackground):
         self.remover = remover
 
-    def execute(self, frames: list[Image.Image]) -> list[Image.Image]:
+    def execute(self, frames: list[Image.Image]) -> list[Image.Image | None]:
         people = []
         for frame in frames:
             cutout = self.remover.execute(frame)
-            if MIN_COVERAGE <= cutout.coverage <= MAX_COVERAGE:
-                people.append(cutout.image)
+            people.append(cutout.image if MIN_COVERAGE <= cutout.coverage <= MAX_COVERAGE else None)
         return people

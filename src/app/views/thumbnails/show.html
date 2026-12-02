@@ -1,0 +1,72 @@
+{% extends "layout.html" %}
+{% from "macros.html" import icon, network_logo, state_badge %}
+{% block title %}{{ thumbnail.title or "Thumb" }}{% endblock %}
+{% block pretitle %}<div class="page-pretitle">Thumbs{% if thumbnail.account %} · {{ network_logo(thumbnail.account.network) }}{{ thumbnail.account.name }}{% endif %}</div>{% endblock %}
+{% block heading %}{{ thumbnail.title or "Thumb %d" % thumbnail.id }} {{ state_badge(thumbnail.state) }}{% endblock %}
+{% block subtitle %}As variantes da thumb deste vídeo: escolha uma e baixe.{% endblock %}
+{% block content %}
+{% include "thumbnails/_progress.html" %}
+{% set version = thumbnail.version %}
+{% if version %}
+<div class="row row-cards mb-4">
+  {% for variant in version.variants %}
+  {% set number = loop.index %}
+  <div class="col-md-4">
+    <div class="card {% if version.chosen == number %}border-primary{% endif %}">
+      <a href="/thumbnails/{{ thumbnail.id }}/v{{ version.version }}/{{ number }}.jpg" target="_blank">
+        <img class="card-img-top thumbnail-preview" src="/thumbnails/{{ thumbnail.id }}/v{{ version.version }}/{{ number }}.jpg?mini=1" alt="Variante {{ number }}">
+      </a>
+      <div class="card-body">
+        <div class="d-flex align-items-center mb-2">
+          <strong class="flex-fill">Variante {{ number }}</strong>
+          {% if version.chosen == number %}<span class="badge bg-primary-lt">{{ icon("check", "icon me-1") }}Escolhida</span>{% endif %}
+        </div>
+        <div class="text-secondary">{{ variant.text | replace("*", "") }}</div>
+      </div>
+      <div class="card-footer d-flex justify-content-end gap-2">
+        <a class="btn btn-sm" href="/thumbnails/{{ thumbnail.id }}/v{{ version.version }}/{{ number }}.jpg?download=1">{{ icon("download", "icon me-1") }}Baixar</a>
+        {% if version.chosen != number %}
+        <form method="post" action="/thumbnails/{{ thumbnail.id }}/choose">
+          <input type="hidden" name="variant" value="{{ number }}">
+          <button class="btn btn-primary btn-sm">{{ icon("check", "icon me-1") }}Escolher</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% if thumbnail.analysis.get("summary") %}
+<details class="card card-body mb-3">
+  <summary class="text-secondary">{{ icon("sparkles", "icon me-1") }}O que o Claude entendeu do vídeo</summary>
+  <div class="mt-3">
+    <div class="mb-3"><div class="text-secondary small">Resumo</div>{{ thumbnail.analysis.summary }}</div>
+    <div class="mb-3"><div class="text-secondary small">Sentimento</div>{{ thumbnail.analysis.sentiment }}</div>
+    <div class="mb-3"><div class="text-secondary small">Gancho</div>{{ thumbnail.analysis.hook }}</div>
+    {% for plan in thumbnail.analysis.get("variants", []) %}
+    <div class="mb-3">
+      <div class="text-secondary small">Variante {{ loop.index }} · {% for moment in plan.moments %}{{ moment | clock }}{% if not loop.last %}, {% endif %}{% endfor %}</div>
+      <div>{{ plan.reason }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</details>
+{% endif %}
+<details class="card card-body mb-3">
+  <summary class="text-secondary">{{ icon("list", "icon me-1") }}Pedido e histórico{% if thumbnail.cost_usd %} · US$ {{ "%.3f" | format(thumbnail.cost_usd) }}{% endif %}</summary>
+  <div class="mt-3">
+    <div class="mb-3">
+      <div class="text-secondary small">Origem</div>
+      {% if thumbnail.source.kind == "youtube" %}<a href="{{ thumbnail.source.url }}" target="_blank" rel="noopener">{{ thumbnail.source.url }}</a>{% else %}Acervo{% endif %}
+      {% if thumbnail.source.get("transcript_source") %} · transcrição: {{ thumbnail.source.transcript_source }}{% endif %}
+    </div>
+    {% if thumbnail.instructions %}<div class="mb-3"><div class="text-secondary small">Instruções</div><div style="white-space: pre-line">{{ thumbnail.instructions }}</div></div>{% endif %}
+    <ul class="list-unstyled mb-0">
+      {% for event in thumbnail.history | reverse %}
+      <li class="mb-2 {% if not event.ok %}text-danger{% endif %}"><strong>{{ event.label }}</strong>: {{ event.message }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+</details>
+{% endblock %}

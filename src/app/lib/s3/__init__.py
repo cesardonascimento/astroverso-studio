@@ -1,4 +1,5 @@
 from app.lib.s3.client import s3_client
+from app.lib.s3.copy_object import CopyObject
 from app.lib.s3.create_folder import CreateFolder
 from app.lib.s3.delete_object import DeleteObject
 from app.lib.s3.delete_tree import DeleteTree
@@ -9,5 +10,5 @@ from app.lib.s3.move_tree import MoveTree
 from app.lib.s3.read_object import ObjectStream, ReadObject
 from app.lib.s3.upload_file import UploadFile
 
-__all__ = ["CreateFolder", "DeleteObject", "DeleteTree", "DownloadFile", "EnsureBucket", "ListFolder", "MoveTree",
-           "ObjectStream", "ReadObject", "UploadFile", "s3_client"]
+__all__ = ["CopyObject", "CreateFolder", "DeleteObject", "DeleteTree", "DownloadFile", "EnsureBucket", "ListFolder",
+           "MoveTree", "ObjectStream", "ReadObject", "UploadFile", "s3_client"]

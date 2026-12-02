@@ -19,6 +19,7 @@ from app.worker.run_channel_job import RunChannelJob
 from app.worker.run_growth_job import RunGrowthJob
 from app.worker.run_media_job import RunMediaJob
 from app.worker.run_study_job import RunStudyJob
+from app.worker.run_thumbnail_job import RunThumbnailJob
 
 SYSTEM_STEPS = {ExportStep.name: ExportStep}
 
@@ -35,7 +36,10 @@ class RunJob:
         with open_session(self.database_url) as session:
             job = session.get(Job, job_id)
             study_id, growth_analysis_id, account_plan_id = job.study_id, job.growth_analysis_id, job.account_plan_id
-            media_item_id, step = job.media_item_id, job.step
+            media_item_id, step, thumbnail_id = job.media_item_id, job.step, job.thumbnail_id
+        if thumbnail_id is not None:
+            RunThumbnailJob(self.database_url, self.workspace).execute(job_id)
+            return
         if step == CUTOUT_REFERENCE_STEP:
             RunChannelJob(self.database_url).execute(job_id)
             return

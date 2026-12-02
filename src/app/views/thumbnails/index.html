@@ -1,0 +1,40 @@
+{% extends "layout.html" %}
+{% from "macros.html" import icon, network_logo, state_badge %}
+{% block title %}Thumbs{% endblock %}
+{% block heading %}Thumbs{% endblock %}
+{% block subtitle %}Thumbs de vídeos longos do YouTube, criadas a partir do vídeo e do estilo de cada canal.{% endblock %}
+{% block actions %}
+<a class="btn btn-primary" href="/thumbnails/new">{{ icon("plus", "icon me-1") }}Nova thumb</a>
+{% endblock %}
+{% block content %}
+{% if thumbnails %}
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table">
+      <thead><tr><th></th><th>Vídeo</th><th>Canal</th><th>Situação</th><th>Custo</th><th>Data</th></tr></thead>
+      <tbody>
+        {% for thumbnail in thumbnails %}
+        {% set version = thumbnail.version %}
+        <tr>
+          <td style="width: 9rem">
+            {% if version %}<a href="/thumbnails/{{ thumbnail.id }}"><img class="thumbnail-preview" src="/thumbnails/{{ thumbnail.id }}/v{{ version.version }}/{{ version.chosen or 1 }}.jpg?mini=1" alt="" loading="lazy"></a>{% endif %}
+          </td>
+          <td><a href="/thumbnails/{{ thumbnail.id }}">{{ thumbnail.title or "Thumb %d" % thumbnail.id }}</a></td>
+          <td>{% if thumbnail.account %}{{ network_logo(thumbnail.account.network) }}{{ thumbnail.account.name }}{% else %}<span class="text-secondary">sem canal</span>{% endif %}</td>
+          <td>{{ state_badge(thumbnail.state) }}</td>
+          <td class="text-secondary">{% if thumbnail.cost_usd %}US$ {{ "%.3f" | format(thumbnail.cost_usd) }}{% endif %}</td>
+          <td class="text-secondary">{{ thumbnail.created_at | local_time }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="empty">
+  <p class="empty-title">Nenhuma thumb ainda</p>
+  <p class="empty-subtitle text-secondary">Escolha um vídeo e um canal: o studio entende o vídeo, escolhe os melhores quadros e monta 3 variantes.</p>
+  <div class="empty-action"><a class="btn btn-primary" href="/thumbnails/new">{{ icon("plus", "icon me-1") }}Nova thumb</a></div>
+</div>
+{% endif %}
+{% endblock %}

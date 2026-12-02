@@ -29,6 +29,8 @@ class Job(Timestamps, Base):
                                                         index=True)
     media_item_id: Mapped[int | None] = mapped_column(ForeignKey("media_items.id", ondelete="CASCADE"),
                                                       index=True)
+    thumbnail_id: Mapped[int | None] = mapped_column(ForeignKey("thumbnails.id", ondelete="CASCADE"),
+                                                     index=True)
     output_id: Mapped[int | None] = mapped_column(ForeignKey("outputs.id", ondelete="CASCADE"))
     step: Mapped[str] = mapped_column(String(64))
     payload: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")

@@ -1,4 +1,5 @@
-from app.algorithms.thumbnails.base import Layer, ThumbnailAlgorithm, ThumbnailLayout, ThumbnailMaterial
+from app.algorithms.thumbnails.base import (Layer, ThumbnailAlgorithm, ThumbnailContext, ThumbnailLayout,
+                                            ThumbnailMaterial, ThumbnailStep)
 from app.algorithms.thumbnails.quadros.algorithm import QUADROS
 
 THUMBNAIL_ALGORITHMS: dict[str, ThumbnailAlgorithm] = {algorithm.id: algorithm for algorithm in (QUADROS,)}
@@ -10,5 +11,5 @@ def get_thumbnail_algorithm(algorithm_id: str) -> ThumbnailAlgorithm:
     return THUMBNAIL_ALGORITHMS[algorithm_id]
 
 
-__all__ = ["THUMBNAIL_ALGORITHMS", "Layer", "ThumbnailAlgorithm", "ThumbnailLayout", "ThumbnailMaterial",
-           "get_thumbnail_algorithm"]
+__all__ = ["THUMBNAIL_ALGORITHMS", "Layer", "ThumbnailAlgorithm", "ThumbnailContext", "ThumbnailLayout",
+           "ThumbnailMaterial", "ThumbnailStep", "get_thumbnail_algorithm"]

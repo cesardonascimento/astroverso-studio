@@ -19,6 +19,8 @@ class LlmCall(Base):
                                                         index=True)
     media_item_id: Mapped[int | None] = mapped_column(ForeignKey("media_items.id", ondelete="SET NULL"),
                                                       index=True)
+    thumbnail_id: Mapped[int | None] = mapped_column(ForeignKey("thumbnails.id", ondelete="SET NULL"),
+                                                     index=True)
     step: Mapped[str] = mapped_column(String(64))
     model: Mapped[str] = mapped_column(String(64))
     input_tokens: Mapped[int] = mapped_column(default=0)

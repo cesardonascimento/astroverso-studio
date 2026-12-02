@@ -1,0 +1,14 @@
+{% from "macros.html" import icon %}
+{% from "macros_progress.html" import steps as progress_steps %}
+<div id="progress" class="card mb-4"
+     {% if thumbnail.state == "PREPARING" %}hx-get="/thumbnails/{{ thumbnail.id }}/progress" hx-trigger="every 3s" hx-swap="outerHTML"{% endif %}>
+  <div class="card-body">
+    {{ progress_steps(steps) }}
+    {% if thumbnail.state == "FAILED" %}
+    <div class="alert alert-danger mt-3 mb-0 d-flex align-items-center gap-3">
+      <div class="flex-fill">{{ thumbnail.last_error }}</div>
+      <form method="post" action="/thumbnails/{{ thumbnail.id }}/retry"><button class="btn btn-danger btn-sm">{{ icon("refresh", "icon me-1") }}Tentar de novo</button></form>
+    </div>
+    {% endif %}
+  </div>
+</div>

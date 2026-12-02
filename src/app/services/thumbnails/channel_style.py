@@ -35,6 +35,18 @@ class ChannelStyleForm:
     removed: list[str] = field(default_factory=list)
 
 
+def image_extension(image: ImageUpload) -> str:
+    extension = IMAGE_TYPES.get(image.content_type)
+    if extension is None:
+        raise InvalidChannelStyle("a imagem precisa ser PNG, JPG ou WebP")
+    image.file.seek(0, 2)
+    size = image.file.tell()
+    image.file.seek(0)
+    if size > MAX_IMAGE_BYTES:
+        raise InvalidChannelStyle("a imagem passa de 10 MB")
+    return extension
+
+
 def channel_image_key(account_id: int, kind: str, extension: str) -> str:
     return f"thumbnails/channels/{account_id}/{kind}.{extension}"
 
