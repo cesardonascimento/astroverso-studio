@@ -30,6 +30,22 @@ services:
     volumes:
       - ${S3_DATA_DIR}:/data:Z
 
+  backup:
+    container_name: astroverso-studio-backup
+    image: docker.io/library/postgres:17-alpine
+    restart: unless-stopped
+    command: ["sh", "/scripts/backup.sh"]
+    environment:
+      PGHOST: db
+      PGPORT: ${DATABASE_PORT}
+      PGDATABASE: ${DATABASE_NAME}
+      PGUSER: ${DATABASE_USER}
+      PGPASSWORD: ${DATABASE_PASSWORD}
+      TZ: ${TZ}
+    volumes:
+      - ./db:/scripts:z
+      - ${BACKUP_DIR}:/backups:z
+
   studio:
     container_name: astroverso-studio
     image: astroverso-studio
@@ -38,6 +54,7 @@ services:
     env_file: .env
     volumes:
       - work_data:/data/work
+      - ${BACKUP_DIR}:/data/backups:ro,z
       - ./src/content:/app/content:z
       - whisper_models:/root/.cache/huggingface
     ports:

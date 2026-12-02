@@ -53,6 +53,8 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
   `static/vendor/`. Sem Node e sem build.
 - **Sempre Postgres + S3**, mesmo numa máquina só. Não existe modo SQLite nem armazenamento local.
 - **Uma instância só:** um app, um banco e um S3 por instalação. Nada de várias máquinas dividindo os mesmos dados.
+- **Backups:** o serviço `backup` do compose faz o dump diário do banco em `BACKUP_DIR`. O app só lê a pasta (montada
+  sem escrita) para mostrar o último nas Configurações.
 - **Arquivos:** o trabalho (download, transcrição, render) acontece em `WORK_DIR`, local; os resultados sobem para o
   S3. Player e download passam pelo app, que lê do S3.
 - **Conteúdo em `.md`, versionado:** prompts, redes, estratégias e presets de legenda ficam em `src/content/`. O
@@ -195,6 +197,10 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
   `copy.deepcopy`, mude a cópia e atribua de volta (`plan.phases = phases`), como fazem os services de `growth`.
 - O banco fica num volume nomeado (`db_data`), não numa pasta: o Postgres recusa uma pasta de dados com dono errado
   ou permissão maior que `0750`, e um volume evita isso em qualquer sistema.
+- As rotinas (backup, cópia do S3) não usam horário fixo: o servidor pode ficar desligado por dias. Elas comparam a
+  idade da última rodada boa e rodam quando passou do prazo. Nada de cron.
+- Com o Docker rootful, o que o S3 e o backup gravam fica com dono `root` no host. No Podman rootless, fica com o seu
+  usuário.
 - O S3 e o banco não funcionam em NTFS/exFAT (`/mnt/<letra>` no WSL2): o Postgres precisa de dono e permissões de
   Linux, e o versitygw grava os metadados em xattr.
 - Os segredos das Configurações ficam cifrados com o `SECRET_KEY`. Se ele

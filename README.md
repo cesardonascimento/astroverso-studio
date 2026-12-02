@@ -13,6 +13,9 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
   estratégia usada.
 - **Fila:** cada etapa é um job com até 3 tentativas (espera de 1, 4 e 16 minutos entre elas). Uma falha
   definitiva fica registrada no histórico da geração.
+- **Backup diário do banco:** um dump por dia em `BACKUP_DIR`, guardando os 30 mais novos. Não depende de horário:
+  ao subir e a cada 15 minutos, confere se o mais novo tem mais de 24 h; com o servidor desligado por dias, o backup
+  sai nos primeiros minutos depois de ligar. Cada dump é gravado como `.partial` e só ganha o nome final no fim.
 - **Vídeos como arquivos comuns:** o S3 (versitygw) grava cada objeto como arquivo numa pasta do disco, fácil de
   navegar e de copiar para backup.
 
@@ -254,6 +257,8 @@ da Anthropic (https://console.anthropic.com → API Keys).
 | `./studio update` | `git pull`, refaz a imagem e recria o app |
 | `./studio logs` | Acompanha os logs do app |
 | `./studio status` | Mostra os containers e o `/health` |
+| `./studio backup` | Faz um backup do banco agora |
+| `./studio restore <arquivo>` | Restaura o banco de um backup (caminho ou nome em `BACKUP_DIR`), com confirmação; o app para enquanto isso |
 | `./studio test` | Roda os testes; aceita argumentos do pytest |
 
 ### GPU NVIDIA para o Whisper
@@ -283,6 +288,7 @@ O recorte de pessoas também usa a GPU quando ela existe e escolhe o modelo pela
 | O quê | Onde |
 |---|---|
 | Arquivos (S3) | `S3_DATA_DIR`, uma pasta num disco Linux (padrão `./storage`). No WSL2, dentro da distro, nunca em `/mnt/<letra>` |
+| Backups do banco | `BACKUP_DIR` (padrão `./backups/db`), os 30 mais novos |
 | Banco | volume `db_data` do Docker/Podman, sem pasta para escolher |
 | Trabalho (download, transcrição, render) | volume `work_data`; pode ser apagado com o app parado |
 
@@ -302,6 +308,7 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
 | `TZ` | Fuso dos horários, no formato `<região>/<cidade>` |
 | `DATABASE_*` | Endereço, porta, nome, usuário e senha do Postgres |
 | `S3_*` | Endereço, porta, bucket, chaves e pasta de dados do S3. A porta de `S3_ENDPOINT` é a mesma de `S3_PORT` |
+| `BACKUP_DIR` | Pasta dos backups diários do banco |
 | `WHISPER_MODEL` | Modelo de transcrição: `small`, `medium` ou `large-v3` |
 | `WHISPER_DEVICE` | `auto` (GPU se houver), `cuda` ou `cpu` |
 | `CUTOUT_MODEL` | Modelo de recorte de pessoas: `auto` (pelo hardware) ou um modelo do `rembg` (`birefnet-portrait`, `birefnet-general-lite`, `isnet-general-use`, `u2net_human_seg`...) |
@@ -316,6 +323,9 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
 - **`compose.yaml`:** `db` (Postgres), `s3` (versitygw no modo `posix`) e o app (`studio`).
 - **`compose.gpu.yaml`:** acrescenta a GPU ao serviço `studio` no formato do Docker (`deploy.resources`, driver
   `nvidia`). O `podman-compose` converte para CDI (`nvidia.com/gpu=all`).
+- **`db/backup.sh`:** o serviço `backup` (mesma imagem do Postgres, então o `pg_dump` tem a versão do servidor). Sem
+  argumento, fica em laço: faz o dump quando o mais novo de `/backups` tem mais de 24 h e apaga os que passam de 30;
+  `now` faz um na hora.
 - **`studio`:** os comandos do projeto, como os scripts do `package.json`. Um comando novo é um caso a mais no
   `case` e uma linha na ajuda e na tabela de **Comandos do dia a dia**.
 - **`src/`:** o app (FastAPI). `Containerfile` com Python, FFmpeg, a fonte das legendas, o Deno que o yt-dlp usa e
@@ -411,6 +421,7 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   - **`lib/content`:** lê e grava os `.md` com cabeçalho (frontmatter).
   - **`lib/hardware`:** o que o host tem: a GPU NVIDIA (nome, VRAM total e livre, pelo NVML; sem GPU devolve
     `None`) e a RAM livre (`/proc/meminfo`, limitada pelo cgroup do container).
+  - **`lib/backups`:** acha o backup mais novo da pasta (nome, tamanho e data).
   - **`lib/countries`:** a lista de países (código ISO 3166 e nome em português) usada nos mercados-alvo.
   - **`lib/trends`:** lê os feeds públicos do Google Trends (buscas em alta do país, com o volume e as notícias) e do
     Google Notícias (manchetes da edição do país; países sem edição ficam sem manchetes) e a API de visualizações da

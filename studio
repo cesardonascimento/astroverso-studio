@@ -20,6 +20,10 @@ gpu_ready() {
   fi
 }
 
+ensure_folders() {
+  mkdir -p "$(env_value S3_DATA_DIR)" "$(env_value BACKUP_DIR)"
+}
+
 compose() {
   files="-f compose.yaml"
   if gpu_ready; then
@@ -32,6 +36,23 @@ run_tests() {
   docker build -q --target test -t astroverso-studio-test src >/dev/null
   docker run --rm --network "$NETWORK" --env-file .env \
     -v "$PWD":/repo:z -w /repo/src astroverso-studio-test python -m pytest -q "$@"
+}
+
+restore_backup() {
+  file=${1:-}
+  [ -f "$file" ] || file="$(env_value BACKUP_DIR)/$file"
+  if [ ! -f "$file" ]; then
+    echo "Backup não encontrado: ${1:-}"
+    exit 1
+  fi
+  printf 'Restaurar %s por cima do banco atual? Digite sim: ' "$file"
+  read -r answer
+  [ "$answer" = "sim" ] || exit 1
+  docker stop astroverso-studio >/dev/null
+  docker exec -i astroverso-studio-db pg_restore --clean --if-exists --no-owner \
+    -U "$(env_value DATABASE_USER)" -d "$(env_value DATABASE_NAME)" < "$file"
+  docker start astroverso-studio >/dev/null
+  echo "Banco restaurado de $file"
 }
 
 show_status() {
@@ -49,12 +70,14 @@ command=${1:-help}
 [ $# -gt 0 ] && shift
 
 case "$command" in
-  start) compose up -d --build ;;
+  start) ensure_folders && compose up -d --build ;;
   stop) compose down ;;
   restart) compose up -d --force-recreate studio ;;
-  update) git pull && compose up -d --build --force-recreate studio ;;
+  update) git pull && ensure_folders && compose up -d --build --force-recreate studio backup ;;
   logs) docker logs -f --tail 100 astroverso-studio ;;
   status) show_status ;;
+  backup) docker exec astroverso-studio-backup sh /scripts/backup.sh now ;;
+  restore) restore_backup "$@" ;;
   test) run_tests "$@" ;;
   *)
     cat <<'HELP'
@@ -66,6 +89,8 @@ Uso: ./studio <comando>
   update    git pull, refaz a imagem e recria o app
   logs      acompanha os logs do app
   status    mostra os containers e o /health
+  backup    faz um backup do banco agora
+  restore   restaura o banco de um backup (arquivo ou nome em BACKUP_DIR)
   test      roda os testes (aceita argumentos do pytest)
 HELP
     ;;

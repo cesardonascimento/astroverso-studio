@@ -7,6 +7,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 APP_DIR = Path(__file__).parent
 CONTENT_DIR = APP_DIR.parent / "content"
 WORK_DIR = Path("/data/work")
+BACKUPS_DIR = Path("/data/backups")
 
 
 class Settings(BaseSettings):
@@ -35,6 +36,8 @@ class Settings(BaseSettings):
     cutout_device: str = "auto"
 
     youtube_cookies_file: str = ""
+
+    backup_dir: str = "./backups/db"
 
     @property
     def database_url(self) -> str:

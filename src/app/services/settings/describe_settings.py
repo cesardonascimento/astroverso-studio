@@ -1,8 +1,10 @@
 from dataclasses import dataclass
+from zoneinfo import ZoneInfo
 
 from app.ai.cutout import ResolveCutoutModel
 from app.ai.whisper import ResolveWhisperDevice
-from app.config import settings
+from app.config import BACKUPS_DIR, settings
+from app.lib.backups import FindLatestBackup
 from app.lib.hardware import DetectGpu, DetectMemory
 
 
@@ -29,4 +31,12 @@ class DescribeSettings:
             SettingRow("Whisper", f"{config.whisper_model} em {device.upper()} ({config.whisper_compute_type})"),
             SettingRow("Recorte de pessoas", f"{cutout.model} em {cutout.device.upper()}"),
             SettingRow("Cookies do YouTube", config.youtube_cookies_file or "nenhum"),
+            SettingRow("Backups do banco", self._backups(config.backup_dir, config.tz)),
         ]
+
+    def _backups(self, folder: str, tz: str) -> str:
+        latest = FindLatestBackup().execute(BACKUPS_DIR)
+        if latest is None:
+            return f"{folder} · nenhum ainda"
+        when = latest.modified_at.astimezone(ZoneInfo(tz)).strftime("%d/%m/%Y %H:%M")
+        return f"{folder} · último em {when} ({latest.size // 1024} KB, guarda os 30 mais novos)"
