@@ -85,9 +85,8 @@ def claude(monkeypatch):
 
 
 def run_queue(session, database_url, tmp_path):
-    instance = settings().instance_name
     while True:
-        job = ClaimJob(session).execute(instance)
+        job = ClaimJob(session).execute()
         session.commit()
         if job is None:
             return
@@ -96,7 +95,7 @@ def run_queue(session, database_url, tmp_path):
 
 
 def networks_study(session, days_old=0):
-    study = Study(view="networks", instance="a", state=StudyState.DONE, subjects=["tiktok"],
+    study = Study(view="networks", state=StudyState.DONE, subjects=["tiktok"],
                   finished_at=datetime.now(UTC) - timedelta(days=days_old))
     study.items.append(StudyItem(subject="tiktok", label="TikTok", monetization_level="alto", monetization_score=70,
                                  rationale="paga", details={"verified": True, "trend": "subindo", "programs": [
@@ -252,7 +251,7 @@ def test_choosing_a_path_creates_planned_accounts_and_drafts_their_plans(client,
 
 def test_an_existing_account_keeps_its_niche(client, session, database_url, tmp_path, claude):
     existing = account(session)
-    session.add(AccountPlan(account_id=existing.id, version=1, origin="manual", state=PlanState.ACTIVE, instance="a",
+    session.add(AccountPlan(account_id=existing.id, version=1, origin="manual", state=PlanState.ACTIVE, 
                             country="BR", niche_key="financas", niche_name="Finanças"))
     session.commit()
     analysis = analysis_with_path(client, session, database_url, tmp_path, claude, existing.id)
@@ -263,7 +262,7 @@ def test_an_existing_account_keeps_its_niche(client, session, database_url, tmp_
 
 def test_paths_drop_accounts_the_creator_cannot_reach_or_monetize(client, session, database_url, tmp_path, claude):
     networks_study(session)
-    countries = Study(view="countries", instance="a", state=StudyState.DONE, subjects=["BR"],
+    countries = Study(view="countries", state=StudyState.DONE, subjects=["BR"],
                       finished_at=datetime.now(UTC))
     countries.items.append(StudyItem(subject="BR", label="Brasil", monetization_level="alto", monetization_score=60,
                                      details={"posting": {"tiktok": {"reach": "não", "monetization": "não"}}}))
@@ -292,7 +291,7 @@ def active_plan(session, followers=1200, current_phase=0, started_days_ago=0):
     for milestone in phases[1]["milestones"]:
         if milestone["metric"] not in {"followers", "views_30d"}:
             milestone["metric"], milestone["basis"] = "manual", "inferido"
-    plan = AccountPlan(account_id=item.id, version=1, origin="path", state=PlanState.ACTIVE, instance="a",
+    plan = AccountPlan(account_id=item.id, version=1, origin="path", state=PlanState.ACTIVE, 
                        country="BR", niche_key="curiosidades", niche_name="Curiosidades", audience="jovens",
                        editorial_line="fatos curtos", videos_per_week=7, strategies=["viral"], phases=phases,
                        current_phase=current_phase,

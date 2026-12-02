@@ -1,6 +1,5 @@
 from sqlalchemy.orm import Session
 
-from app.config import settings
 from app.dependencies import delete_object
 from app.models import Account
 from app.services.jobs import EnqueueJob
@@ -18,5 +17,5 @@ class RequestReferenceCutout:
         identity.pop("reference_cutout_error", None)
         identity["reference_cutout"] = CutoutState.PENDING
         account.thumbnail_style = identity
-        EnqueueJob(self.session).execute(settings().instance_name, None, CUTOUT_REFERENCE_STEP,
+        EnqueueJob(self.session).execute(None, CUTOUT_REFERENCE_STEP,
                                          payload={"account_id": account.id})

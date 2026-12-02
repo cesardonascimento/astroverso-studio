@@ -19,7 +19,6 @@ class Generation(Timestamps, Base):
     __tablename__ = "generations"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    instance: Mapped[str] = mapped_column(String(64), index=True)
     algorithm: Mapped[str] = mapped_column(String(64))
     inputs: Mapped[dict] = mapped_column(JSONB, default=dict)
     parameters: Mapped[dict] = mapped_column(JSONB, default=dict, server_default="{}")

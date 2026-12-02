@@ -47,14 +47,12 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
 
 ## Arquitetura decidida
 
-- **Guarda-chuva:** um repositório com três peças e um `compose.yaml` com perfis. `src/` é o app (perfil
-  `studio`); `s3/` (versitygw gravando numa pasta do disco) e `db/` (Postgres) formam o perfil `storage`. Numa máquina
-  só, sobem os dois perfis; num PC-NAS, só `storage`, e as instâncias do app apontam para ele.
+- **Guarda-chuva:** um repositório com três peças num `compose.yaml`: o app (`src/`), o S3 (versitygw gravando numa
+  pasta do disco) e o banco (Postgres). Sobem juntas, numa máquina só.
 - **Monolito:** FastAPI com views Jinja2 renderizadas no servidor, Tabler + htmx + Alpine.js versionados em
   `static/vendor/`. Sem Node e sem build.
 - **Sempre Postgres + S3**, mesmo numa máquina só. Não existe modo SQLite nem armazenamento local.
-- **Várias instâncias, mesmos dados:** cada geração guarda a instância que a criou (`INSTANCE_NAME`) e o worker de
-  cada instância só processa as próprias gerações. Aprovar ou pedir alteração funciona de qualquer instância.
+- **Uma instância só:** um app, um banco e um S3 por instalação. Nada de várias máquinas dividindo os mesmos dados.
 - **Arquivos:** o trabalho (download, transcrição, render) acontece em `WORK_DIR`, local; os resultados sobem para o
   S3. Player e download passam pelo app, que lê do S3.
 - **Conteúdo em `.md`, versionado:** prompts, redes, estratégias e presets de legenda ficam em `src/content/`. O
@@ -79,7 +77,7 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
 | `views/` | Templates Jinja2: páginas e partials do htmx |
 | `services/<domínio>/` | Só as regras de negócio do studio. Uma classe por feature |
 | `algorithms/<nome>/` | Um algoritmo de geração e suas etapas, uma classe por etapa |
-| `worker/` | Fila: reserva o próximo job da instância, roda a etapa, trata falhas e novas tentativas |
+| `worker/` | Fila: reserva o próximo job, roda a etapa, trata falhas e novas tentativas |
 | `ai/<ferramenta>/` | Tudo que é IA: Claude, Whisper e o que vier |
 | `lib/<serviço>/` | Integração com tudo que é de fora e não é IA: banco (sessão, engine), S3, YouTube, FFmpeg, WebDAV, TikTok |
 | `content/` | Os `.md` versionados |
@@ -116,10 +114,10 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
 
 ## Configurações: `.env` × tela
 
-- **`.env`:** só o que a máquina precisa para subir e o que depende dela: identidade da instância, login,
+- **`.env`:** só o que a máquina precisa para subir e o que depende dela: login,
   `SECRET_KEY`, banco, S3, pastas e Whisper (hardware). `src/app/config.py` é o único lugar que lê o ambiente.
 - **Tela de Configurações (banco):** tokens de redes sociais, chaves de APIs, contas (WebDAV), modelos, idioma,
-  país do criador e acervo. Valem para todas as instâncias. Um campo novo entra no catálogo de
+  país do criador e acervo. Um campo novo entra no catálogo de
   `services/settings/catalog.py` e no `StudioSettings`; o código lê com `studio_settings()`.
 - O `.env.example` lista **todas** as variáveis do `.env` (app, banco e S3). Um teste quebra se faltar alguma.
 - Valores padrão não sensíveis ficam preenchidos; senhas usam `toBeModified`.
@@ -177,10 +175,7 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
   `Containerfile`. Trocar a versão do Python da imagem exige atualizar esse caminho.
 - SELinux: pastas do repositório montadas em containers usam `:z` (compartilhado). `:Z` dá um rótulo exclusivo e tira
   o acesso dos outros containers que montam a mesma pasta (aconteceu com o banco de teste).
-- Estratégias editadas pelo site gravam em `src/content/`: a mudança só fica salva de verdade depois do commit. Cada
-  instância tem o próprio checkout, então a outra só recebe depois de um pull.
-- O Postgres e o versitygw escutam na mesma porta dentro e fora do container (`DATABASE_PORT`, `S3_PORT`), para o
-  mesmo `.env` servir ao app na rede do compose e às instâncias de fora.
+- Estratégias editadas pelo site gravam em `src/content/`: a mudança só fica salva de verdade depois do commit.
 - `podman-compose up --build` não recria um container que já existe com a mesma configuração: use
   `--force-recreate` para pegar a imagem nova.
 - O faster-whisper 1.2.1 quebra com o PyAV 19 (`metadata_errors`): o `av` fica fixado abaixo da 19 até sair uma
@@ -198,7 +193,7 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
   (`S3_RUN_AS`), que vira o dono dos arquivos.
 - A pasta do Postgres não pode ter ACL que abra o grupo: o Postgres recusa um diretório de dados com permissão maior
   que `0750`. Ao copiar para um disco com ACL padrão, rode `podman unshare setfacl -R -b -k` e `chmod 700` nela.
-- Os segredos das Configurações ficam cifrados com o `SECRET_KEY`. Todas as instâncias precisam do mesmo; se ele
+- Os segredos das Configurações ficam cifrados com o `SECRET_KEY`. Se ele
   mudar, o que foi cifrado com o antigo é ignorado (com um aviso no log) e precisa ser digitado de novo.
 - Na subida, o app copia do `.env` para o banco as configurações que ainda não estão lá (instalações antigas). Uma
   vez no banco, mudar a linha no `.env` não tem efeito: o valor vale pela tela.

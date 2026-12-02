@@ -39,4 +39,4 @@ class ApproveOutput:
         output.last_error = None
         RecordEvent(self.session).execute(generation.id, "Aprovação", f"roteiro v{output.current_version} aprovado",
                                           output.id)
-        EnqueueJob(self.session).execute(generation.instance, generation.id, algorithm.rendering[0].name, output.id)
+        EnqueueJob(self.session).execute(generation.id, algorithm.rendering[0].name, output.id)

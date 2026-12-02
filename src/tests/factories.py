@@ -7,8 +7,8 @@ PLAN = {"strategy": "viral", "title": "Título", "hook_text": "olha isso", "capt
                      {"start": 9.9, "end": 14.25, "purpose": "payoff", "text_start": 10.0, "text_end": 14.0, "text": "c d"}]}
 
 
-def awaiting_approval(session, instance: str = "a") -> Output:
-    generation = Generation(instance=instance, algorithm="corte", inputs={"url": "x"}, title="Vídeo",
+def awaiting_approval(session) -> Output:
+    generation = Generation(algorithm="corte", inputs={"url": "x"}, title="Vídeo",
                             state=GenerationState.READY, source={"duration_s": 20})
     output = Output(network="tiktok", strategy="auto", state=OutputState.AWAITING_APPROVAL, current_version=1)
     output.versions.append(OutputVersion(version=1, kind=VersionKind.INITIAL, plan=PLAN, strategy_name="viral",

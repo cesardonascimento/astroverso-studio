@@ -2,7 +2,6 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from app.algorithms import ALGORITHMS
-from app.config import settings
 from app.controllers.database import DatabaseSession
 from app.controllers.parameter_form import parameter_form
 from app.controllers.templates import templates
@@ -34,7 +33,7 @@ async def create(request: Request, session: DatabaseSession):
     algorithm = (data.get("algorithm") or [""])[0]
     inputs = {key.removeprefix("input."): values[0] for key, values in data.items() if key.startswith("input.")}
     try:
-        generation = CreateGeneration(session).execute(settings().instance_name, algorithm, inputs,
+        generation = CreateGeneration(session).execute(algorithm, inputs,
                                                        BuildTargets().execute(data), parameter_form(form))
     except (InvalidRequest, LookupError) as error:
         session.rollback()

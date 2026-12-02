@@ -44,7 +44,7 @@ class RunThumbnailJob:
                 if following is None:
                     thumbnail.current_step = None
                 else:
-                    EnqueueJob(session).execute(thumbnail.instance, None, following.name, thumbnail_id=thumbnail.id)
+                    EnqueueJob(session).execute(None, following.name, thumbnail_id=thumbnail.id)
         except Exception as error:
             log.exception("job de thumb %s falhou", job_id)
             self._register_failure(job_id, error)

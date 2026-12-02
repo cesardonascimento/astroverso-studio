@@ -10,9 +10,8 @@ log = logging.getLogger(__name__)
 
 
 class WorkerLoop:
-    def __init__(self, database_url: str, instance: str, workspace: Path, stop: threading.Event):
+    def __init__(self, database_url: str, workspace: Path, stop: threading.Event):
         self.database_url = database_url
-        self.instance = instance
         self.workspace = workspace
         self.stop = stop
 
@@ -20,7 +19,7 @@ class WorkerLoop:
         while not self.stop.is_set():
             try:
                 with open_session(self.database_url) as session:
-                    job = ClaimJob(session).execute(self.instance)
+                    job = ClaimJob(session).execute()
                     job_id = job.id if job else None
                 if job_id is None:
                     self.stop.wait(2)

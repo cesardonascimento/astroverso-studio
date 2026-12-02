@@ -29,5 +29,5 @@ class ReplanOutput:
         output.last_error = None
         label = "Alteração pedida" if kind == VersionKind.REVISION else "Novo roteiro pedido"
         RecordEvent(self.session).execute(generation.id, label, request.strip() or "sem instruções", output.id)
-        EnqueueJob(self.session).execute(generation.instance, generation.id,
+        EnqueueJob(self.session).execute(generation.id,
                                          get_algorithm(generation.algorithm).planning.name, output.id)

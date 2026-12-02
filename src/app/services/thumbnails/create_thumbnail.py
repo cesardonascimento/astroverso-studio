@@ -6,7 +6,6 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.algorithms.thumbnails import get_thumbnail_algorithm
-from app.config import settings
 from app.dependencies import copy_object
 from app.models import Account, MediaItem, Thumbnail
 from app.services.acervo.upload_to_acervo import AcervoUpload, UploadToAcervo
@@ -46,7 +45,7 @@ class CreateThumbnail:
         look = self._look(account, request.style)
         source = self._source(request)
         style = GetThumbnailStyle().execute(look["style"])
-        thumbnail = Thumbnail(instance=settings().instance_name, account_id=account.id if account else None,
+        thumbnail = Thumbnail(account_id=account.id if account else None,
                               algorithm=get_thumbnail_algorithm(style.algorithms[0]).id, source=source,
                               title=request.title.strip(), instructions=request.instructions.strip(), look={},
                               analysis={}, history=[])
@@ -54,7 +53,7 @@ class CreateThumbnail:
         self.session.flush()
         thumbnail.look = self._copy_images(thumbnail.id, look, request.reference)
         first = get_thumbnail_algorithm(thumbnail.algorithm).steps[0]
-        EnqueueJob(self.session).execute(thumbnail.instance, None, first.name, thumbnail_id=thumbnail.id)
+        EnqueueJob(self.session).execute(None, first.name, thumbnail_id=thumbnail.id)
         return thumbnail
 
     def _account(self, account_id: int | None) -> Account | None:

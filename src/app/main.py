@@ -32,7 +32,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         logging.info("Configurações copiadas do .env para o banco: %s", ", ".join(imported))
     EnsureBucket(storage_client()).execute(config.s3_bucket)
     stop = threading.Event()
-    worker = WorkerLoop(config.database_url, config.instance_name, WORK_DIR, stop)
+    worker = WorkerLoop(config.database_url, WORK_DIR, stop)
     threading.Thread(target=worker.execute, daemon=True, name="worker").start()
     yield
     stop.set()

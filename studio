@@ -11,11 +11,7 @@ compose() {
   if [ -f /etc/cdi/nvidia.yaml ]; then
     files="$files -f compose.gpu.yaml"
   fi
-  profiles="--profile studio"
-  if [ "$(env_value DATABASE_HOST)" = "db" ]; then
-    profiles="--profile storage $profiles"
-  fi
-  podman-compose $files $profiles "$@"
+  podman-compose $files "$@"
 }
 
 run_tests() {

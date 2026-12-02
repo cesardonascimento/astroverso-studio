@@ -27,7 +27,6 @@ class Study(Timestamps, Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     view: Mapped[str] = mapped_column(String(32), index=True)
     country: Mapped[str | None] = mapped_column(String(2))
-    instance: Mapped[str] = mapped_column(String(64))
     state: Mapped[str] = mapped_column(String(16), default=StudyState.QUEUED)
     subjects: Mapped[list] = mapped_column(JSONB, default=list)
     model: Mapped[str] = mapped_column(String(64), default="")

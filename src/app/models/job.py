@@ -17,10 +17,9 @@ class JobState:
 
 class Job(Timestamps, Base):
     __tablename__ = "jobs"
-    __table_args__ = (Index("jobs_claim_idx", "instance", "state", "run_after"),)
+    __table_args__ = (Index("jobs_claim_idx", "state", "run_after"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    instance: Mapped[str] = mapped_column(String(64))
     generation_id: Mapped[int | None] = mapped_column(ForeignKey("generations.id", ondelete="CASCADE"), index=True)
     study_id: Mapped[int | None] = mapped_column(ForeignKey("studies.id", ondelete="CASCADE"), index=True)
     growth_analysis_id: Mapped[int | None] = mapped_column(ForeignKey("growth_analyses.id", ondelete="CASCADE"),

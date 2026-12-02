@@ -6,14 +6,12 @@ Estúdio de vídeos com IA, num app web próprio. Você escolhe um algoritmo de 
 estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe o vídeo pronto.
 
 - **Guarda-chuva:** três peças num repositório: o app (`studio`), o banco (Postgres) e o armazenamento de vídeos (S3).
-  Sobem juntas numa máquina ou separadas, com o banco e o S3 num PC que faz papel de NAS.
-- **Várias instâncias, mesmos dados:** duas ou mais máquinas com o app apontam para o mesmo banco e o mesmo S3. Cada
-  uma processa as próprias gerações e todas veem tudo.
+  Sobem juntas, numa máquina só.
 - **Algoritmos, redes e estratégias:** cada pedido usa um algoritmo de geração e uma ou mais redes de destino (TikTok,
   YouTube, Instagram, Facebook e Kwai). Cada rede tem formato, duração e estratégias próprias (viral, emotivo, motivador, informativo...), escritas em `.md`. Na
   estratégia **Auto**, a IA escolhe a que mais combina com o vídeo. Cada versão do roteiro guarda o texto da
   estratégia usada.
-- **Fila por instância:** cada etapa é um job com até 3 tentativas (espera de 1, 4 e 16 minutos entre elas). Uma falha
+- **Fila:** cada etapa é um job com até 3 tentativas (espera de 1, 4 e 16 minutos entre elas). Uma falha
   definitiva fica registrada no histórico da geração.
 - **Vídeos como arquivos comuns:** o S3 (versitygw) grava cada objeto como arquivo numa pasta do disco, fácil de
   navegar e de copiar para backup.
@@ -33,7 +31,7 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
   enquadramento ou legenda, sem chamar a IA.
 - **Apagar o original:** libera o espaço do vídeo baixado do YouTube. Os cortes prontos ficam; novos roteiros e renders
   daquela geração deixam de ser possíveis.
-- **Listagem:** todas as gerações de todas as instâncias, com filtros por situação e por instância e o custo da IA.
+- **Listagem:** todas as gerações, com filtros por situação e o custo da IA.
 - **Envio por WebDAV:** quando um vídeo fica pronto, ele vai sozinho para a pasta do WebDAV (nas Configurações) do Nextcloud (ou outro
   WebDAV) como `yyyyMMddHHmm - título.mp4`, com um `.txt` ao lado com a legenda do post e as hashtags. Nunca
   sobrescreve: um nome repetido ganha ` (2)`. Uma falha no envio não estraga o vídeo e dá para enviar de novo.
@@ -197,7 +195,7 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
     não é baixado de novo. Use só em sites que permitem baixar o que mostram, um link por vez (nada de raspar o
     site inteiro).
 - **Configurações:** chaves de APIs e contas (Anthropic, YouTube, WebDAV), modelos e esforço do Claude, idioma,
-  país do criador e acervo, guardados no banco e valendo para todas as instâncias. Os segredos ficam cifrados com o
+  país do criador e acervo, guardados no banco. Os segredos ficam cifrados com o
   `SECRET_KEY` e aparecem mascarados; testa a chave da Anthropic e o WebDAV. Um bloco recolhido mostra o que vem do
   `.env` desta máquina, inclusive se o Whisper está na GPU ou na CPU.
 - **Bancos de mídia:** nas Configurações, cadastro de APIs de busca de vídeos, imagens e áudios livres (Pexels,
@@ -250,7 +248,7 @@ da Anthropic (https://console.anthropic.com → API Keys).
 ### Comandos do dia a dia
 
 `./studio` sem argumento lista os comandos. Ele inclui o `compose.gpu.yaml` sozinho quando existe
-`/etc/cdi/nvidia.yaml` e sobe só o app quando `DATABASE_HOST` aponta para fora (`db` sobe o banco e o S3 juntos).
+`/etc/cdi/nvidia.yaml`.
 
 | Comando | O que faz |
 |---|---|
@@ -289,36 +287,20 @@ Aponte `DATABASE_DATA_DIR`, `S3_DATA_DIR` e `WORK_DATA_DIR` para pastas do disco
 e passe a pasta do S3 para esse usuário (`podman unshare chown -R 33:33 <disco>/s3`): o acervo fica em
 `s3/<bucket>/<pasta do acervo>/` e dá para alimentá-lo pelo Nextcloud.
 
-### Banco e S3 num PC-NAS
-
-No PC-NAS:
-
-```bash
-cp .env.example .env                       # DATABASE_PASSWORD, S3_ACCESS_KEY e S3_SECRET_KEY
-                                           # STORAGE_BIND_ADDRESS=0.0.0.0
-                                           # DATABASE_DATA_DIR e S3_DATA_DIR na pasta do disco
-mkdir -p <DATABASE_DATA_DIR> <S3_DATA_DIR>
-podman-compose --profile storage up -d
-```
-
-Nas máquinas com o app, o `.env` usa as mesmas senhas e aponta para o PC-NAS: `DATABASE_HOST=<ip>` e
-`S3_ENDPOINT=http://<ip>:7070`. Cada máquina tem um `INSTANCE_NAME` diferente.
-
 ### `.env`
 
-Só o que a máquina precisa para subir: identidade, login, banco, S3, pastas e o Whisper (que depende do hardware).
+Só o que a máquina precisa para subir: login, banco, S3, pastas e o Whisper (que depende do hardware).
 Chaves de APIs e preferências ficam nas Configurações. Numa instalação que ainda tem essas chaves no `.env`, o app
 copia para o banco na subida o que ainda não estiver lá; depois disso, as linhas podem sair do `.env`.
 
 | Variável | O que é |
 |---|---|
-| `INSTANCE_NAME` | Nome desta instância. Diferente em cada máquina que compartilha os dados |
 | `STUDIO_PORT` | Porta da página |
 | `STUDIO_PASSWORD` | Senha de acesso à página |
-| `SECRET_KEY` | Chave que assina o cookie de login e cifra os segredos das Configurações. Gere com `openssl rand -hex 32`. Igual em todas as instâncias; trocar obriga a digitar os segredos de novo |
+| `SECRET_KEY` | Chave que assina o cookie de login e cifra os segredos das Configurações. Gere com `openssl rand -hex 32`. Trocar obriga a digitar os segredos de novo |
 | `TZ` | Fuso dos horários, no formato `<região>/<cidade>` |
 | `WORK_DATA_DIR` | Pasta local de trabalho (download, transcrição, render). Pode ser apagada com o app parado |
-| `STORAGE_BIND_ADDRESS` | Onde o banco e o S3 escutam. `127.0.0.1` numa máquina só; `0.0.0.0` num PC-NAS |
+| `STORAGE_BIND_ADDRESS` | Onde o banco e o S3 escutam no host (para os testes). `127.0.0.1` |
 | `DATABASE_*` | Endereço, porta, nome, usuário, senha e pasta de dados do Postgres |
 | `S3_*` | Endereço, porta, bucket, chaves e pasta de dados do S3. A porta de `S3_ENDPOINT` é a mesma de `S3_PORT` |
 | `S3_RUN_AS` | Usuário (`uid:gid`) do container do S3, dono dos arquivos que ele grava. `0:0` é o seu usuário; para um Nextcloud que monta a pasta como armazenamento externo ler e escrever, use o usuário dele (`33:33`, o `www-data` da imagem oficial) |
@@ -333,8 +315,7 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
 
 ### Peças
 
-- **`compose.yaml`:** perfil `storage` com `db` (Postgres) e `s3` (versitygw no modo `posix`); perfil `studio` com o
-  app.
+- **`compose.yaml`:** `db` (Postgres), `s3` (versitygw no modo `posix`) e o app (`studio`).
 - **`compose.gpu.yaml`:** acrescenta a GPU (`nvidia.com/gpu=all`, por CDI) ao serviço `studio`.
 - **`studio`:** os comandos do projeto, como os scripts do `package.json`. Um comando novo é um caso a mais no
   `case` e uma linha na ajuda e na tabela de **Comandos do dia a dia**.
@@ -378,7 +359,7 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   `services/settings/catalog.py` e o `StudioSettings`, e são lidas com `studio_settings()` (cache de 30 s).
 - **`app/models/`:** as tabelas (SQLAlchemy), só dados. `Generation` é um pedido; `Output` é o resultado dele para
   uma rede; `OutputVersion` guarda cada versão do roteiro com a estratégia usada e o vídeo; `Job` é a fila de
-  etapas, sempre de uma instância, com `payload` (JSONB) para o que a etapa precisar, como o link de um download; `Event` é o histórico mostrado na página; `Export` é um envio; `LlmCall` é o custo
+  etapas, com `payload` (JSONB) para o que a etapa precisar, como o link de um download; `Event` é o histórico mostrado na página; `Export` é um envio; `LlmCall` é o custo
   de cada chamada à IA. `Account` é uma conta numa rede, com os mercados-alvo; `AccountMetric` é uma medição dela,
   com `source` (`manual` hoje) e `data` para o que cada rede tiver a mais. `Study` é um estudo de uma visão (e de um
   país, quando a visão pede), com o prompt usado, as fontes, os dados coletados das fontes diretas (`signals`) e o
@@ -535,7 +516,7 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   revisão ficam em `revisions`, fora da sequência, e usam o `RebuildVariant` para montar só uma variante numa versão
   nova: a `edit` (`EditVariant`) aplica o texto e os quadros escolhidos à mão; a `revise` (`ReviseVariant`) pede o
   novo plano ao Claude.
-- **`app/worker/`:** reserva o próximo job da instância (`FOR UPDATE SKIP LOCKED`), roda a etapa e decide a próxima:
+- **`app/worker/`:** reserva o próximo job (`FOR UPDATE SKIP LOCKED`), roda a etapa e decide a próxima:
   preparação → roteiro de cada rede → aprovação (ou direto, com `auto_approve` e nas revisões) → render → pronto →
   envio WebDAV. O envio é uma etapa do sistema (`worker/export_step.py`), igual para todos os algoritmos. Um job com
   `study_id` é um estudo de mercado (`worker/run_study_job.py`), com as mesmas tentativas; um com `media_item_id`

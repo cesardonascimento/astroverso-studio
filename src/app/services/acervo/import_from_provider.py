@@ -1,7 +1,6 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.config import settings
 from app.models import MediaItem, MediaProvider, MediaState
 from app.services.acervo.acervo_path import InvalidAcervoItem, clean_name, join
 from app.services.acervo.provider_file import (imported_items, provider_file_stem, provider_file_suffix,
@@ -33,6 +32,6 @@ class ImportFromProvider:
             self.session.add(item)
         item.state, item.last_error = MediaState.PENDING, None
         self.session.flush()
-        EnqueueJob(self.session).execute(settings().instance_name, None, IMPORT_STEP, media_item_id=item.id,
+        EnqueueJob(self.session).execute(None, IMPORT_STEP, media_item_id=item.id,
                                          payload={"url": download_url})
         return item

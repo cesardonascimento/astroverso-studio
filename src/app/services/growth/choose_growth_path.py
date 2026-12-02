@@ -21,7 +21,7 @@ class ChooseGrowthPath:
     def __init__(self, session: Session):
         self.session = session
 
-    def execute(self, instance: str, analysis_id: int, goal: str) -> ChosenPath:
+    def execute(self, analysis_id: int, goal: str) -> ChosenPath:
         analysis = self.session.get(GrowthAnalysis, analysis_id)
         if analysis is None or analysis.state != GrowthState.DONE:
             raise InvalidGrowth("a análise não está pronta")
@@ -42,7 +42,7 @@ class ChooseGrowthPath:
                 chosen.skipped.append(f"{account.name}: já segue o nicho {active.niche_name}, que não muda")
                 continue
             plan = AccountPlan(account=account, version=self._next_version(account), origin=PlanOrigin.PATH,
-                               state=PlanState.DRAFTING, instance=instance, growth_analysis_id=analysis.id,
+                               state=PlanState.DRAFTING, growth_analysis_id=analysis.id,
                                goal=goal, country=proposal["country"], niche_key=proposal["niche_key"],
                                niche_name=proposal["niche_name"], audience=proposal["audience"],
                                editorial_line=proposal["editorial_line"], role=proposal["role"],
@@ -50,7 +50,7 @@ class ChooseGrowthPath:
                                model=analysis.model, effort=analysis.effort, parameters=parameters)
             self.session.add(plan)
             self.session.flush()
-            EnqueueJob(self.session).execute(instance, None, PLAN_STEP, account_plan_id=plan.id)
+            EnqueueJob(self.session).execute(None, PLAN_STEP, account_plan_id=plan.id)
             chosen.plans.append(plan)
         analysis.chosen_goal = goal
         analysis.chosen_at = datetime.now(UTC)

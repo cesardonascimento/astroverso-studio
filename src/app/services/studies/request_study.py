@@ -17,7 +17,7 @@ class RequestStudy:
     def __init__(self, session: Session):
         self.session = session
 
-    def execute(self, instance: str, view: str, subjects: list[str], parameters: StudyParameters,
+    def execute(self, view: str, subjects: list[str], parameters: StudyParameters,
                 country: str | None = None) -> Study:
         prompt = LoadStudyPrompt().execute(view)
         if VIEW_SPECS[view].needs_country:
@@ -38,10 +38,10 @@ class RequestStudy:
         if running is not None:
             raise InvalidStudy(f"já tem um estudo de {prompt.name} em andamento")
         numbers = parameters.numbers
-        study = Study(view=view, country=country, instance=instance, state=StudyState.QUEUED, subjects=chosen,
+        study = Study(view=view, country=country, state=StudyState.QUEUED, subjects=chosen,
                       model=parameters.model, effort=parameters.effort, parameters=numbers,
                       max_web_searches=numbers.get("web_searches") or numbers.get("country_searches", 0))
         self.session.add(study)
         self.session.flush()
-        EnqueueJob(self.session).execute(instance, None, RUN_STEP, study_id=study.id)
+        EnqueueJob(self.session).execute(None, RUN_STEP, study_id=study.id)
         return study

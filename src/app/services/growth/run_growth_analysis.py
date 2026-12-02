@@ -18,7 +18,7 @@ class RunGrowthAnalysis:
             context = BuildGrowthContext(self.session).execute()
             analysis.context = {**context.data, "warnings": context.warnings}
             message = FindPrecedents(self.session).execute(analysis)
-            EnqueueJob(self.session).execute(analysis.instance, None, PATHS_STEP, growth_analysis_id=analysis.id)
+            EnqueueJob(self.session).execute(None, PATHS_STEP, growth_analysis_id=analysis.id)
             return message
         message = DraftPaths(self.session).execute(analysis)
         analysis.state = GrowthState.DONE if analysis.paths else GrowthState.FAILED

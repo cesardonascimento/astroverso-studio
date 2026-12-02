@@ -26,7 +26,7 @@ def test_top_menu_and_user_menu(client):
     assert labels == ["Dashboard", "Gerações", "Thumbs", "Estudos", "Crescimento", "Contas", "Estratégias", "Acervo"]
     assert re.search(r'<li class="nav-item active">\s*<a class="nav-link" href="/generations">', page)
     user_menu = page[page.index('class="dropdown-menu dropdown-menu-end'):page.index('id="menu"')]
-    assert "Instância" in user_menu and 'hx-get="/costs/month"' in user_menu
+    assert "Astroverso Studio" in user_menu and 'hx-get="/costs/month"' in user_menu
     assert '<option value="light">Claro</option>' in user_menu and '<option value="dark">Escuro</option>' in user_menu
     assert 'href="/settings"' in user_menu and "Sair" in user_menu
     assert "navbar-vertical" not in page and "Nova geração" not in menu

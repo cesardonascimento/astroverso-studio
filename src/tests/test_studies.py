@@ -147,9 +147,8 @@ def research(monkeypatch):
 
 
 def run_queue(session, database_url, tmp_path):
-    instance = settings().instance_name
     while True:
-        job = ClaimJob(session).execute(instance)
+        job = ClaimJob(session).execute()
         session.commit()
         if job is None:
             return
@@ -236,9 +235,9 @@ def test_new_study_keeps_history_and_becomes_current(client, session, database_u
 
 def test_only_one_study_per_view_at_a_time(session, research):
     parameters = ReadStudyParameters().execute(["web_searches"])
-    RequestStudy(session).execute("a", "networks", ["tiktok"], parameters)
+    RequestStudy(session).execute("networks", ["tiktok"], parameters)
     with pytest.raises(ValueError):
-        RequestStudy(session).execute("a", "networks", ["youtube"], parameters)
+        RequestStudy(session).execute("networks", ["youtube"], parameters)
 
 
 def test_failed_study_keeps_the_error_and_the_cost(client, session, database_url, monkeypatch, tmp_path):
@@ -382,7 +381,7 @@ def test_topics_go_on_when_the_trends_feed_is_down(client, session, database_url
 
 
 def done_study(session, view, items, country=None, subjects=()):
-    study = Study(view=view, country=country, instance="a", state=StudyState.DONE, subjects=list(subjects),
+    study = Study(view=view, country=country, state=StudyState.DONE, subjects=list(subjects),
                   finished_at=datetime.now(UTC))
     study.items = items
     session.add(study)

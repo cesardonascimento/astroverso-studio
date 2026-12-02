@@ -20,7 +20,7 @@ def test_wrong_password_is_rejected():
 
 
 def test_logged_user_sees_generations(client, session):
-    session.add(Generation(instance="a", algorithm="corte", inputs={"url": "x"}, title="Meu vídeo"))
+    session.add(Generation(algorithm="corte", inputs={"url": "x"}, title="Meu vídeo"))
     session.commit()
     response = client.get("/generations")
     assert response.status_code == 200 and "Meu vídeo" in response.text

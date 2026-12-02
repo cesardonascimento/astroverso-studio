@@ -1,7 +1,6 @@
 from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, Response
 
-from app.config import settings
 from app.controllers.database import DatabaseSession
 from app.controllers.flash import redirect_with_flash
 from app.controllers.templates import templates
@@ -80,7 +79,7 @@ async def run(request: Request, session: DatabaseSession):
         known = [goal.key for goal in ListGrowthGoals().execute()]
         defaults = LoadGrowthGuide().execute().parameter_defaults
         parameters = ReadGrowthParameters().execute(goals, known, values, defaults)
-        RequestGrowthAnalysis(session).execute(settings().instance_name, parameters, preferences)
+        RequestGrowthAnalysis(session).execute(parameters, preferences)
     except InvalidGrowth as error:
         return analysis_form(request, session, values, goals, str(error), 422, preferences)
     return redirect_with_flash(request, "/growth", "Análise na fila. A página atualiza sozinha.")
@@ -89,7 +88,7 @@ async def run(request: Request, session: DatabaseSession):
 @router.post("/growth/{analysis_id:int}/choose")
 def choose(request: Request, analysis_id: int, session: DatabaseSession, goal: str = Form("")):
     try:
-        chosen = ChooseGrowthPath(session).execute(settings().instance_name, analysis_id, goal)
+        chosen = ChooseGrowthPath(session).execute(analysis_id, goal)
     except InvalidGrowth as error:
         return redirect_with_flash(request, f"/growth/{analysis_id}", str(error), "danger")
     message = (f"Caminho escolhido: {len(chosen.plans)} planos de conta na fila. Cada conta mostra o plano quando ele "

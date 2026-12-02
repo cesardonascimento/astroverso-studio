@@ -1,7 +1,6 @@
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
-from app.config import settings
 from app.lib.countries import ListCountries
 from app.controllers.database import DatabaseSession
 from app.controllers.flash import redirect_with_flash
@@ -105,7 +104,7 @@ async def run(request: Request, view: str, session: DatabaseSession):
     try:
         defaults = LoadStudyPrompt().execute(view).parameter_defaults
         parameters = ReadStudyParameters().execute(names, values, defaults)
-        study = RequestStudy(session).execute(settings().instance_name, view, subjects, parameters, country)
+        study = RequestStudy(session).execute(view, subjects, parameters, country)
     except InvalidStudy as error:
         return study_form(request, session, view, subjects, values, str(error), 422, country or "")
     target = f"/studies/{view}?country={study.country}" if study.country else f"/studies/{view}"

@@ -1,7 +1,6 @@
 from fastapi import APIRouter, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, Response
 
-from app.config import settings
 from app.controllers.database import DatabaseSession
 from app.controllers.flash import redirect_with_flash
 from app.controllers.templates import templates
@@ -74,7 +73,7 @@ def toggle_milestone(request: Request, account_id: int, phase_index: int, positi
 @router.post("/accounts/{account_id}/plan/revise")
 def revise(request: Request, account_id: int, session: DatabaseSession, instructions: str = Form("")):
     try:
-        plan = RequestPlanRevision(session).execute(settings().instance_name, account_id, instructions)
+        plan = RequestPlanRevision(session).execute(account_id, instructions)
     except InvalidGrowth as error:
         return redirect_with_flash(request, f"/accounts/{account_id}", str(error), "danger")
     return redirect_with_flash(request, f"/accounts/{account_id}",

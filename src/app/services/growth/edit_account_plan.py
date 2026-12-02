@@ -55,7 +55,7 @@ class EditAccountPlan:
             AccountPlan.account_id == account_id)) + 1
         plan = AccountPlan(
             account_id=account_id, version=version, origin=PlanOrigin.MANUAL, state=PlanState.ACTIVE,
-            instance=active.instance, growth_analysis_id=active.growth_analysis_id, goal=active.goal,
+            growth_analysis_id=active.growth_analysis_id, goal=active.goal,
             country=active.country, niche_key=active.niche_key, niche_name=active.niche_name,
             audience=edits.audience.strip() or active.audience,
             editorial_line=edits.editorial_line.strip() or active.editorial_line, role=active.role,

@@ -37,7 +37,7 @@ def test_export_sends_video_and_caption_without_overwriting(client, session, dat
     output = done_output(session, tmp_path)
     for _ in range(2):
         client.post(f"/outputs/{output.id}/export")
-        job = ClaimJob(session).execute(output.generation.instance)
+        job = ClaimJob(session).execute()
         session.commit()
         RunJob(database_url, tmp_path).execute(job.id)
         session.expire_all()
@@ -61,7 +61,7 @@ def test_export_failure_keeps_video_done(client, session, database_url, test_buc
     job = session.scalars(select(Job)).one()
     job.max_attempts = 1
     session.commit()
-    job = ClaimJob(session).execute(output.generation.instance)
+    job = ClaimJob(session).execute()
     session.commit()
     RunJob(database_url, tmp_path).execute(job.id)
     session.expire_all()

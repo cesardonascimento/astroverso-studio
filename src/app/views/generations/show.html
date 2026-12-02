@@ -4,7 +4,7 @@
 {% block title %}{{ generation.title or "Geração #" ~ generation.id }}{% endblock %}
 {% block breadcrumb %}{{ breadcrumb([("Gerações", "/generations"), (generation.title or "Geração #" ~ generation.id, "")]) }}{% endblock %}
 {% block heading %}{{ generation.title or generation.inputs.get("url") }}{% endblock %}
-{% block subtitle %}As etapas, os roteiros e os resultados desta geração, rede por rede. <div class="text-secondary small mt-1">{{ algorithm.name }} · #{{ generation.id }} · {{ generation.instance }} · {{ generation.created_at | local_time }}</div>{% endblock %}
+{% block subtitle %}As etapas, os roteiros e os resultados desta geração, rede por rede. <div class="text-secondary small mt-1">{{ algorithm.name }} · #{{ generation.id }} · {{ generation.created_at | local_time }}</div>{% endblock %}
 {% block actions %}
 <div class="d-flex gap-2 align-items-center">
   {% if generation.cost_usd %}<span class="badge bg-secondary-lt" title="Custo da IA">US$ {{ "%.3f" | format(generation.cost_usd) }}</span>{% endif %}

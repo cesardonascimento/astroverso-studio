@@ -20,5 +20,5 @@ class RequestExport:
             raise ActionNotAllowed("ainda não há vídeo para enviar")
         export = Export(output_version_id=version.id, target="webdav", state=ExportState.PENDING)
         self.session.add(export)
-        EnqueueJob(self.session).execute(output.generation.instance, output.generation_id, EXPORT_STEP, output.id)
+        EnqueueJob(self.session).execute(output.generation_id, EXPORT_STEP, output.id)
         return export

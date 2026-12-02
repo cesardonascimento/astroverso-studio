@@ -132,7 +132,7 @@ def media_file(tmp_path, name, args):
 
 
 def run_jobs(session, database_url, tmp_path):
-    while job := ClaimJob(session).execute(settings().instance_name):
+    while job := ClaimJob(session).execute():
         session.commit()
         RunJob(database_url, tmp_path).execute(job.id)
     session.expire_all()

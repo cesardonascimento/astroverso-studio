@@ -12,7 +12,6 @@ WORK_DIR = Path("/data/work")
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(extra="ignore")
 
-    instance_name: str
     studio_password: str
     secret_key: str
     tz: str = "UTC"

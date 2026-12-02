@@ -4,7 +4,6 @@ from pathlib import Path, PurePosixPath
 
 from sqlalchemy.orm import Session
 
-from app.config import settings
 from app.dependencies import download_media
 from app.models import MediaItem, MediaState
 from app.services.acervo.acervo_path import join, open_storage
@@ -27,4 +26,4 @@ class ImportMediaFile:
         finally:
             shutil.rmtree(folder, ignore_errors=True)
         item.state = MediaState.PENDING
-        EnqueueJob(self.session).execute(settings().instance_name, None, DESCRIBE_STEP, media_item_id=item.id)
+        EnqueueJob(self.session).execute(None, DESCRIBE_STEP, media_item_id=item.id)

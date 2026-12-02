@@ -31,4 +31,4 @@ class RequestPathRevision:
         path["revising"] = {"request": request.strip(), "web_searches": int(searches)}
         path.pop("revision_error", None)
         analysis.paths = paths
-        EnqueueJob(self.session).execute(analysis.instance, None, REVISE_PATH_STEP, growth_analysis_id=analysis.id)
+        EnqueueJob(self.session).execute(None, REVISE_PATH_STEP, growth_analysis_id=analysis.id)

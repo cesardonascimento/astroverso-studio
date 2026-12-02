@@ -18,5 +18,5 @@ class RetryThumbnail:
                                       .order_by(Job.id.desc())).first()
         thumbnail.state = ThumbnailState.PREPARING
         thumbnail.last_error = None
-        EnqueueJob(self.session).execute(thumbnail.instance, None, failed.step if failed else thumbnail.current_step,
+        EnqueueJob(self.session).execute(None, failed.step if failed else thumbnail.current_step,
                                          thumbnail_id=thumbnail.id, payload=failed.payload if failed else None)

@@ -25,4 +25,4 @@ class RetryOutput:
         output.state = OutputState.PLANNING if step == algorithm.planning.name else OutputState.RENDERING
         output.last_error = None
         RecordEvent(self.session).execute(generation.id, "Nova tentativa", f"etapa {step}", output.id)
-        EnqueueJob(self.session).execute(generation.instance, generation.id, step, output.id)
+        EnqueueJob(self.session).execute(generation.id, step, output.id)

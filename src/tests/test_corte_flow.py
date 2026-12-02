@@ -56,9 +56,9 @@ def fakes(monkeypatch, tmp_path):
     EnsureBucket(storage_client()).execute(settings().s3_bucket)
 
 
-def run_all(session, database_url, workspace, instance):
+def run_all(session, database_url, workspace):
     while True:
-        job = ClaimJob(session).execute(instance)
+        job = ClaimJob(session).execute()
         session.commit()
         if job is None:
             return
@@ -67,10 +67,10 @@ def run_all(session, database_url, workspace, instance):
 
 
 def run_auto_approved_cut(session, database_url, tmp_path):
-    generation = CreateGeneration(session).execute("a", "corte", {"url": "https://youtu.be/x"},
+    generation = CreateGeneration(session).execute("corte", {"url": "https://youtu.be/x"},
                                                    [Target("tiktok", "auto", {"auto_approve": True})])
     session.commit()
-    run_all(session, database_url, tmp_path / "work", "a")
+    run_all(session, database_url, tmp_path / "work")
     return session.get(Generation, generation.id)
 
 
@@ -97,17 +97,10 @@ def test_finished_cut_is_sent_to_webdav(session, database_url, fakes, tmp_path):
 
 
 def test_plan_waits_for_approval_by_default(session, database_url, fakes, tmp_path):
-    generation = CreateGeneration(session).execute("a", "corte", {"url": "x"}, [Target("tiktok", "viral")])
+    generation = CreateGeneration(session).execute("corte", {"url": "x"}, [Target("tiktok", "viral")])
     session.commit()
-    run_all(session, database_url, tmp_path / "work", "a")
+    run_all(session, database_url, tmp_path / "work")
     assert session.get(Output, generation.outputs[0].id).state == OutputState.AWAITING_APPROVAL
-
-
-def test_other_instance_does_not_take_the_job(session, database_url, fakes, tmp_path):
-    CreateGeneration(session).execute("a", "corte", {"url": "x"}, [Target("tiktok")])
-    session.commit()
-    assert ClaimJob(session).execute("b") is None
-    assert session.scalars(select(Job)).one().state == JobState.QUEUED
 
 
 def test_failure_is_retried_then_recorded(session, database_url, monkeypatch, tmp_path):
@@ -116,9 +109,9 @@ def test_failure_is_retried_then_recorded(session, database_url, monkeypatch, tm
             raise RuntimeError("youtube fora do ar")
 
     monkeypatch.setattr("app.algorithms.corte.steps.download_source.download_video", lambda: Broken())
-    generation = CreateGeneration(session).execute("a", "corte", {"url": "x"}, [Target("tiktok")])
+    generation = CreateGeneration(session).execute("corte", {"url": "x"}, [Target("tiktok")])
     session.commit()
-    job = ClaimJob(session).execute("a")
+    job = ClaimJob(session).execute()
     session.commit()
     RunJob(database_url, tmp_path).execute(job.id)
     session.expire_all()
@@ -129,7 +122,7 @@ def test_failure_is_retried_then_recorded(session, database_url, monkeypatch, tm
 
 def test_missing_required_field_is_rejected(session):
     with pytest.raises(InvalidRequest):
-        CreateGeneration(session).execute("a", "corte", {"instructions": "x"}, [Target("tiktok")])
+        CreateGeneration(session).execute("corte", {"instructions": "x"}, [Target("tiktok")])
 
 
 def test_rejected_api_key_fails_at_once(session, database_url, fakes, tmp_path, monkeypatch):
@@ -146,9 +139,9 @@ def test_rejected_api_key_fails_at_once(session, database_url, fakes, tmp_path, 
                                    permanent=True) from cause
 
     monkeypatch.setattr("app.algorithms.corte.steps.plan_cut.generate_structured", lambda: Rejecting())
-    generation = CreateGeneration(session).execute("a", "corte", {"url": "x"}, [Target("tiktok")])
+    generation = CreateGeneration(session).execute("corte", {"url": "x"}, [Target("tiktok")])
     session.commit()
-    run_all(session, database_url, tmp_path / "work", "a")
+    run_all(session, database_url, tmp_path / "work")
     output = session.get(Output, generation.outputs[0].id)
     assert output.state == OutputState.FAILED and "chave da API" in output.last_error
     failure = session.scalars(select(Event).where(Event.ok.is_(False))).one()

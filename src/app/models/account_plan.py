@@ -29,7 +29,6 @@ class AccountPlan(Timestamps, Base):
     version: Mapped[int] = mapped_column(default=1)
     origin: Mapped[str] = mapped_column(String(16))
     state: Mapped[str] = mapped_column(String(16), default=PlanState.DRAFTING)
-    instance: Mapped[str] = mapped_column(String(64))
     growth_analysis_id: Mapped[int | None] = mapped_column(ForeignKey("growth_analyses.id", ondelete="SET NULL"))
     goal: Mapped[str] = mapped_column(String(64), default="")
     country: Mapped[str] = mapped_column(String(2))

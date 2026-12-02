@@ -12,4 +12,4 @@ class QueueRevision:
         thumbnail.state = ThumbnailState.PREPARING
         thumbnail.current_step = step
         thumbnail.last_error = None
-        EnqueueJob(self.session).execute(thumbnail.instance, None, step, thumbnail_id=thumbnail.id, payload=payload)
+        EnqueueJob(self.session).execute(None, step, thumbnail_id=thumbnail.id, payload=payload)

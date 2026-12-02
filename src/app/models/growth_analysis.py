@@ -19,7 +19,6 @@ class GrowthAnalysis(Timestamps, Base):
     __tablename__ = "growth_analyses"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    instance: Mapped[str] = mapped_column(String(64))
     state: Mapped[str] = mapped_column(String(16), default=GrowthState.QUEUED)
     model: Mapped[str] = mapped_column(String(64), default="")
     effort: Mapped[str] = mapped_column(String(16), default="")

@@ -5,7 +5,6 @@ from urllib.parse import unquote, urlparse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.config import settings
 from app.dependencies import page_media
 from app.lib.web_media import PageMediaNotFound
 from app.models import MediaItem, MediaState
@@ -57,6 +56,6 @@ class ImportFromLinks:
             self.session.add(item)
         item.state, item.last_error = MediaState.PENDING, None
         self.session.flush()
-        EnqueueJob(self.session).execute(settings().instance_name, None, IMPORT_STEP, media_item_id=item.id,
+        EnqueueJob(self.session).execute(None, IMPORT_STEP, media_item_id=item.id,
                                          payload={"url": media_url})
         return LinkImport(link, item)

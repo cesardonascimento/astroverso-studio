@@ -26,4 +26,4 @@ class RetryGeneration:
             if output.state == OutputState.FAILED:
                 output.state = OutputState.WAITING
         RecordEvent(self.session).execute(generation.id, "Nova tentativa", f"etapa {step}")
-        EnqueueJob(self.session).execute(generation.instance, generation.id, step)
+        EnqueueJob(self.session).execute(generation.id, step)

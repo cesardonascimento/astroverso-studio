@@ -25,9 +25,9 @@ def load(session: Session, generation_id: int) -> Generation:
 
 
 @router.get("/generations", response_class=HTMLResponse)
-def index(request: Request, session: DatabaseSession, state: str = "", instance: str = ""):
+def index(request: Request, session: DatabaseSession, state: str = ""):
     return templates.TemplateResponse(request, "generations/index.html", {
-        "generations": ListGenerations(session).execute(state, instance), "state": state, "instance": instance})
+        "generations": ListGenerations(session).execute(state), "state": state})
 
 
 @router.get("/generations/{generation_id}", response_class=HTMLResponse)

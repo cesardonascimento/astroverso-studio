@@ -3,17 +3,16 @@
 {% block title %}Gerações{% endblock %}
 {% block breadcrumb %}{{ breadcrumb([("Gerações", "")]) }}{% endblock %}
 {% block heading %}Gerações{% endblock %}
-{% block subtitle %}Os vídeos pedidos em todas as instâncias, do roteiro ao vídeo pronto.{% endblock %}
+{% block subtitle %}Os vídeos pedidos, do roteiro ao vídeo pronto.{% endblock %}
 {% block actions %}<a class="btn btn-primary" href="/generations/new">{{ icon("plus", "icon me-1") }}Nova geração</a>{% endblock %}
 {% block content %}
 {% set filters = [("", "Todas"), ("active", "Em andamento"), ("approval", "Aguardando aprovação"), ("done", "Prontas"), ("failed", "Com falha")] %}
 <div class="d-flex flex-wrap gap-2 mb-3">
   {% for value, label in filters %}
-  <a class="btn btn-sm {% if state == value %}btn-primary{% else %}btn-ghost-secondary{% endif %}" href="?state={{ value }}{% if instance %}&instance={{ instance }}{% endif %}">{{ label }}</a>
+  <a class="btn btn-sm {% if state == value %}btn-primary{% else %}btn-ghost-secondary{% endif %}" href="?state={{ value }}">{{ label }}</a>
   {% endfor %}
-  {% if instance %}<a class="btn btn-sm btn-ghost-secondary ms-auto" href="?state={{ state }}">instância {{ instance }} ✕</a>{% endif %}
 </div>
-{% if not generations and (state or instance) %}
+{% if not generations and state %}
 <div class="empty"><p class="empty-title">Nada por aqui com esse filtro</p></div>
 {% elif not generations %}
 <div class="empty">
@@ -25,7 +24,7 @@
 <div class="card">
   <div class="table-responsive">
     <table class="table table-vcenter card-table">
-      <thead><tr><th>#</th><th>Vídeo</th><th>Saídas</th><th>Instância</th><th>Custo</th><th>Criada</th></tr></thead>
+      <thead><tr><th>#</th><th>Vídeo</th><th>Saídas</th><th>Custo</th><th>Criada</th></tr></thead>
       <tbody>
       {% for generation in generations %}
         <tr>
@@ -37,7 +36,6 @@
               {% for output in generation.outputs %}<span class="me-1 text-nowrap"><span class="text-secondary small">{{ output.network }}</span> {{ state_badge(output.state) }}</span>{% endfor %}
             {% endif %}
           </td>
-          <td><a class="badge bg-secondary-lt" href="?instance={{ generation.instance }}">{{ generation.instance }}</a></td>
           <td class="text-secondary">{% if generation.cost_usd %}US$ {{ "%.3f" | format(generation.cost_usd) }}{% endif %}</td>
           <td class="text-secondary">{{ generation.created_at | local_time }}</td>
         </tr>

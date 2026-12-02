@@ -3,7 +3,6 @@ name: astroverso-studio
 services:
   db:
     container_name: astroverso-studio-db
-    profiles: [storage]
     image: docker.io/library/postgres:17-alpine
     restart: unless-stopped
     environment:
@@ -24,7 +23,6 @@ services:
 
   s3:
     container_name: astroverso-studio-s3
-    profiles: [storage]
     image: docker.io/versity/versitygw:v1.11.0
     restart: unless-stopped
     user: "${S3_RUN_AS}"
@@ -39,7 +37,6 @@ services:
 
   studio:
     container_name: astroverso-studio
-    profiles: [studio]
     image: localhost/astroverso-studio
     build: ./src
     restart: unless-stopped

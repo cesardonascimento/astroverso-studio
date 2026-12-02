@@ -21,7 +21,6 @@ class DescribeSettings:
         cutout = ResolveCutoutModel().execute(config.cutout_model, config.cutout_device, gpu.free_mb if gpu else None,
                                               memory)
         return [
-            SettingRow("Instância", config.instance_name),
             SettingRow("Fuso", config.tz),
             SettingRow("Banco", f"{config.database_host}:{config.database_port}/{config.database_name}"),
             SettingRow("S3", f"{config.s3_endpoint} · bucket {config.s3_bucket}"),

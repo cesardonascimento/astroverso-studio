@@ -22,7 +22,7 @@ class CreateGeneration:
     def __init__(self, session: Session):
         self.session = session
 
-    def execute(self, instance: str, algorithm_id: str, inputs: dict, targets: list[Target],
+    def execute(self, algorithm_id: str, inputs: dict, targets: list[Target],
                 parameters: dict[str, str] | None = None) -> Generation:
 
         algorithm = get_algorithm(algorithm_id)
@@ -32,7 +32,7 @@ class CreateGeneration:
             raise InvalidRequest("preencha: " + ", ".join(missing))
         if not targets:
             raise InvalidRequest("escolha pelo menos uma rede")
-        generation = Generation(instance=instance, algorithm=algorithm.id, inputs=clean_inputs,
+        generation = Generation(algorithm=algorithm.id, inputs=clean_inputs,
                                 parameters=ReadParameters().execute(algorithm, parameters or {}))
         for target in targets:
             self._validate(target)
@@ -41,7 +41,7 @@ class CreateGeneration:
         self.session.add(generation)
         self.session.flush()
         RecordEvent(self.session).execute(generation.id, "pedido", "geração criada")
-        EnqueueJob(self.session).execute(instance, generation.id, algorithm.preparation[0].name)
+        EnqueueJob(self.session).execute(generation.id, algorithm.preparation[0].name)
         return generation
 
     def _validate(self, target: Target) -> None:

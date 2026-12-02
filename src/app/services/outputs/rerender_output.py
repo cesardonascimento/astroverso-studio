@@ -32,5 +32,5 @@ class RerenderOutput:
         RecordEvent(self.session).execute(generation.id, "Render pedido",
                                           f"v{output.current_version}: enquadramento {layout}, legenda {subtitle_preset}",
                                           output.id)
-        EnqueueJob(self.session).execute(generation.instance, generation.id,
+        EnqueueJob(self.session).execute(generation.id,
                                          get_algorithm(generation.algorithm).rendering[0].name, output.id)

@@ -1,6 +1,5 @@
 from sqlalchemy.orm import Session
 
-from app.config import settings
 from app.services.accounts import GetAccount
 from app.services.catalog import GetNetwork
 from app.services.jobs import EnqueueJob
@@ -21,5 +20,5 @@ class RequestStyleSuggestion:
             raise InvalidChannelStyle("a pesquisa deste canal já está na fila")
         identity[SUGGESTION_KEY] = {"state": SuggestionState.PENDING}
         account.thumbnail_style = identity
-        EnqueueJob(self.session).execute(settings().instance_name, None, SUGGEST_STYLE_STEP,
+        EnqueueJob(self.session).execute(None, SUGGEST_STYLE_STEP,
                                          payload={"account_id": account.id})

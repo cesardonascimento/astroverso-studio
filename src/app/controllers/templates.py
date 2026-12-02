@@ -19,7 +19,6 @@ def local_time(value: datetime | None, pattern: str = "%d/%m %H:%M") -> str:
 
 
 templates.env.filters["local_time"] = local_time
-templates.env.globals["instance_name"] = lambda: settings().instance_name
 templates.env.globals["creator_country"] = lambda: studio_settings().creator_country
 
 

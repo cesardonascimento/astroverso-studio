@@ -1,7 +1,6 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.config import settings
 from app.models import MediaItem, MediaState
 from app.services.acervo.acervo_path import clean_path, file_kind
 from app.services.jobs import EnqueueJob
@@ -29,6 +28,6 @@ class RequestDescription:
             item.state = MediaState.PENDING
             item.last_error = None
             self.session.flush()
-            EnqueueJob(self.session).execute(settings().instance_name, None, DESCRIBE_STEP, media_item_id=item.id)
+            EnqueueJob(self.session).execute(None, DESCRIBE_STEP, media_item_id=item.id)
             requested += 1
         return requested
