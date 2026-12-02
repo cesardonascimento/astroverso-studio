@@ -9,6 +9,7 @@ from app.services.catalog import GetNetwork, GetThumbnailFont, GetThumbnailStyle
 from app.services.thumbnails.channel_style import (CHANNEL_IMAGES, IMAGE_TYPES, LOGO_POSITIONS, MAX_IMAGE_BYTES,
                                                    ChannelStyleForm, ImageUpload, InvalidChannelStyle,
                                                    channel_image_key)
+from app.services.thumbnails.request_reference_cutout import RequestReferenceCutout
 
 HEX_COLOR = re.compile(r"^#[0-9A-Fa-f]{6}$")
 
@@ -39,8 +40,20 @@ class SaveChannelStyle:
                      highlight_color=self._color(form.highlight_color, style.highlight_color, "de realce"),
                      accent_color=self._color(form.accent_color, style.accent_color, "de destaque"))
         account.thumbnail_style = saved
+        if "reference" in form.images:
+            RequestReferenceCutout(self.session).execute(account)
+        elif "reference" in form.removed:
+            self._forget_cutout(account)
         self.session.flush()
         return account
+
+    def _forget_cutout(self, account: Account) -> None:
+        identity = dict(account.thumbnail_style)
+        if identity.get("reference_cutout_key"):
+            delete_object().execute(identity["reference_cutout_key"])
+        for key in ("reference_cutout_key", "reference_cutout", "reference_cutout_error"):
+            identity.pop(key, None)
+        account.thumbnail_style = identity
 
     def _font(self, name: str, default: str) -> str:
         try:

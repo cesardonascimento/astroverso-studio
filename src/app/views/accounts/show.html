@@ -62,6 +62,10 @@
         <div class="mb-3">
           <div class="text-secondary small mb-1">Referência</div>
           <img class="channel-image" src="/accounts/{{ account.id }}/thumbnails/reference" alt="Thumb de referência">
+          {% if channel.reference_cutout == "pending" %}<div class="form-hint mt-1"><span class="status-dot status-dot-animated status-blue me-1"></span>Recortando a pessoa da referência para a prévia…</div>
+          {% elif channel.reference_cutout == "done" %}<div class="form-hint mt-1">A prévia usa a pessoa recortada da referência.</div>
+          {% elif channel.reference_cutout == "no_person" %}<div class="form-hint mt-1">Nenhuma pessoa encontrada na referência; a prévia usa a silhueta.</div>
+          {% elif channel.reference_cutout == "failed" %}<div class="text-danger small mt-1">O recorte falhou: {{ channel.reference_cutout_error }}</div>{% endif %}
         </div>
         {% endif %}
         {% if channel.form.notes %}

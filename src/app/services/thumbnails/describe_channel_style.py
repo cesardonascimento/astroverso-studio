@@ -13,6 +13,8 @@ class ChannelStyle:
     logo_position_label: str
     has_logo: bool
     has_reference: bool
+    reference_cutout: str = ""
+    reference_cutout_error: str = ""
 
 
 class DescribeChannelStyle:
@@ -27,7 +29,9 @@ class DescribeChannelStyle:
                                 notes=saved.get("notes", ""))
         return ChannelStyle(enabled=self._enabled(account.network), style=style, form=form,
                             logo_position_label=LOGO_POSITIONS.get(form.logo_position, ""),
-                            has_logo=bool(saved.get("logo_key")), has_reference=bool(saved.get("reference_key")))
+                            has_logo=bool(saved.get("logo_key")), has_reference=bool(saved.get("reference_key")),
+                            reference_cutout=saved.get("reference_cutout", ""),
+                            reference_cutout_error=saved.get("reference_cutout_error", ""))
 
     def _enabled(self, network: str) -> bool:
         try:

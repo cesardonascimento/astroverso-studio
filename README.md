@@ -133,7 +133,11 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
 - **Identidade das thumbs:** cada canal do YouTube (as redes com `thumbnail.md`) tem um estilo de thumb que todos
   os vídeos dele seguem: um modelo do catálogo (rosto e texto, antes e depois, montagem), a fonte, as cores do texto,
   de realce e de destaque, o logo ou selo com a posição, uma thumb de referência que serve de inspiração e as notas do
-  estilo. O card do canal mostra a prévia renderizada (silhueta e texto de exemplo, sem IA). As imagens entram colando (Ctrl+V), arrastando ou escolhendo o arquivo e ficam no S3, em
+  estilo. O card do canal mostra a prévia renderizada com um texto de exemplo, sem custo: com a pessoa da thumb de
+  referência, recortada na fila, ou com uma silhueta.
+- **Recorte de pessoas:** tira o fundo de um quadro e deixa só a pessoa, com modelos abertos de uso comercial livre
+  (BiRefNet, IS-Net, U²-Net, pelo `rembg`), na máquina, sem custo. O modelo e a GPU ou CPU são escolhidos pelo
+  hardware de cada host (`CUTOUT_MODEL=auto`), e a tela de Configurações mostra a escolha. As imagens entram colando (Ctrl+V), arrastando ou escolhendo o arquivo e ficam no S3, em
   `thumbnails/channels/<conta>/`. Os modelos atuais são marcados como **inferido** até serem refeitos com pesquisa.
 - **Gasto do mês:** o menu do usuário (o avatar no canto do menu do topo) mostra o ícone do Claude e quanto o studio
   gastou com ele desde o dia 1 do mês (no fuso de `TZ`), somando o custo de cada chamada registrada (tokens e buscas).
@@ -255,6 +259,9 @@ Depois, `./studio start` sobe o app com a GPU (o `compose.gpu.yaml` entra sozinh
 A página **Configurações** mostra se o Whisper está em `CUDA` ou `CPU`. Com 4 GB de VRAM, use `WHISPER_MODEL=medium`
 ou `large-v3` (o tipo automático na GPU é `int8_float16`). Se a GPU falhar no meio, a transcrição continua na CPU.
 
+O recorte de pessoas também usa a GPU quando ela existe e escolhe o modelo pela VRAM livre; sem GPU, pela RAM livre
+(o BiRefNet na CPU chega a cerca de 7 GB de pico e 20 s por quadro; com pouca RAM, entram modelos menores).
+
 ### Dados num disco à parte
 
 Aponte `DATABASE_DATA_DIR`, `S3_DATA_DIR` e `WORK_DATA_DIR` para pastas do disco (ex.: `<disco>/db`, `<disco>/s3`,
@@ -298,6 +305,8 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
 | `S3_RUN_AS` | Usuário (`uid:gid`) do container do S3, dono dos arquivos que ele grava. `0:0` é o seu usuário; para um Nextcloud que monta a pasta como armazenamento externo ler e escrever, use o usuário dele (`33:33`, o `www-data` da imagem oficial) |
 | `WHISPER_MODEL` | Modelo de transcrição: `small`, `medium` ou `large-v3` |
 | `WHISPER_DEVICE` | `auto` (GPU se houver), `cuda` ou `cpu` |
+| `CUTOUT_MODEL` | Modelo de recorte de pessoas: `auto` (pelo hardware) ou um modelo do `rembg` (`birefnet-portrait`, `birefnet-general-lite`, `isnet-general-use`, `u2net_human_seg`...) |
+| `CUTOUT_DEVICE` | `auto` (GPU se houver), `cuda` ou `cpu` |
 | `WHISPER_COMPUTE_TYPE` | `auto` (`int8_float16` na GPU, `int8` na CPU) ou outro tipo do faster-whisper |
 | `YOUTUBE_COOKIES_FILE` | Cookies do navegador, se o YouTube pedir login. Vazio na maioria dos casos |
 
@@ -395,6 +404,8 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   - **`lib/storage.py`:** `ObjectStream` e `FolderEntry`, os tipos que o S3 e o WebDAV devolvem iguais.
   - **`lib/media.py`:** `Word` e `Segment`, os tipos que circulam entre `lib/` e `ai/`.
   - **`lib/content`:** lê e grava os `.md` com cabeçalho (frontmatter).
+  - **`lib/hardware`:** o que o host tem: a GPU NVIDIA (nome, VRAM total e livre, pelo NVML; sem GPU devolve
+    `None`) e a RAM livre (`/proc/meminfo`, limitada pelo cgroup do container).
   - **`lib/countries`:** a lista de países (código ISO 3166 e nome em português) usada nos mercados-alvo.
   - **`lib/trends`:** lê os feeds públicos do Google Trends (buscas em alta do país, com o volume e as notícias) e do
     Google Notícias (manchetes da edição do país; países sem edição ficam sem manchetes) e a API de visualizações da
@@ -407,6 +418,10 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
     imagens (`ImageInput`), enviadas antes do texto. O desvio para outro modelo numa recusa (`fallbacks`) só vai
     nos modelos que o aceitam (Fable, Opus 5 e 5.5, Sonnet 5.5); o Haiku não tem.
   - **`ai/whisper`:** transcrição com tempo por palavra (faster-whisper), na GPU quando houver.
+  - **`ai/cutout`:** recorte de pessoas com o `rembg`. `ResolveCutoutModel` escolhe o modelo pela VRAM livre (GPU) ou
+    pela RAM livre (CPU), numa tabela com o pico de memória de cada modelo; `RemoveBackground` carrega a sessão uma
+    vez, recorta, devolve a pessoa cortada nas bordas com a fração da imagem que ela ocupa e, se a GPU falhar, refaz
+    na CPU. Os modelos são baixados no primeiro uso para `WORK_DIR/models/rembg` (`U2NET_HOME`).
 
 - **`app/controllers/`:** rotas por área. Recebem a requisição, chamam um service e renderizam uma view. Sem regra de
   negócio. `require_login.py` protege tudo, menos `/login`, `/static` e `/health` (pedidos do htmx recebem
@@ -483,13 +498,14 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   `ThumbnailLayout`, que recebe a identidade resolvida (`ThumbnailLook`) e o material (`ThumbnailMaterial`: texto,
   pessoas recortadas e quadros) e devolve as camadas do `lib/thumbnail`. As peças comuns a todos ficam em
   `shared/`: `ResolveLook` (estilo + identidade do canal + fonte + logo e referência do S3), `BuildBackground`,
-  `BuildPerson`, `BuildHeadline` (`*palavra*` sai na cor de realce) e `BuildLogo`, além do material de exemplo das
-  prévias. O `quadros` monta com quadros do vídeo, com uma classe por composição em `quadros/compositions/`.
+  `BuildPerson`, `BuildHeadline` (`*palavra*` sai na cor de realce), `BuildLogo` e `CutoutPeople` (recorta os quadros
+  e descarta máscara vazia ou do quadro inteiro), além do material de exemplo das prévias. O `quadros` monta com quadros do vídeo, com uma classe por composição em `quadros/compositions/`.
 - **`app/worker/`:** reserva o próximo job da instância (`FOR UPDATE SKIP LOCKED`), roda a etapa e decide a próxima:
   preparação → roteiro de cada rede → aprovação (ou direto, com `auto_approve` e nas revisões) → render → pronto →
   envio WebDAV. O envio é uma etapa do sistema (`worker/export_step.py`), igual para todos os algoritmos. Um job com
   `study_id` é um estudo de mercado (`worker/run_study_job.py`), com as mesmas tentativas; um com `media_item_id`
-  é a ficha de um arquivo do acervo (`worker/run_media_job.py`).
+  é a ficha de um arquivo do acervo (`worker/run_media_job.py`); o passo `cutout_reference` recorta a pessoa da thumb
+  de referência de um canal (`worker/run_channel_job.py`).
 
 ### Como criar um algoritmo
 

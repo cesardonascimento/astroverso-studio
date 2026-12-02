@@ -1,8 +1,10 @@
 from dataclasses import dataclass
+from functools import lru_cache
 
 from botocore.client import BaseClient
 
 from app.ai.claude import GenerateStructured
+from app.ai.cutout import CutoutChoice, RemoveBackground, ResolveCutoutModel
 from app.ai.whisper import TranscribeAudio
 from app.config import settings
 from app.services.settings import studio_settings
@@ -10,6 +12,7 @@ from app.lib.media_providers import DownloadMedia, FetchProviderSample, SearchPr
 from app.lib.web_media import FindPageMedia
 from app.lib.s3 import (CreateFolder, DeleteObject, DeleteTree, DownloadFile, ListFolder, MoveTree, ReadObject,
                         UploadFile, s3_client)
+from app.lib.hardware import DetectGpu, DetectMemory
 from app.lib.trends import FetchNewsHeadlines, FetchSearchTrends, FetchWikipediaTop
 from app.lib.webdav import (DeleteFromWebdav, DownloadFromWebdav, EnsureFolder, ListWebdavFolder, MoveOnWebdav,
                             ReadWebdavFile, UploadToWebdav, WebdavConnection)
@@ -44,6 +47,19 @@ def download_video() -> DownloadVideo:
 def transcribe_audio() -> TranscribeAudio:
     config = settings()
     return TranscribeAudio(config.whisper_model, config.whisper_device, config.whisper_compute_type)
+
+
+@lru_cache
+def cutout_choice() -> CutoutChoice:
+    config = settings()
+    gpu = DetectGpu().execute()
+    return ResolveCutoutModel().execute(config.cutout_model, config.cutout_device, gpu.free_mb if gpu else None,
+                                        DetectMemory().execute())
+
+
+def remove_background() -> RemoveBackground:
+    choice = cutout_choice()
+    return RemoveBackground(choice.model, choice.device)
 
 
 def generate_structured() -> GenerateStructured:

@@ -32,6 +32,9 @@ class Settings(BaseSettings):
     whisper_device: str = "auto"
     whisper_compute_type: str = "auto"
 
+    cutout_model: str = "auto"
+    cutout_device: str = "auto"
+
     youtube_cookies_file: str = ""
 
     @property

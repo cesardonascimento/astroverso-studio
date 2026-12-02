@@ -75,7 +75,7 @@
     </div>
     <div class="col-md-6">
       <label class="form-label">Thumb de referência</label>
-      {{ image_field("reference", "/accounts/%d/thumbnails/reference" % account.id if channel.has_reference else "", "Uma thumb que inspira o estilo do canal. O Claude a usa como referência visual ao criar as thumbs.") }}
+      {{ image_field("reference", "/accounts/%d/thumbnails/reference" % account.id if channel.has_reference else "", "Uma thumb que inspira o estilo do canal. O Claude a usa como referência visual ao criar as thumbs, e a pessoa dela, recortada, aparece na prévia.") }}
     </div>
     <div class="col-12">
       <label class="form-label" for="notes">Notas do estilo</label>

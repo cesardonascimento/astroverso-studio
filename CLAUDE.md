@@ -200,3 +200,10 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
   mudar, o que foi cifrado com o antigo é ignorado (com um aviso no log) e precisa ser digitado de novo.
 - Na subida, o app copia do `.env` para o banco as configurações que ainda não estão lá (instalações antigas). Uma
   vez no banco, mudar a linha no `.env` não tem efeito: o valor vale pela tela.
+- O `faster-whisper` depende do `onnxruntime` de CPU, que ocupa o mesmo módulo do `onnxruntime-gpu` e tira o CUDA do
+  recorte. O `Containerfile` desinstala o de CPU e reinstala o de GPU, e o build confere o `CUDAExecutionProvider`.
+- O `onnxruntime-gpu` fica abaixo da 1.27: as versões novas usam CUDA 13, e as bibliotecas CUDA da imagem (do pip,
+  as mesmas do Whisper) são as 12.
+- O BiRefNet na CPU usa muita RAM: o arena de memória do `onnxruntime` dobra o pico (13 GB contra 7 GB), por isso
+  fica desligado na CPU. A tabela de memória de cada modelo está em `ai/cutout/resolve_cutout_model.py`; os números
+  de VRAM ainda são estimativas até rodar numa GPU.

@@ -18,6 +18,7 @@ class ThumbnailLook:
     notes: str = ""
     logo: Image.Image | None = None
     reference: Image.Image | None = None
+    reference_person: Image.Image | None = None
 
     def setting(self, name: str, default):
         return self.style.layout.get(name, default)

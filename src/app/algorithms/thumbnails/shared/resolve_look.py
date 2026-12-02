@@ -17,7 +17,8 @@ class ResolveLook:
                              outline_color=str(style.layout.get("outline_color", "#000000")),
                              logo_position=identity.get("logo_position", "inferior-direito"),
                              notes=identity.get("notes", ""), logo=self._image(identity.get("logo_key")),
-                             reference=self._image(identity.get("reference_key")))
+                             reference=self._image(identity.get("reference_key")),
+                             reference_person=self._image(identity.get("reference_cutout_key")))
 
     def _font(self, name: str):
         try:

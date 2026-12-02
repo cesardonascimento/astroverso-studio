@@ -37,3 +37,13 @@ class ChannelStyleForm:
 
 def channel_image_key(account_id: int, kind: str, extension: str) -> str:
     return f"thumbnails/channels/{account_id}/{kind}.{extension}"
+
+
+CUTOUT_REFERENCE_STEP = "cutout_reference"
+
+
+class CutoutState:
+    PENDING = "pending"
+    DONE = "done"
+    NO_PERSON = "no_person"
+    FAILED = "failed"

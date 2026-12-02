@@ -11,9 +11,11 @@ from app.lib.database import open_session
 from app.models import Export, ExportState, Generation, GenerationState, Job, JobState, Output, OutputState, OutputVersion
 from app.services.costs import RecordLlmCall
 from app.services.events import RecordEvent
+from app.services.thumbnails import CUTOUT_REFERENCE_STEP
 from app.worker.advance_flow import AdvanceFlow
 from app.worker.export_step import ExportStep
 from app.worker.run_account_plan_job import RunAccountPlanJob
+from app.worker.run_channel_job import RunChannelJob
 from app.worker.run_growth_job import RunGrowthJob
 from app.worker.run_media_job import RunMediaJob
 from app.worker.run_study_job import RunStudyJob
@@ -33,7 +35,10 @@ class RunJob:
         with open_session(self.database_url) as session:
             job = session.get(Job, job_id)
             study_id, growth_analysis_id, account_plan_id = job.study_id, job.growth_analysis_id, job.account_plan_id
-            media_item_id = job.media_item_id
+            media_item_id, step = job.media_item_id, job.step
+        if step == CUTOUT_REFERENCE_STEP:
+            RunChannelJob(self.database_url).execute(job_id)
+            return
         if study_id is not None:
             RunStudyJob(self.database_url).execute(job_id)
             return
