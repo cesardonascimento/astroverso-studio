@@ -32,9 +32,6 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
 - **Apagar o original:** libera o espaço do vídeo baixado do YouTube. Os cortes prontos ficam; novos roteiros e renders
   daquela geração deixam de ser possíveis.
 - **Listagem:** todas as gerações, com filtros por situação e o custo da IA.
-- **Envio por WebDAV:** quando um vídeo fica pronto, ele vai sozinho para a pasta do WebDAV (nas Configurações) do Nextcloud (ou outro
-  WebDAV) como `yyyyMMddHHmm - título.mp4`, com um `.txt` ao lado com a legenda do post e as hashtags. Nunca
-  sobrescreve: um nome repetido ganha ` (2)`. Uma falha no envio não estraga o vídeo e dá para enviar de novo.
 - **Contas:** cada página ou canal que você tem nas redes, com várias contas na mesma rede. Cada conta tem os
   mercados-alvo (países) e um histórico de medições (seguidores e views em 30 dias), digitadas à mão por enquanto.
   Uma conta arquivada sai da lista, mas o histórico fica. Ao cadastrar, um tutorial curto da rede escolhida mostra
@@ -150,7 +147,6 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
   de outro momento digitado em `m:ss`), sem chamar a IA: na fila, recorta o que mudou e monta só aquela variante numa
   versão nova. **Pedir ao Claude** recebe um pedido livre ("mais dramático", "use o momento da risada"): o Claude
   revê o vídeo, a variante atual e o pedido e refaz o texto e os momentos, que seguem o mesmo caminho da edição.
-  **Enviar** manda a variante escolhida para a pasta do WebDAV, como `yyyyMMddHHmm - título.jpg`.
 - **Recorte de pessoas:** tira o fundo de um quadro e deixa só a pessoa, com modelos abertos de uso comercial livre
   (BiRefNet, IS-Net, U²-Net, pelo `rembg`), na máquina, sem custo. O modelo e a GPU ou CPU são escolhidos pelo
   hardware de cada host (`CUTOUT_MODEL=auto`), e a tela de Configurações mostra a escolha. As imagens entram
@@ -160,11 +156,10 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
   gastou com ele desde o dia 1 do mês (no fuso de `TZ`), somando o custo de cada chamada registrada (tokens e buscas).
   Atualiza sozinho a cada minuto. Gastos feitos com a mesma chave fora do studio não entram.
 - **Acervo:** pastas de material reutilizável nas criações (memes, imagens, músicas, vídeos), para não buscar o
-  mesmo arquivo de novo. Fica no S3 (dentro da pasta do acervo no bucket) ou numa pasta do WebDAV
-  (escolha nas Configurações; que pode estar em outro PC, como um Nextcloud), com o mesmo endereço do envio. A página navega pelas
+  mesmo arquivo de novo. Fica no S3, dentro da pasta do acervo no bucket. A página navega pelas
   pastas, cria pastas, envia vários arquivos de uma vez (um nome repetido ganha ` (2)`), renomeia, apaga e mostra a
   prévia de vídeos, imagens e áudios. Também dá para alimentar à mão: um arquivo copiado direto na pasta (a do
-  versitygw em `S3_DATA_DIR/<bucket>/<pasta do acervo>/`, ou a pasta sincronizada do WebDAV) aparece sozinho.
+  versitygw em `S3_DATA_DIR/<bucket>/<pasta do acervo>/`) aparece sozinho.
   - **Ficha:** cada vídeo, imagem ou áudio tem uma ficha com título, descrição, tags, fala transcrita e os dados
     técnicos (duração, resolução, tamanho), que os algoritmos vão usar para achar o material certo. O Claude preenche
     a ficha na fila: tira 4 quadros dos vídeos (a imagem inteira, nas imagens), transcreve até 60 s de fala com o
@@ -359,7 +354,7 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   `services/settings/catalog.py` e o `StudioSettings`, e são lidas com `studio_settings()` (cache de 30 s).
 - **`app/models/`:** as tabelas (SQLAlchemy), só dados. `Generation` é um pedido; `Output` é o resultado dele para
   uma rede; `OutputVersion` guarda cada versão do roteiro com a estratégia usada e o vídeo; `Job` é a fila de
-  etapas, com `payload` (JSONB) para o que a etapa precisar, como o link de um download; `Event` é o histórico mostrado na página; `Export` é um envio; `LlmCall` é o custo
+  etapas, com `payload` (JSONB) para o que a etapa precisar, como o link de um download; `Event` é o histórico mostrado na página; `LlmCall` é o custo
   de cada chamada à IA. `Account` é uma conta numa rede, com os mercados-alvo; `AccountMetric` é uma medição dela,
   com `source` (`manual` hoje) e `data` para o que cada rede tiver a mais. `Study` é um estudo de uma visão (e de um
   país, quando a visão pede), com o prompt usado, as fontes, os dados coletados das fontes diretas (`signals`) e o
@@ -393,7 +388,7 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
     quadros em tempos escolhidos (`ExtractFrames`), monta folhas de contato 4x3 com o tempo em cada quadro
     (`BuildContactSheets`) e extrai o áudio com limite de duração.
   - **`lib/webdav`:** cria pastas, confere se um arquivo existe, envia, baixa, lista uma pasta (`PROPFIND`), lê com
-    faixa de bytes, move, apaga e testa a conexão.
+    faixa de bytes, move, apaga e testa a conexão. Usado só pela cópia de segurança do S3.
   - **`lib/media_providers`:** busca genérica numa API de mídia a partir de um `ProviderSpec` (URL com `{query}`,
     `{page}` e `{per_page}`, chave no cabeçalho ou na URL) e lê cada resultado pelos caminhos do mapeamento com
     `read_path`: ponto entre chaves e colchetes nas listas (`[0]`, `[first]`, `[best]`, a maior resolução até 1920 px,
@@ -477,10 +472,9 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
     novo, cancelar, tentar de novo, abrir o vídeo e montar o nome do arquivo.
   - **`strategies`:** salva, apaga, importa e exporta estratégias como `.md` e gera a prévia do markdown (HTML do
     texto é escapado).
-  - **`exports`:** põe o envio na fila e envia a versão (vídeo + `.txt`) sem sobrescrever.
   - **`settings`:** monta o resumo da página de configurações.
-  - **`acervo`:** lista, cria pasta, envia, renomeia, apaga e abre arquivos do acervo, sem saber se ele está no S3 ou
-    no WebDAV: `dependencies.acervo_storage()` monta as operações do lado escolhido nas Configurações. Os caminhos
+  - **`acervo`:** lista, cria pasta, envia, renomeia, apaga e abre arquivos do acervo no S3, pelas operações que
+    `dependencies.acervo_storage()` monta. Os caminhos
     são limpos (`..` e barras no nome são recusados) e nada é sobrescrito. `RequestDescription` cria a ficha
     pendente e põe um job `acervo.describe` na fila (só vídeo, imagem e áudio; um arquivo já na fila é pulado);
     `DescribeMediaItem` baixa o arquivo para a pasta de trabalho, mede, tira os quadros, transcreve e chama o Claude
@@ -517,8 +511,7 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   nova: a `edit` (`EditVariant`) aplica o texto e os quadros escolhidos à mão; a `revise` (`ReviseVariant`) pede o
   novo plano ao Claude.
 - **`app/worker/`:** reserva o próximo job (`FOR UPDATE SKIP LOCKED`), roda a etapa e decide a próxima:
-  preparação → roteiro de cada rede → aprovação (ou direto, com `auto_approve` e nas revisões) → render → pronto →
-  envio WebDAV. O envio é uma etapa do sistema (`worker/export_step.py`), igual para todos os algoritmos. Um job com
+  preparação → roteiro de cada rede → aprovação (ou direto, com `auto_approve` e nas revisões) → render → pronto. Um job com
   `study_id` é um estudo de mercado (`worker/run_study_job.py`), com as mesmas tentativas; um com `media_item_id`
   é a ficha de um arquivo do acervo (`worker/run_media_job.py`); os passos de canal (`worker/run_channel_job.py`) recortam a
   pessoa da thumb de referência (`cutout_reference`) e pesquisam o estilo sugerido (`suggest_thumbnail_style`); um com `thumbnail_id` é uma etapa de thumb

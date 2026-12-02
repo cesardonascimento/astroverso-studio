@@ -39,11 +39,11 @@ def test_page_masks_secrets_and_saves(client, session):
     assert "Chaves e contas" in page and "Esta máquina" in page
     assert "senha-de-teste-9876" not in page and "••••9876" in page
     assert settings().database_password not in page
-    response = client.post("/settings", data={"study_web_searches": "5", "acervo_storage": "webdav",
+    response = client.post("/settings", data={"study_web_searches": "5", "acervo_dir": "Material",
                                               "creator_country": "PT"}, follow_redirects=False)
     assert response.status_code == 303
     loaded = LoadStudioSettings(session).execute()
-    assert (loaded.study_web_searches, loaded.acervo_storage, loaded.creator_country) == (5, "webdav", "PT")
+    assert (loaded.study_web_searches, loaded.acervo_dir, loaded.creator_country) == (5, "Material", "PT")
     assert loaded.webdav_password == "senha-de-teste-9876"
 
 
@@ -55,11 +55,11 @@ def test_invalid_value_shows_the_field(client, session):
 
 def test_import_copies_only_missing_values_from_environment(session, monkeypatch):
     SaveStudioSettings(session).execute({"llm_model": "claude-haiku-5-5"})
-    session.execute(Setting.__table__.delete().where(Setting.key == "webdav_dir"))
+    session.execute(Setting.__table__.delete().where(Setting.key == "acervo_dir"))
     monkeypatch.setenv("LLM_MODEL", "claude-fable-5-2")
-    monkeypatch.setenv("WEBDAV_DIR", "Prontos")
+    monkeypatch.setenv("ACERVO_DIR", "Prontos")
     monkeypatch.setenv("WEBDAV_USER", "toBeModified")
     session.execute(Setting.__table__.delete().where(Setting.key == "webdav_user"))
-    assert ImportEnvironmentSettings(session).execute() == ["webdav_dir"]
+    assert ImportEnvironmentSettings(session).execute() == ["acervo_dir"]
     loaded = LoadStudioSettings(session).execute()
-    assert (loaded.llm_model, loaded.webdav_dir, loaded.webdav_user) == ("claude-haiku-5-5", "Prontos", "")
+    assert (loaded.llm_model, loaded.acervo_dir, loaded.webdav_user) == ("claude-haiku-5-5", "Prontos", "")

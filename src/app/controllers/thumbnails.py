@@ -18,7 +18,7 @@ from app.services.thumbnails import (CHANNEL_IMAGES, LOGO_POSITIONS, ChannelStyl
                                      OpenThumbnailFrame, OpenThumbnailImage, RenderChannelPreview,
                                      RenderStylePreview,
                                      RequestStyleSuggestion, RequestVariantEdit, RequestVariantRevision,
-                                     RetryThumbnail, SaveChannelStyle, SendThumbnail, TakeEdit, ThumbnailRequest,
+                                     RetryThumbnail, SaveChannelStyle, TakeEdit, ThumbnailRequest,
                                      VariantEdit)
 
 router = APIRouter()
@@ -274,12 +274,3 @@ def take_frame(thumbnail_id: int, name: str):
                              headers={"Content-Length": str(stream.content_length),
                                       "Cache-Control": "private, max-age=86400"})
 
-
-@router.post("/thumbnails/{thumbnail_id}/send")
-def send(request: Request, thumbnail_id: int, session: DatabaseSession):
-    load_thumbnail(session, thumbnail_id)
-    try:
-        path = SendThumbnail(session).execute(thumbnail_id)
-    except InvalidThumbnail as error:
-        return redirect_with_flash(request, f"/thumbnails/{thumbnail_id}", str(error), "danger")
-    return redirect_with_flash(request, f"/thumbnails/{thumbnail_id}", f"Thumb enviada para {path}.")

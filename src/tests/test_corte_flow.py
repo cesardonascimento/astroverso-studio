@@ -14,7 +14,6 @@ from app.lib.youtube import Captions, VideoInfo
 from app.models import Event, Generation, Job, JobState, LlmCall, Output, OutputState
 from app.services.generations import CreateGeneration, InvalidRequest, Target
 from app.worker import ClaimJob, RunJob
-from tests.markers import needs_webdav
 from tests.test_ffmpeg import make_source
 
 PLAN = {"strategy": "viral", "title": "Teste", "hook_text": "olha isso",
@@ -52,7 +51,6 @@ def fakes(monkeypatch, tmp_path):
     monkeypatch.setattr("app.algorithms.corte.steps.transcribe_source.FetchCaptions", FakeCaptions)
     monkeypatch.setattr("app.algorithms.corte.steps.plan_cut.generate_structured", lambda: FakeClaude())
     monkeypatch.setattr(settings(), "s3_bucket", f"{settings().s3_bucket}-test")
-    monkeypatch.setattr(studio_settings(), "webdav_dir", "Studio/fluxo")
     EnsureBucket(storage_client()).execute(settings().s3_bucket)
 
 
@@ -75,7 +73,6 @@ def run_auto_approved_cut(session, database_url, tmp_path):
 
 
 def test_auto_approved_cut_goes_from_link_to_video(session, database_url, fakes, tmp_path, monkeypatch):
-    monkeypatch.setattr(studio_settings(), "webdav_url", "")
     generation = run_auto_approved_cut(session, database_url, tmp_path)
     output = generation.outputs[0]
     assert generation.state == "READY" and generation.title == "Vídeo de teste"
@@ -86,14 +83,7 @@ def test_auto_approved_cut_goes_from_link_to_video(session, database_url, fakes,
     stream = ReadObject(storage_client(), settings().s3_bucket).execute(version.video_key, "bytes=0-3")
     assert stream.total_size > 10000
     assert session.scalars(select(LlmCall)).one().cost_usd > 0
-    assert version.exports == []
     assert [event.step for event in generation.events][:3] == ["pedido", "Download", "Transcrição"]
-
-
-@needs_webdav
-def test_finished_cut_is_sent_to_webdav(session, database_url, fakes, tmp_path):
-    version = run_auto_approved_cut(session, database_url, tmp_path).outputs[0].versions[0]
-    assert version.exports[0].state == "DONE" and version.exports[0].remote_path.startswith("Studio/fluxo/")
 
 
 def test_plan_waits_for_approval_by_default(session, database_url, fakes, tmp_path):

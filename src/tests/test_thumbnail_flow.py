@@ -209,7 +209,6 @@ def test_failed_analysis_can_be_retried(client, session, database_url, claude_ca
 
 @pytest.fixture
 def s3_acervo(monkeypatch, test_bucket):
-    monkeypatch.setattr(studio_settings(), "acervo_storage", "s3")
     monkeypatch.setattr(studio_settings(), "acervo_dir", f"Studio/teste-thumbs-{uuid.uuid4().hex[:8]}")
 
 
@@ -321,34 +320,3 @@ def test_asking_claude_to_revise_a_variant(client, session, database_url, claude
     call = next(call for call in claude_calls if call[0] is VariantPlan)
     assert "use o momento da risada" in call[1] and "olha *isso* 0" in call[1] and call[2] >= 2
     assert session.query(LlmCall).filter_by(thumbnail_id=thumbnail.id).count() == 3
-
-
-class FakeWebdav:
-    def __init__(self, uploads: list):
-        self.uploads = uploads
-
-    def execute(self, *arguments):
-        if len(arguments) == 3 and isinstance(arguments[0], bytes):
-            self.uploads.append(arguments)
-            return arguments[1]
-        return arguments[1] if len(arguments) == 3 else None
-
-
-def test_chosen_variant_is_sent_to_webdav(client, session, database_url, claude_calls, tmp_path, monkeypatch):
-    uploads = []
-    module = "app.services.thumbnails.send_thumbnail"
-    monkeypatch.setattr(f"{module}.webdav_connection", lambda: object())
-    monkeypatch.setattr(f"{module}.EnsureFolder", lambda connection: FakeWebdav(uploads))
-    monkeypatch.setattr(f"{module}.UploadToWebdav", lambda connection: FakeWebdav(uploads))
-    monkeypatch.setattr("app.services.files.find_free_name.FileExists",
-                        lambda connection: type("Free", (), {"execute": lambda self, path: False})())
-    thumbnail = ready_thumbnail(session, database_url, tmp_path / "work")
-
-    refused = client.post(f"/thumbnails/{thumbnail.id}/send")
-    assert "escolha uma variante" in refused.text
-    client.post(f"/thumbnails/{thumbnail.id}/choose", data={"variant": "2"})
-    page = client.post(f"/thumbnails/{thumbnail.id}/send").text
-
-    assert len(uploads) == 1 and uploads[0][1].endswith(" - Vídeo de teste.jpg") and uploads[0][2] == "image/jpeg"
-    assert Image.open(io.BytesIO(uploads[0][0])).size == (3840, 2160)
-    assert "Variante 2 da versão 1 enviada para" in page

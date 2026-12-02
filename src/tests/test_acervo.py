@@ -7,26 +7,18 @@ from sqlalchemy import select
 
 from app.config import settings
 from app.services.settings import studio_settings
-from app.dependencies import acervo_storage, webdav_connection
+from app.dependencies import acervo_storage
 from app.ai.claude import ClaudeUsage, StructuredResult
 from app.lib.media import Word
-from app.lib.webdav import (DeleteFromWebdav, EnsureFolder, ListWebdavFolder, MoveOnWebdav, ReadWebdavFile,
-                            UploadToWebdav)
 from app.models import Job, LlmCall, MediaItem
 from app.services.acervo import MediaDescription, MomentsOutput
 from app.worker import ClaimJob, RunJob
-from tests.markers import needs_webdav
 
 
-@pytest.fixture(params=["s3", pytest.param("webdav", marks=needs_webdav)])
-def acervo(request, monkeypatch):
-    monkeypatch.setattr(studio_settings(), "acervo_storage", request.param)
+@pytest.fixture
+def acervo(monkeypatch, test_bucket):
     monkeypatch.setattr(studio_settings(), "acervo_dir", f"Studio/teste-acervo-{uuid.uuid4().hex[:8]}")
-    if request.param == "s3":
-        request.getfixturevalue("test_bucket")
-    else:
-        EnsureFolder(webdav_connection()).execute(studio_settings().acervo_dir)
-    yield request.param
+    yield
     storage = acervo_storage()
     storage.delete.execute(storage.root)
 
@@ -68,30 +60,6 @@ def test_rejects_paths_outside_and_name_clashes(client, acervo):
     assert "caminho inválido" in client.get("/acervo", params={"path": "a/../.."}).text
     assert "não pode ser apagada" in client.post("/acervo/delete", data={"path": ""}).text
     assert "imagens" in client.get("/acervo").text
-
-
-def test_webdav_storage_without_url_shows_warning(client, monkeypatch):
-    monkeypatch.setattr(studio_settings(), "acervo_storage", "webdav")
-    monkeypatch.setattr(studio_settings(), "webdav_url", "")
-    assert "endereço do WebDAV está vazio" in client.get("/acervo").text
-
-
-@needs_webdav
-def test_webdav_lib_lists_reads_moves_and_deletes():
-    connection = webdav_connection()
-    base = f"Studio/teste-{uuid.uuid4().hex[:8]}"
-    EnsureFolder(connection).execute(f"{base}/pasta com espaço")
-    UploadToWebdav(connection).execute(io.BytesIO(b"0123456789"), f"{base}/pasta com espaço/a b.txt", "text/plain")
-    entries = {entry.name: entry for entry in ListWebdavFolder(connection).execute(base)}
-    assert entries["pasta com espaço"].folder
-    inner = ListWebdavFolder(connection).execute(f"{base}/pasta com espaço")
-    assert [(entry.name, entry.size, entry.folder) for entry in inner] == [("a b.txt", 10, False)]
-    stream = ReadWebdavFile(connection).execute(f"{base}/pasta com espaço/a b.txt", "bytes=2-4")
-    assert b"".join(stream.chunks) == b"234" and stream.total_size == 10
-    MoveOnWebdav(connection).execute(f"{base}/pasta com espaço", f"{base}/nova")
-    assert [entry.name for entry in ListWebdavFolder(connection).execute(base)] == ["nova"]
-    DeleteFromWebdav(connection).execute(base)
-    assert ListWebdavFolder(connection).execute(base) == []
 
 
 class FakeDescriber:

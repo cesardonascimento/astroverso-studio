@@ -56,14 +56,14 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
 - **Arquivos:** o trabalho (download, transcrição, render) acontece em `WORK_DIR`, local; os resultados sobem para o
   S3. Player e download passam pelo app, que lê do S3.
 - **Conteúdo em `.md`, versionado:** prompts, redes, estratégias e presets de legenda ficam em `src/content/`. O
-  banco guarda o estado das gerações, versões de roteiro, eventos, envios, custos e as Configurações da tela.
-- **Acervo:** material reutilizável (memes, imagens, músicas) em pastas, no S3 ou numa pasta do WebDAV
-  (escolha nas Configurações), alimentado à mão ou pelos algoritmos. O que for baixado da internet vai para o
+  banco guarda o estado das gerações, versões de roteiro, eventos, custos e as Configurações da tela.
+- **Acervo:** material reutilizável (memes, imagens, músicas) em pastas no S3, alimentado à mão ou pelos algoritmos. O que for baixado da internet vai para o
   acervo, para não buscar de novo. Bancos de mídia livres (Pexels, Pixabay...) entram como cadastro de dados nas
   Configurações, sem código por banco: URL de busca, chave e o mapeamento dos campos da resposta.
 - **Fluxo:** algoritmo (hoje só o corte de vídeo do YouTube) → redes de destino, cada uma com uma estratégia (ou
-  Auto) → geração → aprovação/edição do roteiro → resultado → envio por WebDAV (`yyyyMMddHHmm - título.mp4` + `.txt`
-  com legenda e hashtags).
+  Auto) → geração → aprovação/edição do roteiro → resultado, baixado pela página.
+- **Tudo local:** os dados ficam no banco e no S3 desta máquina. O WebDAV serve só para a cópia de segurança de uma
+  via do S3; nada é lido de lá.
 - **Whisper na GPU NVIDIA** (faster-whisper com CUDA): a GPU entra no Podman por CDI. Com 4 GB de VRAM, `medium` ou
   `large-v3` em `int8_float16`; sem GPU, CPU em `int8`.
 - **Só a API da Anthropic** para o Claude.

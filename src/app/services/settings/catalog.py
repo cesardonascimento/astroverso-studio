@@ -27,11 +27,10 @@ CATALOG = (
         SettingField("youtube_api_key", "Chave da API do YouTube", secret=True,
                      hint="Opcional: vídeos em alta nos estudos."),
     )),
-    SettingGroup("WebDAV", "Pasta de outro PC ou do Nextcloud que recebe os vídeos prontos.", (
+    SettingGroup("WebDAV", "Conta do Nextcloud (ou outro WebDAV) que recebe a cópia de segurança do S3.", (
         SettingField("webdav_url", "Endereço", hint="Vazio desliga o WebDAV."),
         SettingField("webdav_user", "Usuário"),
         SettingField("webdav_password", "Senha", secret=True),
-        SettingField("webdav_dir", "Pasta dos vídeos prontos"),
     )),
     SettingGroup("IA", "Modelos do Claude, esforço e buscas na web de cada tarefa.", (
         SettingField("llm_model", "Modelo das gerações", "model"),
@@ -47,8 +46,7 @@ CATALOG = (
         SettingField("content_language", "Idioma dos textos", hint="Código do idioma, como pt-BR."),
         SettingField("creator_country", "País do criador", "country"),
     )),
-    SettingGroup("Acervo", "Onde fica o material reutilizável nas criações.", (
-        SettingField("acervo_storage", "Onde fica", "select", choices=("s3", "webdav")),
+    SettingGroup("Acervo", "A pasta do material reutilizável nas criações, dentro do S3.", (
         SettingField("acervo_dir", "Pasta do acervo"),
     )),
 )

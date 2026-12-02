@@ -20,15 +20,14 @@ from app.services.thumbnails.request_style_suggestion import RequestStyleSuggest
 from app.services.thumbnails.request_variant_revision import REVISE_STEP, RequestVariantRevision
 from app.services.thumbnails.retry_thumbnail import RetryThumbnail
 from app.services.thumbnails.save_channel_style import SaveChannelStyle
-from app.services.thumbnails.send_thumbnail import SENT_LABEL, SendThumbnail
 from app.services.thumbnails.suggest_channel_style import StyleSuggestion, SuggestChannelStyle
 
-__all__ = ["CHANNEL_IMAGES", "CUTOUT_REFERENCE_STEP", "EDIT_STEP", "LOGO_POSITIONS", "REVISE_STEP", "SENT_LABEL",
+__all__ = ["CHANNEL_IMAGES", "CUTOUT_REFERENCE_STEP", "EDIT_STEP", "LOGO_POSITIONS", "REVISE_STEP", 
            "SUGGESTION_KEY", "SUGGEST_STYLE_STEP", "ChannelStyle", "ChannelStyleForm", "ChooseVariant",
            "CreateThumbnail", "CutoutReference", "CutoutState", "DescribeChannelStyle", "DescribeThumbnailProgress",
            "FindSourceVideos", "GetThumbnail", "ImageUpload", "InvalidChannelStyle", "InvalidThumbnail",
            "ListThumbnailChannels", "ListThumbnails", "OpenChannelImage", "OpenThumbnailFrame", "OpenThumbnailImage",
            "ProgressStep", "RenderChannelPreview", "RenderStylePreview", "RequestStyleSuggestion",
-           "RequestVariantEdit", "RequestVariantRevision", "RetryThumbnail", "SaveChannelStyle", "SendThumbnail",
+           "RequestVariantEdit", "RequestVariantRevision", "RetryThumbnail", "SaveChannelStyle", 
            "StyleSuggestion", "SuggestChannelStyle", "SuggestionState", "TakeEdit", "ThumbnailChannel",
            "ThumbnailRequest", "VariantEdit"]

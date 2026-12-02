@@ -45,7 +45,7 @@ def index(request: Request, session: DatabaseSession, path: str = "", q: str = "
         folder, problem, hits = None, str(error), None
     config = studio_settings()
     return templates.TemplateResponse(request, "acervo/index.html", {
-        "folder": folder, "problem": problem, "storage": config.acervo_storage, "root": config.acervo_dir,
+        "folder": folder, "problem": problem, "root": config.acervo_dir,
         "search": search, "scope": scope, "hits": hits, "tab": tab if tab in SEARCH_TABS else "acervo",
         "providers_query": urlencode({"q": search.text, "kind": search.kind, "orientation": orientation,
                                       "duration": duration})})

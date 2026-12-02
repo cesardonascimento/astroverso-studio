@@ -1,5 +1,4 @@
 import time
-from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -15,7 +14,6 @@ class StudioSettings(BaseModel):
     webdav_url: str = ""
     webdav_user: str = ""
     webdav_password: str = ""
-    webdav_dir: str = "Studio"
     llm_model: str = "claude-opus-5-5"
     study_model: str = "claude-sonnet-5-5"
     study_effort: str = "medium"
@@ -25,7 +23,6 @@ class StudioSettings(BaseModel):
     growth_web_searches: int = Field(12, ge=0, le=50)
     content_language: str = "pt-BR"
     creator_country: str = "BR"
-    acervo_storage: Literal["s3", "webdav"] = "s3"
     acervo_dir: str = "Acervo"
     acervo_model: str = "claude-haiku-5-5"
 

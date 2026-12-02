@@ -44,10 +44,6 @@
           <input type="hidden" name="variant" value="{{ number }}">
           <button class="btn btn-primary btn-sm">{{ icon("check", "icon me-1") }}Escolher</button>
         </form>
-        {% else %}
-        <form method="post" action="/thumbnails/{{ thumbnail.id }}/send">
-          <button class="btn btn-primary btn-sm" title="Envia esta variante para a pasta do WebDAV">{{ icon("cloud-upload", "icon me-1") }}Enviar</button>
-        </form>
         {% endif %}
       </div>
     </div>

@@ -14,8 +14,7 @@ from app.lib.s3 import (CopyObject, CreateFolder, DeleteObject, DeleteTree, Down
                         ReadObject, UploadFile, s3_client)
 from app.lib.hardware import DetectGpu, DetectMemory
 from app.lib.trends import FetchNewsHeadlines, FetchSearchTrends, FetchWikipediaTop
-from app.lib.webdav import (DeleteFromWebdav, DownloadFromWebdav, EnsureFolder, ListWebdavFolder, MoveOnWebdav,
-                            ReadWebdavFile, UploadToWebdav, WebdavConnection)
+from app.lib.webdav import WebdavConnection
 from app.lib.youtube import DownloadVideo, FetchPopularVideos
 
 
@@ -85,29 +84,21 @@ def webdav_connection() -> WebdavConnection | None:
 @dataclass(frozen=True)
 class AcervoStorage:
     root: str
-    list_folder: ListFolder | ListWebdavFolder
-    read_file: ReadObject | ReadWebdavFile
-    upload_file: UploadFile | UploadToWebdav
-    make_folder: CreateFolder | EnsureFolder
-    move: MoveTree | MoveOnWebdav
-    delete: DeleteTree | DeleteFromWebdav
-    download: DownloadFile | DownloadFromWebdav
+    list_folder: ListFolder
+    read_file: ReadObject
+    upload_file: UploadFile
+    make_folder: CreateFolder
+    move: MoveTree
+    delete: DeleteTree
+    download: DownloadFile
 
 
-def acervo_storage() -> AcervoStorage | None:
-    config = studio_settings()
-    root = config.acervo_dir.strip("/")
-    if config.acervo_storage == "s3":
-        client, bucket = storage_client(), settings().s3_bucket
-        return AcervoStorage(root, ListFolder(client, bucket), ReadObject(client, bucket), UploadFile(client, bucket),
-                             CreateFolder(client, bucket), MoveTree(client, bucket), DeleteTree(client, bucket),
-                             DownloadFile(client, bucket))
-    connection = webdav_connection()
-    if connection is None:
-        return None
-    return AcervoStorage(root, ListWebdavFolder(connection), ReadWebdavFile(connection), UploadToWebdav(connection),
-                         EnsureFolder(connection), MoveOnWebdav(connection), DeleteFromWebdav(connection),
-                         DownloadFromWebdav(connection))
+def acervo_storage() -> AcervoStorage:
+    root = studio_settings().acervo_dir.strip("/")
+    client, bucket = storage_client(), settings().s3_bucket
+    return AcervoStorage(root, ListFolder(client, bucket), ReadObject(client, bucket), UploadFile(client, bucket),
+                         CreateFolder(client, bucket), MoveTree(client, bucket), DeleteTree(client, bucket),
+                         DownloadFile(client, bucket))
 
 
 def acervo_describer() -> GenerateStructured:
