@@ -237,28 +237,46 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
 
 ### Requisitos
 
-Linux com Docker (Engine com o plugin `compose`, ou o Docker Desktop no WSL2) ou com Podman, `podman-compose` e
-`podman-docker` (o comando `docker` que chama o Podman). O `./studio` só usa `docker` e `docker compose`.
+Fedora, Debian/Ubuntu ou Windows com WSL2 (a distro é sua; o studio roda dentro dela). Só o `git` para clonar: o
+resto o instalador põe.
 
-### Instalação numa máquina só
+### Instalação
 
 ```bash
-cp .env.example .env                       # troque todos os toBeModified
-mkdir -p storage
-./studio start
+git clone <repositório> ~/astroverso-studio
+cd ~/astroverso-studio
+./studio install
 ```
 
-A página fica em `http://<ip>:<STUDIO_PORT>`. Depois do login, preencha as **Configurações**, a começar pela chave
-da Anthropic (https://console.anthropic.com → API Keys).
+O `./studio install`:
+
+1. **Motor de containers:** usa o `docker` que já responde. Se não houver, instala o **Podman** (com `podman-compose`
+   e `podman-docker`) no Fedora ou o **Docker** (repositório oficial, com o plugin `compose`) no Debian/Ubuntu. No
+   Podman, liga o `podman-restart` e o linger, para os containers voltarem no boot. No WSL2, o motor é o **Docker
+   Desktop** do Windows, com a integração ligada para a distro (Settings → Resources → WSL integration); sem ele, o
+   instalador para e explica.
+2. **GPU:** com o driver da NVIDIA respondendo (`nvidia-smi`), instala o NVIDIA Container Toolkit (no WSL2 não
+   precisa) e roda um container de teste. Só com o teste passando grava `STUDIO_GPU=nvidia` no `.env`; senão, o
+   studio sobe na CPU. Placa NVIDIA sem driver não é corrigida sozinha (com Secure Boot, o driver pede aprovação no
+   boot): o instalador avisa e você roda `./studio install` de novo depois de instalar o driver.
+3. **`.env`:** na primeira vez, pergunta a senha da página (Enter gera uma), a porta, a pasta dos arquivos (S3,
+   padrão `~/astroverso-studio/storage`) e a dos backups do banco (padrão `~/astroverso-studio/backups/db`), pega o
+   fuso do sistema e gera as outras senhas. Recusa pastas em NTFS, FAT ou exFAT (como `/mnt/c` no WSL2). Numa
+   reinstalação, mantém o `.env` e só acrescenta as variáveis novas do `.env.example`.
+4. **Sobe tudo** e confere o `/health` e uma gravação no S3. No fim, mostra o endereço da página.
+
+O instalador usa `sudo` para os pacotes; rode num terminal. Depois do login na página, preencha as
+**Configurações**, a começar pela chave da Anthropic (https://console.anthropic.com → API Keys). No WSL2, deixe o
+Docker Desktop abrir ao entrar no Windows, para o studio voltar sozinho.
 
 ### Comandos do dia a dia
 
-`./studio` sem argumento lista os comandos. Ele inclui o `compose.gpu.yaml` sozinho quando o `nvidia-smi` existe
-(no Podman, também o `/etc/cdi/nvidia.yaml`).
+`./studio` sem argumento lista os comandos. Ele inclui o `compose.gpu.yaml` quando o `.env` tem `STUDIO_GPU=nvidia`.
 
 | Comando | O que faz |
 |---|---|
-| `./studio start` | Sobe tudo (banco, S3 e app) |
+| `./studio install` | Instala o que falta, cria o `.env`, testa a GPU e sobe tudo; rodar de novo é seguro |
+| `./studio start` | Sobe tudo (banco, S3, backup e app) |
 | `./studio stop` | Para tudo; os dados ficam (S3 em `S3_DATA_DIR`, banco no volume `db_data`) |
 | `./studio restart` | Recria o app, relendo o `.env` |
 | `./studio update` | `git pull`, refaz a imagem e recria o app |
@@ -270,8 +288,8 @@ da Anthropic (https://console.anthropic.com → API Keys).
 
 ### GPU NVIDIA para o Whisper
 
-A transcrição usa a GPU quando ela está disponível para o container; senão, a CPU. Uma vez por máquina (e de novo
-sempre que o driver da NVIDIA mudar):
+A transcrição usa a GPU quando ela está disponível para o container; senão, a CPU. O `./studio install` prepara
+tudo; rode de novo sempre que o driver da NVIDIA mudar. Os comandos que ele usa, para fazer à mão:
 
 ```bash
 sudo dnf install nvidia-container-toolkit                   # ou o pacote da sua distribuição
@@ -282,7 +300,7 @@ docker run --rm --gpus all docker.io/library/ubuntu nvidia-smi   # deve listar a
 
 No WSL2 com o Docker Desktop, basta o driver da NVIDIA no Windows.
 
-Depois, `./studio start` sobe o app com a GPU (o `compose.gpu.yaml` entra sozinho).
+Depois, `STUDIO_GPU=nvidia` no `.env` e `./studio start` sobe o app com a GPU.
 
 A página **Configurações** mostra se o Whisper está em `CUDA` ou `CPU`. Com 4 GB de VRAM, use `WHISPER_MODEL=medium`
 ou `large-v3` (o tipo automático na GPU é `int8_float16`). Se a GPU falhar no meio, a transcrição continua na CPU.
@@ -310,6 +328,7 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
 | Variável | O que é |
 |---|---|
 | `STUDIO_PORT` | Porta da página |
+| `STUDIO_GPU` | `nvidia` quando o teste do instalador passou (inclui o `compose.gpu.yaml`); `none` na CPU |
 | `STUDIO_PASSWORD` | Senha de acesso à página |
 | `SECRET_KEY` | Chave que assina o cookie de login e cifra os segredos das Configurações. Gere com `openssl rand -hex 32`. Trocar obriga a digitar os segredos de novo |
 | `TZ` | Fuso dos horários, no formato `<região>/<cidade>` |
@@ -333,6 +352,8 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
 - **`db/backup.sh`:** o serviço `backup` (mesma imagem do Postgres, então o `pg_dump` tem a versão do servidor). Sem
   argumento, fica em laço: faz o dump quando o mais novo de `/backups` tem mais de 24 h e apaga os que passam de 30;
   `now` faz um na hora.
+- **`scripts/install.sh`:** o `./studio install`. Uma função por etapa (motor, GPU, `.env`, subida); cada distro é
+  um caso no `case` de `distro`.
 - **`studio`:** os comandos do projeto, como os scripts do `package.json`. Um comando novo é um caso a mais no
   `case` e uma linha na ajuda e na tabela de **Comandos do dia a dia**.
 - **`src/`:** o app (FastAPI). `Containerfile` com Python, FFmpeg, a fonte das legendas, o Deno que o yt-dlp usa e

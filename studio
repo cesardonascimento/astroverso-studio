@@ -9,24 +9,13 @@ env_value() {
   sed -n "s/^$1=//p" .env | tail -n 1
 }
 
-uses_podman() {
-  docker --version 2>/dev/null | grep -qi podman
-}
-
-gpu_ready() {
-  command -v nvidia-smi >/dev/null 2>&1 || return 1
-  if uses_podman; then
-    [ -f /etc/cdi/nvidia.yaml ]
-  fi
-}
-
 ensure_folders() {
   mkdir -p "$(env_value S3_DATA_DIR)" "$(env_value BACKUP_DIR)"
 }
 
 compose() {
   files="-f compose.yaml"
-  if gpu_ready; then
+  if [ "$(env_value STUDIO_GPU)" = "nvidia" ]; then
     files="$files -f compose.gpu.yaml"
   fi
   docker compose $files "$@"
@@ -61,8 +50,12 @@ show_status() {
   echo "health: $code"
 }
 
+if [ "${1:-}" = "install" ]; then
+  exec sh scripts/install.sh
+fi
+
 if [ ! -f .env ]; then
-  echo "Falta o .env: cp .env.example .env e troque os toBeModified."
+  echo "Falta o .env: rode ./studio install."
   exit 1
 fi
 
@@ -83,6 +76,7 @@ case "$command" in
     cat <<'HELP'
 Uso: ./studio <comando>
 
+  install   instala o que falta, cria o .env, testa a GPU e sobe tudo
   start     sobe tudo (banco, S3 e app)
   stop      para tudo (os dados ficam)
   restart   recria o app, relendo o .env
