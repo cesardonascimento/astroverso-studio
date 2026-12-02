@@ -1,5 +1,6 @@
 {% extends "layout.html" %}
 {% from "macros.html" import icon, network_logo, state_badge %}
+{% set sent = thumbnail.history | selectattr("label", "equalto", "Envio") | list %}
 {% block title %}{{ thumbnail.title or "Thumb" }}{% endblock %}
 {% block pretitle %}<div class="page-pretitle">Thumbs{% if thumbnail.account %} · {{ network_logo(thumbnail.account.network) }}{{ thumbnail.account.name }}{% endif %}</div>{% endblock %}
 {% block heading %}{{ thumbnail.title or "Thumb %d" % thumbnail.id }}{% endblock %}
@@ -14,6 +15,12 @@
 {% include "thumbnails/_progress.html" %}
 {% set version = thumbnail.version %}
 {% if version %}
+{% if version.version > 1 or sent %}
+<div class="text-secondary mb-3">
+  {% if version.version > 1 %}<div>{{ icon("clock", "icon me-1") }}Versão {{ version.version }}{% if version.request %} · {{ version.request }}{% endif %}</div>{% endif %}
+  {% if sent %}<div>{{ icon("cloud-upload", "icon me-1") }}{{ sent[-1].message | capitalize }}</div>{% endif %}
+</div>
+{% endif %}
 <div class="row row-cards mb-4">
   {% for variant in version.variants %}
   {% set number = loop.index %}
@@ -30,11 +37,16 @@
         <div class="text-secondary">{{ variant.text | replace("*", "") }}</div>
       </div>
       <div class="card-footer d-flex justify-content-end gap-2">
+        {% if thumbnail.state == "READY" %}<a class="btn btn-sm" href="/thumbnails/{{ thumbnail.id }}/variants/{{ number }}/edit">{{ icon("pencil", "icon me-1") }}Editar</a>{% endif %}
         <a class="btn btn-sm" href="/thumbnails/{{ thumbnail.id }}/v{{ version.version }}/{{ number }}.jpg?download=1">{{ icon("download", "icon me-1") }}Baixar</a>
         {% if version.chosen != number %}
         <form method="post" action="/thumbnails/{{ thumbnail.id }}/choose">
           <input type="hidden" name="variant" value="{{ number }}">
           <button class="btn btn-primary btn-sm">{{ icon("check", "icon me-1") }}Escolher</button>
+        </form>
+        {% else %}
+        <form method="post" action="/thumbnails/{{ thumbnail.id }}/send">
+          <button class="btn btn-primary btn-sm" title="Envia esta variante para a pasta do WebDAV">{{ icon("cloud-upload", "icon me-1") }}Enviar</button>
         </form>
         {% endif %}
       </div>

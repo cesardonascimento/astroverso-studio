@@ -6,8 +6,9 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.services.settings import studio_settings
 from app.dependencies import download_file, webdav_connection
-from app.lib.webdav import EnsureFolder, FileExists, UploadToWebdav
+from app.lib.webdav import EnsureFolder, UploadToWebdav
 from app.models import Export, ExportState, Output, OutputVersion
+from app.services.files import FindFreeName
 from app.services.outputs import BuildVideoName
 
 
@@ -28,7 +29,7 @@ class ExportVersion:
         version = self.session.get(OutputVersion, export.output_version_id)
         folder = studio_settings().webdav_dir.strip("/")
         EnsureFolder(connection).execute(folder)
-        name = self._free_name(connection, folder, BuildVideoName(settings().tz).execute(version))
+        name = FindFreeName(connection).execute(folder, BuildVideoName(settings().tz).execute(version), ".mp4")
         video = self.workspace / "exports" / f"{version.id}.mp4"
         download_file().execute(version.video_key, video)
         UploadToWebdav(connection).execute(video, f"{folder}/{name}.mp4", "video/mp4")
@@ -39,12 +40,6 @@ class ExportVersion:
         export.remote_path = f"{folder}/{name}.mp4"
         export.last_error = None
         return f"enviado para {export.remote_path}"
-
-    def _free_name(self, connection, folder: str, base: str) -> str:
-        name, counter = base, 2
-        while FileExists(connection).execute(f"{folder}/{name}.mp4"):
-            name, counter = f"{base} ({counter})", counter + 1
-        return name
 
     def _post_text(self, version: OutputVersion) -> str:
         hashtags = " ".join("#" + tag.lstrip("#") for tag in version.plan.get("hashtags", []))

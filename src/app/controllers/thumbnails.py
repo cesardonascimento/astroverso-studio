@@ -15,8 +15,9 @@ from app.services.thumbnails import (CHANNEL_IMAGES, LOGO_POSITIONS, ChannelStyl
                                      CreateThumbnail, DescribeChannelStyle, DescribeThumbnailProgress,
                                      FindSourceVideos, GetThumbnail, ImageUpload, InvalidChannelStyle,
                                      InvalidThumbnail, ListThumbnailChannels, ListThumbnails, OpenChannelImage,
-                                     OpenThumbnailImage, RenderChannelPreview, RetryThumbnail, SaveChannelStyle,
-                                     ThumbnailRequest)
+                                     OpenThumbnailFrame, OpenThumbnailImage, RenderChannelPreview,
+                                     RequestVariantEdit, RetryThumbnail, SaveChannelStyle, SendThumbnail, TakeEdit,
+                                     ThumbnailRequest, VariantEdit)
 
 router = APIRouter()
 
@@ -182,3 +183,58 @@ def retry(request: Request, thumbnail_id: int, session: DatabaseSession):
     except LookupError as error:
         raise HTTPException(409, str(error)) from error
     return redirect_with_flash(request, f"/thumbnails/{thumbnail_id}", "Thumb na fila de novo.")
+
+
+def variant_editor(request: Request, thumbnail: Thumbnail, number: int, edit: VariantEdit | None = None,
+                   error: str | None = None, status_code: int = 200):
+    version = thumbnail.version
+    if version is None or not 1 <= number <= len(version.variants):
+        raise HTTPException(404, "variante não encontrada")
+    variant = version.variants[number - 1]
+    return templates.TemplateResponse(request, "thumbnails/edit.html", {
+        "thumbnail": thumbnail, "version": version, "number": number, "variant": variant,
+        "text": edit.text if edit else variant["text"],
+        "moments": [take.moment for take in edit.takes] if edit else [], "error": error}, status_code=status_code)
+
+
+@router.get("/thumbnails/{thumbnail_id}/variants/{number}/edit", response_class=HTMLResponse)
+def edit_variant(request: Request, thumbnail_id: int, number: int, session: DatabaseSession):
+    return variant_editor(request, load_thumbnail(session, thumbnail_id), number)
+
+
+@router.post("/thumbnails/{thumbnail_id}/variants/{number}/edit")
+async def save_variant(request: Request, thumbnail_id: int, number: int, session: DatabaseSession):
+    thumbnail = load_thumbnail(session, thumbnail_id)
+    form = await request.form()
+    takes = int(form["takes"]) if str(form.get("takes", "")).isdigit() else 0
+    edit = VariantEdit(number, str(form.get("text", "")), [
+        TakeEdit(int(form[f"option_{index}"]) if str(form.get(f"option_{index}", "")).isdigit() else None,
+                 str(form.get(f"moment_{index}", ""))) for index in range(takes)])
+    try:
+        RequestVariantEdit(session).execute(thumbnail_id, edit)
+    except LookupError as error:
+        raise HTTPException(404, str(error)) from error
+    except InvalidThumbnail as error:
+        return variant_editor(request, thumbnail, number, edit, str(error), 422)
+    return redirect_with_flash(request, f"/thumbnails/{thumbnail_id}", f"Edição da variante {number} na fila.")
+
+
+@router.get("/thumbnails/{thumbnail_id}/takes/{name}")
+def take_frame(thumbnail_id: int, name: str):
+    try:
+        stream = OpenThumbnailFrame().execute(thumbnail_id, name)
+    except LookupError as error:
+        raise HTTPException(404, str(error)) from error
+    return StreamingResponse(stream.chunks, media_type="image/jpeg",
+                             headers={"Content-Length": str(stream.content_length),
+                                      "Cache-Control": "private, max-age=86400"})
+
+
+@router.post("/thumbnails/{thumbnail_id}/send")
+def send(request: Request, thumbnail_id: int, session: DatabaseSession):
+    load_thumbnail(session, thumbnail_id)
+    try:
+        path = SendThumbnail(session).execute(thumbnail_id)
+    except InvalidThumbnail as error:
+        return redirect_with_flash(request, f"/thumbnails/{thumbnail_id}", str(error), "danger")
+    return redirect_with_flash(request, f"/thumbnails/{thumbnail_id}", f"Thumb enviada para {path}.")

@@ -10,14 +10,18 @@ from app.services.thumbnails.get_thumbnail import GetThumbnail
 from app.services.thumbnails.list_thumbnail_channels import ListThumbnailChannels, ThumbnailChannel
 from app.services.thumbnails.list_thumbnails import ListThumbnails
 from app.services.thumbnails.open_channel_image import OpenChannelImage
+from app.services.thumbnails.open_thumbnail_frame import OpenThumbnailFrame
 from app.services.thumbnails.open_thumbnail_image import OpenThumbnailImage
 from app.services.thumbnails.render_channel_preview import RenderChannelPreview
+from app.services.thumbnails.request_variant_edit import EDIT_STEP, RequestVariantEdit, TakeEdit, VariantEdit
 from app.services.thumbnails.retry_thumbnail import RetryThumbnail
 from app.services.thumbnails.save_channel_style import SaveChannelStyle
+from app.services.thumbnails.send_thumbnail import SENT_LABEL, SendThumbnail
 
-__all__ = ["CHANNEL_IMAGES", "CUTOUT_REFERENCE_STEP", "LOGO_POSITIONS", "ChannelStyle", "ChannelStyleForm",
-           "ChooseVariant", "CreateThumbnail", "CutoutReference", "CutoutState", "DescribeChannelStyle",
-           "DescribeThumbnailProgress", "FindSourceVideos", "GetThumbnail", "ImageUpload",
+__all__ = ["CHANNEL_IMAGES", "CUTOUT_REFERENCE_STEP", "EDIT_STEP", "LOGO_POSITIONS", "SENT_LABEL", "ChannelStyle",
+           "ChannelStyleForm", "ChooseVariant", "CreateThumbnail", "CutoutReference", "CutoutState",
+           "DescribeChannelStyle", "DescribeThumbnailProgress", "FindSourceVideos", "GetThumbnail", "ImageUpload",
            "InvalidChannelStyle", "InvalidThumbnail", "ListThumbnailChannels", "ListThumbnails", "OpenChannelImage",
-           "OpenThumbnailImage", "ProgressStep", "RenderChannelPreview", "RetryThumbnail",
-           "SaveChannelStyle", "ThumbnailChannel", "ThumbnailRequest"]
+           "OpenThumbnailFrame", "OpenThumbnailImage", "ProgressStep", "RenderChannelPreview",
+           "RequestVariantEdit", "RetryThumbnail", "SaveChannelStyle", "SendThumbnail", "TakeEdit",
+           "ThumbnailChannel", "ThumbnailRequest", "VariantEdit"]

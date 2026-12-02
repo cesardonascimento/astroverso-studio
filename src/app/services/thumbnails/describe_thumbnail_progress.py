@@ -12,7 +12,11 @@ class ProgressStep:
 
 class DescribeThumbnailProgress:
     def execute(self, thumbnail: Thumbnail) -> list[ProgressStep]:
-        steps = get_thumbnail_algorithm(thumbnail.algorithm).steps
+        algorithm = get_thumbnail_algorithm(thumbnail.algorithm)
+        revision = next((step for step in algorithm.revisions if step.name == thumbnail.current_step), None)
+        if revision is not None:
+            return [ProgressStep(revision.label, "failed" if thumbnail.state == ThumbnailState.FAILED else "active")]
+        steps = algorithm.steps
         names = [step.name for step in steps]
         if thumbnail.state == ThumbnailState.READY and thumbnail.current_step is None:
             return [ProgressStep(step.label, "done") for step in steps]

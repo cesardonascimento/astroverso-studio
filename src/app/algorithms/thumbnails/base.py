@@ -28,6 +28,7 @@ class ThumbnailContext:
     session: Session
     thumbnail: Thumbnail
     workspace: Path
+    payload: dict = field(default_factory=dict)
 
 
 class ThumbnailStep:
@@ -45,14 +46,17 @@ class ThumbnailAlgorithm:
     description: str
     layout: type[ThumbnailLayout]
     steps: list[type[ThumbnailStep]] = field(default_factory=list)
+    revisions: list[type[ThumbnailStep]] = field(default_factory=list)
 
     def step_named(self, name: str) -> type[ThumbnailStep]:
-        step = next((item for item in self.steps if item.name == name), None)
+        step = next((item for item in [*self.steps, *self.revisions] if item.name == name), None)
         if step is None:
             raise LookupError(f"etapa desconhecida no algoritmo de thumb {self.id}: {name}")
         return step
 
     def step_after(self, name: str) -> type[ThumbnailStep] | None:
         names = [item.name for item in self.steps]
+        if name not in names:
+            return None
         position = names.index(name)
         return self.steps[position + 1] if position + 1 < len(self.steps) else None

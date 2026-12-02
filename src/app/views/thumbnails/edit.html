@@ -1,0 +1,55 @@
+{% extends "layout.html" %}
+{% from "macros.html" import icon %}
+{% block title %}Editar variante {{ number }}{% endblock %}
+{% block pretitle %}<div class="page-pretitle">Thumbs · {{ thumbnail.title or "Thumb %d" % thumbnail.id }}</div>{% endblock %}
+{% block heading %}Editar a variante {{ number }}{% endblock %}
+{% block subtitle %}Troque o texto ou o quadro de cada pessoa: a variante é montada de novo, sem chamar a IA.{% endblock %}
+{% block content %}
+{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="card">
+      <img class="card-img-top thumbnail-preview" src="/thumbnails/{{ thumbnail.id }}/v{{ version.version }}/{{ number }}.jpg?mini=1" alt="Variante {{ number }}">
+      <div class="card-body text-secondary small">Versão {{ version.version }} · como está agora</div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <form method="post" action="/thumbnails/{{ thumbnail.id }}/variants/{{ number }}/edit">
+      {% set takes = variant.get("takes", []) %}
+      <input type="hidden" name="takes" value="{{ takes | length }}">
+      <div class="mb-4">
+        <label class="form-label required" for="text">Texto</label>
+        <input class="form-control" id="text" name="text" value="{{ text }}" required>
+        <div class="form-hint">A palavra entre asteriscos (<code>*assim*</code>) ganha a cor de destaque.</div>
+      </div>
+      {% for take in takes %}
+      {% set position = loop.index0 %}
+      <div class="mb-4">
+        <label class="form-label">{% if takes | length > 1 %}Quadro {{ loop.index }}{% else %}Quadro{% endif %} · {{ take.time | clock }}</label>
+        {% if take.get("options") %}
+        <div class="row g-2 mb-2">
+          {% for option in take.options %}
+          <div class="col-4">
+            <label class="form-imagecheck mb-0 w-100">
+              <input class="form-imagecheck-input" type="radio" name="option_{{ position }}" value="{{ loop.index0 }}" {% if loop.index0 == take.get("option", 0) %}checked{% endif %}>
+              <span class="form-imagecheck-figure">
+                <img class="form-imagecheck-image" src="/thumbnails/{{ thumbnail.id }}/takes/{{ option.mini_key.rsplit('/', 1)[1] }}" alt="Opção {{ loop.index }}">
+              </span>
+            </label>
+            <div class="text-secondary small text-center mt-1">{{ option.time | clock }}</div>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+        <input class="form-control" name="moment_{{ position }}" value="{{ moments[position] if position < moments | length else '' }}" placeholder="Outro momento (m:ss)">
+        <div class="form-hint">Preenchido, tira quadros novos desse momento do vídeo e usa o mais nítido.</div>
+      </div>
+      {% endfor %}
+      <div class="d-flex justify-content-end gap-2">
+        <a class="btn" href="/thumbnails/{{ thumbnail.id }}">Voltar</a>
+        <button class="btn btn-primary">{{ icon("check", "icon me-1") }}Montar de novo</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

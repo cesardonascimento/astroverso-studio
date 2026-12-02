@@ -75,6 +75,7 @@ def claude_calls(monkeypatch, tmp_path, test_bucket):
     monkeypatch.setattr("app.algorithms.thumbnails.shared.steps.analyze_video.generate_structured", fake)
     monkeypatch.setattr("app.algorithms.thumbnails.shared.steps.pick_takes.generate_structured", fake)
     monkeypatch.setattr("app.algorithms.thumbnails.shared.steps.cutout_takes.remove_background", FakeRemover)
+    monkeypatch.setattr("app.algorithms.thumbnails.quadros.steps.edit_variant.remove_background", FakeRemover)
     calls.analysis = analysis
     return calls
 
@@ -224,3 +225,101 @@ def test_uploaded_video_goes_to_the_acervo_and_feeds_the_thumbnail(client, sessi
     thumbnail = session.get(Thumbnail, thumbnail.id)
     assert thumbnail.state == ThumbnailState.READY, thumbnail.last_error
     assert thumbnail.title == "meu video" and thumbnail.source["transcript_source"].startswith("whisper")
+
+
+def ready_thumbnail(session, database_url, workspace) -> Thumbnail:
+    thumbnail = CreateThumbnail(session).execute(youtube_request())
+    session.commit()
+    run_thumbnail_jobs(session, database_url, workspace, thumbnail.id)
+    session.expire_all()
+    return session.get(Thumbnail, thumbnail.id)
+
+
+def test_editing_a_variant_swaps_text_and_frame_without_claude(client, session, database_url, claude_calls,
+                                                               tmp_path):
+    thumbnail = ready_thumbnail(session, database_url, tmp_path / "work")
+    first = thumbnail.version
+    take = first.variants[1]["takes"][0]
+    assert len(take["options"]) == 3 and take["frame_key"] == take["options"][take["option"]]["frame_key"]
+    other_option = (take["option"] + 1) % 3
+    client.post(f"/thumbnails/{thumbnail.id}/choose", data={"variant": "3"})
+    page = client.get(f"/thumbnails/{thumbnail.id}/variants/2/edit").text
+    assert "Outro momento" in page and take["options"][0]["mini_key"].rsplit("/", 1)[1] in page
+
+    response = client.post(f"/thumbnails/{thumbnail.id}/variants/2/edit",
+                           data={"takes": "1", "text": "novo *texto*", "option_0": str(other_option)},
+                           follow_redirects=False)
+    assert response.status_code == 303
+    assert "Edição" in client.get(f"/thumbnails/{thumbnail.id}/progress").text
+    run_thumbnail_jobs(session, database_url, tmp_path / "work", thumbnail.id)
+    session.expire_all()
+    thumbnail = session.get(Thumbnail, thumbnail.id)
+
+    assert thumbnail.state == ThumbnailState.READY, thumbnail.last_error
+    edited = thumbnail.version
+    assert edited.version == 2 and edited.kind == "edit" and edited.chosen == 3
+    assert "novo" in edited.request and "opção" in edited.request
+    assert edited.variants[1]["text"] == "novo *texto*"
+    assert edited.variants[1]["takes"][0]["frame_key"] == take["options"][other_option]["frame_key"]
+    assert edited.variants[1]["image_key"].endswith("v2/variante-2.jpg")
+    assert edited.variants[0]["image_key"] == first.variants[0]["image_key"]
+    assert session.query(LlmCall).filter_by(thumbnail_id=thumbnail.id).count() == 2
+    assert "Versão 2" in client.get(f"/thumbnails/{thumbnail.id}").text
+
+
+def test_editing_with_another_moment_pulls_new_frames(client, session, database_url, claude_calls, tmp_path):
+    thumbnail = ready_thumbnail(session, database_url, tmp_path / "work")
+    shutil.rmtree(tmp_path / "work")
+    client.post(f"/thumbnails/{thumbnail.id}/variants/1/edit",
+                data={"takes": "1", "text": ANALYSIS["variants"][0]["text"], "moment_0": "0:05"})
+    run_thumbnail_jobs(session, database_url, tmp_path / "work", thumbnail.id)
+    session.expire_all()
+    thumbnail = session.get(Thumbnail, thumbnail.id)
+    assert thumbnail.state == ThumbnailState.READY, thumbnail.last_error
+    take = thumbnail.version.variants[0]["takes"][0]
+    assert "-v2-o" in take["frame_key"] and 4 <= take["time"] <= 6 and take["person_key"]
+
+
+def test_invalid_edits_are_refused(client, session, database_url, claude_calls, tmp_path):
+    thumbnail = ready_thumbnail(session, database_url, tmp_path / "work")
+    url = f"/thumbnails/{thumbnail.id}/variants/1/edit"
+    same = {"takes": "1", "text": ANALYSIS["variants"][0]["text"]}
+    assert "nada mudou" in client.post(url, data=same).text
+    assert "momento inválido" in client.post(url, data={**same, "moment_0": "abc"}).text
+    assert "passa do fim" in client.post(url, data={**same, "moment_0": "9:00"}).text
+    assert client.post(url, data={**same, "text": " "}).status_code == 422
+    assert client.get(f"/thumbnails/{thumbnail.id}/variants/9/edit").status_code == 404
+    assert client.get(f"/thumbnails/{thumbnail.id}/takes/..%2Fv1%2Fvariante-1.jpg").status_code == 404
+    session.expire_all()
+    assert session.get(Thumbnail, thumbnail.id).version.version == 1
+
+
+class FakeWebdav:
+    def __init__(self, uploads: list):
+        self.uploads = uploads
+
+    def execute(self, *arguments):
+        if len(arguments) == 3 and isinstance(arguments[0], bytes):
+            self.uploads.append(arguments)
+            return arguments[1]
+        return arguments[1] if len(arguments) == 3 else None
+
+
+def test_chosen_variant_is_sent_to_webdav(client, session, database_url, claude_calls, tmp_path, monkeypatch):
+    uploads = []
+    module = "app.services.thumbnails.send_thumbnail"
+    monkeypatch.setattr(f"{module}.webdav_connection", lambda: object())
+    monkeypatch.setattr(f"{module}.EnsureFolder", lambda connection: FakeWebdav(uploads))
+    monkeypatch.setattr(f"{module}.UploadToWebdav", lambda connection: FakeWebdav(uploads))
+    monkeypatch.setattr("app.services.files.find_free_name.FileExists",
+                        lambda connection: type("Free", (), {"execute": lambda self, path: False})())
+    thumbnail = ready_thumbnail(session, database_url, tmp_path / "work")
+
+    refused = client.post(f"/thumbnails/{thumbnail.id}/send")
+    assert "escolha uma variante" in refused.text
+    client.post(f"/thumbnails/{thumbnail.id}/choose", data={"variant": "2"})
+    page = client.post(f"/thumbnails/{thumbnail.id}/send").text
+
+    assert len(uploads) == 1 and uploads[0][1].endswith(" - Vídeo de teste.jpg") and uploads[0][2] == "image/jpeg"
+    assert Image.open(io.BytesIO(uploads[0][0])).size == (3840, 2160)
+    assert "Variante 2 da versão 1 enviada para" in page

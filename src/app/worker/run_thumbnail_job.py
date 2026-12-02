@@ -35,7 +35,7 @@ class RunThumbnailJob:
                 thumbnail = session.get(Thumbnail, job.thumbnail_id)
                 algorithm = get_thumbnail_algorithm(thumbnail.algorithm)
                 step = algorithm.step_named(job.step)()
-                message = step.execute(ThumbnailContext(session, thumbnail, self.workspace))
+                message = step.execute(ThumbnailContext(session, thumbnail, self.workspace, job.payload or {}))
                 RecordThumbnailEvent().execute(thumbnail, step.label, f"{message} · {time.monotonic() - started:.0f} s")
                 job.state = JobState.DONE
                 job.locked_until = None

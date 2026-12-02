@@ -1,23 +1,19 @@
 from io import BytesIO
-from pathlib import Path
 
 from PIL import Image
 from pydantic import BaseModel
 
 from app.ai.claude import ImageInput
 from app.algorithms.thumbnails.base import ThumbnailContext, ThumbnailStep
-from app.algorithms.thumbnails.shared.files import store_image, thumbnail_dir, thumbnail_key
+from app.algorithms.thumbnails.shared.files import thumbnail_dir
+from app.algorithms.thumbnails.shared.sharpest_frames import SharpestFrames
 from app.algorithms.thumbnails.shared.steps.fetch_source import LocalVideo
+from app.algorithms.thumbnails.shared.store_take_options import StoreTakeOptions
 from app.config import CONTENT_DIR
 from app.dependencies import generate_structured
 from app.lib.content import ReadMarkdown
-from app.lib.ffmpeg import ExtractFrames
-from app.lib.thumbnail import LabelImage, MeasureSharpness
+from app.lib.thumbnail import LabelImage
 from app.services.costs import RecordLlmCall
-
-OFFSETS = (-1.0, -0.5, 0.0, 0.5, 1.0)
-OPTIONS = 3
-FULL_WIDTH = 3840
 
 
 class Pick(BaseModel):
@@ -42,24 +38,20 @@ class PickTakes(ThumbnailStep):
         groups = []
         for variant_index, variant in enumerate(thumbnail.analysis["variants"]):
             for moment_index, moment in enumerate(variant["moments"]):
-                times = sorted({round(min(max(moment + offset, 0), max(duration - 0.2, 0)), 2) for offset in OFFSETS})
-                frames = ExtractFrames().execute(video, folder / f"{variant_index}-{moment_index}", times, FULL_WIDTH)
-                groups.append(self._sharpest(variant_index, variant["text"], list(zip(times, frames))))
+                options = SharpestFrames().execute(video, folder / f"{variant_index}-{moment_index}", moment, duration)
+                groups.append({"variant": variant_index, "text": variant["text"], "options": options})
         picks = self._ask(context, groups)
         takes = [[] for _ in thumbnail.analysis["variants"]]
         for number, group in enumerate(groups, start=1):
             pick = picks.get(number)
-            time, frame = group["options"][pick.option - 1 if pick else 0]
+            option = pick.option - 1 if pick else 0
             variant_takes = takes[group["variant"]]
-            name = f"takes/{group['variant']}-{len(variant_takes)}.jpg"
-            key = store_image(Image.open(frame).convert("RGB"), thumbnail_key(thumbnail.id, name))
-            variant_takes.append({"time": time, "frame_key": key, "reason": pick.reason if pick else ""})
+            prefix = f"takes/{group['variant']}-{len(variant_takes)}"
+            options = StoreTakeOptions().execute(thumbnail.id, prefix, group["options"])
+            variant_takes.append({"time": options[option]["time"], "frame_key": options[option]["frame_key"],
+                                  "reason": pick.reason if pick else "", "option": option, "options": options})
         thumbnail.analysis = {**thumbnail.analysis, "takes": takes}
         return f"{len(groups)} quadro(s) escolhido(s)"
-
-    def _sharpest(self, variant: int, text: str, options: list[tuple[float, Path]]) -> dict:
-        ranked = sorted(options, key=lambda option: MeasureSharpness().execute(Image.open(option[1])), reverse=True)
-        return {"variant": variant, "text": text, "options": ranked[:OPTIONS]}
 
     def _ask(self, context: ThumbnailContext, groups: list[dict]) -> dict[int, Pick]:
         images, lines = [], []

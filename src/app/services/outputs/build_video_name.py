@@ -1,14 +1,10 @@
-import re
-from zoneinfo import ZoneInfo
-
 from app.models import OutputVersion
+from app.services.files import BuildFileName
 
 
 class BuildVideoName:
     def __init__(self, timezone: str):
-        self.timezone = ZoneInfo(timezone)
+        self.timezone = timezone
 
     def execute(self, version: OutputVersion) -> str:
-        stamp = version.created_at.astimezone(self.timezone).strftime("%Y%m%d%H%M")
-        title = re.sub(r'[\\/:*?"<>|\n\r\t]+', " ", version.plan.get("title") or "corte")
-        return f"{stamp} - {re.sub(r' +', ' ', title).strip()[:120]}"
+        return BuildFileName(self.timezone).execute(version.created_at, version.plan.get("title"), "corte")
