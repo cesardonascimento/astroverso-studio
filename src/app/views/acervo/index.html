@@ -39,7 +39,7 @@
   <div class="col-sm-6 col-lg-4 col-xl-3">
     <div class="card card-sm h-100">
       {% if kind == "video" %}
-      <video class="card-img-top acervo-preview" src="{{ source }}" controls preload="none"></video>
+      <video class="card-img-top acervo-preview" id="preview-{{ path | urlencode }}" data-src="{{ source }}#t=0.1" controls preload="none" hx-preserve></video>
       {% elif kind == "image" %}
       <a href="{{ source }}" target="_blank"><img class="card-img-top acervo-preview" src="{{ source }}" alt="{{ name }}" loading="lazy"></a>
       {% elif kind == "audio" %}

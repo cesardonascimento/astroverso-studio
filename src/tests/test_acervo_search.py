@@ -68,6 +68,8 @@ def test_search_page_shows_hits_folders_and_moment_links(client, session, librar
     page = client.get("/acervo", params={"q": "chefe"}).text
     assert "Gameplay longo" in page and "Limpar busca" in page and "/acervo?path=gameplay" in page
     assert "/acervo/item?path=gameplay/chefe.mp4&t=130" in page and "Luta com o chefe" in page
+    assert 'id="preview-gameplay/chefe.mp4" data-src="/acervo/file?path=gameplay/chefe.mp4#t=0.1"' in page
+    assert "js/lazy-videos.js" in page
     page = client.get("/acervo", params={"q": "chefe", "path": "memes"}).text
     assert "Nada no acervo" in page
     page = client.get("/acervo", params={"q": "chefe", "path": "memes", "scope": "all"}).text
