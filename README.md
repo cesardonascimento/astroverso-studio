@@ -130,6 +130,11 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
     pesquisa de novo os requisitos e casos parecidos, ajusta fases, ritmo, estratégias (inclusive as novas do
     catálogo), prazos e metas, e diz o que mudou com os números que motivaram. Nicho, mercado e linha editorial
     ficam; a versão anterior vai para o histórico.
+- **Identidade das thumbs:** cada canal do YouTube (as redes com `thumbnails: true` no `network.md`) tem um estilo
+  de thumb que todos os vídeos dele seguem: um modelo do catálogo (rosto e texto, antes e depois, montagem), as cores
+  do texto, de realce e de destaque, o logo ou selo com a posição, uma thumb de referência que serve de inspiração e
+  as notas do estilo. As imagens entram colando (Ctrl+V), arrastando ou escolhendo o arquivo e ficam no S3, em
+  `thumbnails/channels/<conta>/`. Os modelos atuais são marcados como **inferido** até serem refeitos com pesquisa.
 - **Gasto do mês:** o menu do usuário (o avatar no canto do menu do topo) mostra o ícone do Claude e quanto o studio
   gastou com ele desde o dia 1 do mês (no fuso de `TZ`), somando o custo de cada chamada registrada (tokens e buscas).
   Atualiza sozinho a cada minuto. Gastos feitos com a mesma chave fora do studio não entram.
@@ -314,6 +319,9 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   - `networks/<rede>/strategies/*.md`: uma estratégia por arquivo, com `name` e `description` no cabeçalho e o texto
     no corpo;
   - `subtitles/*.md`: um preset de legenda por arquivo (fonte, tamanho, cores, palavras por vez);
+  - `thumbnails/styles/*.md`: um modelo de estilo de thumb por arquivo: `title`, `description`, `method` (como a
+    imagem é feita; hoje só `quadros`, com quadros do vídeo), `composition`, `evidence`, as cores padrão e o layout
+    no cabeçalho, e as regras para o Claude no corpo;
   - `studies/<visão>.md`: o prompt de cada visão de estudo, com `name` e `description` no cabeçalho, mais o que dá
     para estudar: `subjects` (uma lista) ou `options: countries` (todos os países) com `default` (os já marcados) e,
     se quiser, `parameters` (os padrões dos números da tela) e `weights` (os pesos das sub-notas);

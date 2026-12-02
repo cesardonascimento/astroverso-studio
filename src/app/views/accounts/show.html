@@ -31,6 +31,48 @@
         {% endif %}
       </div>
     </div>
+    {% if channel.enabled %}
+    <div class="card mt-3">
+      <div class="card-header">
+        <h3 class="card-title">{{ icon("photo", "icon me-1") }}Identidade das thumbs</h3>
+        <div class="card-actions">
+          <a class="btn btn-sm" href="/accounts/{{ account.id }}/thumbnails">{{ icon("pencil", "icon me-1") }}{{ "Editar" if channel.style else "Definir" }}</a>
+        </div>
+      </div>
+      <div class="card-body">
+        {% if channel.style %}
+        <div class="mb-3">
+          <div class="text-secondary small">Modelo</div>
+          <div>{{ channel.style.title }}{% if channel.style.evidence == "inferido" %} <span class="badge bg-yellow-lt ms-1">inferido</span>{% endif %}</div>
+        </div>
+        <div class="mb-3">
+          <div class="text-secondary small mb-1">Cores</div>
+          <span class="color-swatch" style="background: {{ channel.form.text_color }}" title="Texto"></span>
+          <span class="color-swatch ms-1" style="background: {{ channel.form.highlight_color }}" title="Realce"></span>
+          <span class="color-swatch ms-1" style="background: {{ channel.form.accent_color }}" title="Destaque"></span>
+        </div>
+        {% if channel.has_logo %}
+        <div class="mb-3">
+          <div class="text-secondary small mb-1">Logo · {{ channel.logo_position_label }}</div>
+          <img class="channel-image" src="/accounts/{{ account.id }}/thumbnails/logo" alt="Logo">
+        </div>
+        {% endif %}
+        {% if channel.has_reference %}
+        <div class="mb-3">
+          <div class="text-secondary small mb-1">Referência</div>
+          <img class="channel-image" src="/accounts/{{ account.id }}/thumbnails/reference" alt="Thumb de referência">
+        </div>
+        {% endif %}
+        {% if channel.form.notes %}
+        <div class="text-secondary small">Notas</div>
+        <div style="white-space: pre-line">{{ channel.form.notes }}</div>
+        {% endif %}
+        {% else %}
+        <div class="text-secondary">Ainda sem identidade. Escolha um modelo para todas as thumbs deste canal saírem com a mesma cara.</div>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
   </div>
   <div class="col-lg-8">
     {% include "accounts/_plan.html" %}

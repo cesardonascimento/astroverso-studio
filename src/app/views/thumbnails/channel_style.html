@@ -1,0 +1,76 @@
+{% extends "layout.html" %}
+{% from "macros.html" import icon, image_field, network_logo %}
+{% block title %}Identidade das thumbs{% endblock %}
+{% block pretitle %}<div class="page-pretitle">Contas · {{ network_logo(account.network) }}{{ account.name }}</div>{% endblock %}
+{% block heading %}Identidade das thumbs{% endblock %}
+{% block subtitle %}O estilo que todas as thumbs deste canal seguem, para os vídeos terem a mesma cara.{% endblock %}
+{% block content %}
+{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+{% set defaults = {} %}
+{% for style in styles %}{% set _ = defaults.update({style.id: {"text": style.text_color, "highlight": style.highlight_color, "accent": style.accent_color}}) %}{% endfor %}
+{% set selected = form.style or (styles[0].id if styles else "") %}
+{% set first = defaults.get(selected, {"text": "#FFFFFF", "highlight": "#FFE500", "accent": "#E62117"}) %}
+<form method="post" action="/accounts/{{ account.id }}/thumbnails" enctype="multipart/form-data"
+      x-data="{ style: {{ selected | tojson | forceescape }}, defaults: {{ defaults | tojson | forceescape }},
+                text: {{ (form.text_color or first.text) | tojson | forceescape }},
+                highlight: {{ (form.highlight_color or first.highlight) | tojson | forceescape }},
+                accent: {{ (form.accent_color or first.accent) | tojson | forceescape }},
+                pick(id) { this.style = id; this.text = this.defaults[id].text; this.highlight = this.defaults[id].highlight; this.accent = this.defaults[id].accent; } }">
+  <div class="row g-4">
+    <div class="col-12">
+      <label class="form-label required">Modelo de estilo</label>
+      <div class="form-selectgroup form-selectgroup-boxes d-flex flex-column gap-2">
+        {% for style in styles %}
+        <label class="form-selectgroup-item flex-fill">
+          <input type="radio" name="style" value="{{ style.id }}" class="form-selectgroup-input" {% if style.id == selected %}checked{% endif %} @change="pick('{{ style.id }}')">
+          <span class="form-selectgroup-label d-flex align-items-start gap-3 p-3">
+            <span class="form-selectgroup-check"></span>
+            <span>
+              <strong>{{ style.title }}</strong>
+              {% if style.evidence == "inferido" %}<span class="badge bg-yellow-lt ms-1">inferido</span>{% endif %}
+              <span class="d-block text-secondary mt-1">{{ style.description }}</span>
+            </span>
+          </span>
+        </label>
+        {% endfor %}
+      </div>
+      <div class="form-hint mt-2">O modelo define a composição; as cores, o logo e as notas abaixo são do canal.</div>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label" for="text_color">Cor do texto</label>
+      <input type="color" class="form-control form-control-color" id="text_color" name="text_color" x-model="text">
+    </div>
+    <div class="col-md-4">
+      <label class="form-label" for="highlight_color">Cor de realce</label>
+      <input type="color" class="form-control form-control-color" id="highlight_color" name="highlight_color" x-model="highlight">
+      <div class="form-hint">A palavra de destaque do texto.</div>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label" for="accent_color">Cor de destaque</label>
+      <input type="color" class="form-control form-control-color" id="accent_color" name="accent_color" x-model="accent">
+      <div class="form-hint">Setas, círculos e contornos.</div>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label">Logo ou selo</label>
+      {{ image_field("logo", "/accounts/%d/thumbnails/logo" % account.id if channel.has_logo else "", "Aparece pequeno, num canto de todas as thumbs. PNG com fundo transparente fica melhor.") }}
+      <label class="form-label mt-3" for="logo_position">Posição do logo</label>
+      <select class="form-select" id="logo_position" name="logo_position">
+        {% for value, label in positions.items() %}<option value="{{ value }}" {% if value == form.logo_position %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label">Thumb de referência</label>
+      {{ image_field("reference", "/accounts/%d/thumbnails/reference" % account.id if channel.has_reference else "", "Uma thumb que inspira o estilo do canal. O Claude a usa como referência visual ao criar as thumbs.") }}
+    </div>
+    <div class="col-12">
+      <label class="form-label" for="notes">Notas do estilo</label>
+      <textarea class="form-control" id="notes" name="notes" rows="4" placeholder="ex.: sempre uma pergunta no texto, nada de emoji, fundo escuro">{{ form.notes }}</textarea>
+      <div class="form-hint">Regras do canal que o Claude segue em todas as thumbs.</div>
+    </div>
+  </div>
+  <div class="mt-4 d-flex justify-content-end gap-2">
+    <a class="btn" href="/accounts/{{ account.id }}">Voltar</a>
+    <button class="btn btn-primary">{{ icon("check", "icon me-1") }}Salvar</button>
+  </div>
+</form>
+{% endblock %}

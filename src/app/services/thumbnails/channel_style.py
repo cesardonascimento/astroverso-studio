@@ -1,0 +1,38 @@
+from dataclasses import dataclass, field
+from typing import BinaryIO
+
+LOGO_POSITIONS = {
+    "inferior-direito": "Canto inferior direito",
+    "inferior-esquerdo": "Canto inferior esquerdo",
+    "superior-direito": "Canto superior direito",
+    "superior-esquerdo": "Canto superior esquerdo",
+}
+IMAGE_TYPES = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp"}
+MAX_IMAGE_BYTES = 10 * 1024 * 1024
+CHANNEL_IMAGES = ("logo", "reference")
+
+
+class InvalidChannelStyle(ValueError):
+    pass
+
+
+@dataclass
+class ImageUpload:
+    file: BinaryIO
+    content_type: str
+
+
+@dataclass
+class ChannelStyleForm:
+    style: str = ""
+    text_color: str = ""
+    highlight_color: str = ""
+    accent_color: str = ""
+    logo_position: str = "inferior-direito"
+    notes: str = ""
+    images: dict[str, ImageUpload] = field(default_factory=dict)
+    removed: list[str] = field(default_factory=list)
+
+
+def channel_image_key(account_id: int, kind: str, extension: str) -> str:
+    return f"thumbnails/channels/{account_id}/{kind}.{extension}"
