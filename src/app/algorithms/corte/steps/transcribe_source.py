@@ -3,8 +3,7 @@ import json
 from app.algorithms.base import Step, StepContext, StepFailed
 from app.algorithms.corte.ensure_local_original import EnsureLocalOriginal
 from app.algorithms.corte.files import generation_dir, transcript_key
-from app.config import settings
-from app.dependencies import transcribe_audio, upload_file
+from app.dependencies import transcribe_audio, upload_file, whisper_choices
 from app.lib.ffmpeg import ExtractAudio
 from app.lib.media import Word
 from app.lib.youtube import FetchCaptions, VideoInfo
@@ -44,4 +43,4 @@ class TranscribeSource(Step):
         audio = ExtractAudio().execute(original, directory / "audio16k.wav")
         words = transcribe_audio().execute(audio, context.generation.source.get("language"))
         audio.unlink(missing_ok=True)
-        return f"whisper:{settings().whisper_model}", words
+        return f"whisper:{whisper_choices()[0].model}", words

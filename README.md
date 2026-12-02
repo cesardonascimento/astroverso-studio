@@ -302,8 +302,21 @@ No WSL2 com o Docker Desktop, basta o driver da NVIDIA no Windows.
 
 Depois, `STUDIO_GPU=nvidia` no `.env` e `./studio start` sobe o app com a GPU.
 
-A página **Configurações** mostra se o Whisper está em `CUDA` ou `CPU`. Com 4 GB de VRAM, use `WHISPER_MODEL=medium`
-ou `large-v3` (o tipo automático na GPU é `int8_float16`). Se a GPU falhar no meio, a transcrição continua na CPU.
+Com `WHISPER_MODEL=auto` (o padrão), o app escolhe o modelo, o dispositivo e a precisão pelo hardware que o
+container enxerga, na primeira transcrição, e mantém a escolha até reiniciar:
+
+| Hardware | Escolha | Base |
+|---|---|---|
+| GPU com compute capability ≥ 7.0 e ≥ 5500 MB de VRAM livres | `large-v3` em `float16` | 4525 MB no benchmark do faster-whisper (large-v2, mesmo tamanho, RTX 3070 Ti), mais folga |
+| GPU com ≥ 3500 MB livres | `large-v3` em `int8_float16` | 2926 MB no mesmo benchmark em `int8` |
+| GPU com ≥ 2000 MB livres | `medium` em `int8_float16` | inferido (sem número publicado) |
+| GPU com menos VRAM, compute capability abaixo de 7.0 ou sem GPU | CPU: `medium` em `int8` com ≥ 4000 MB de RAM livres e ≥ 8 núcleos; senão `small` em `int8` | `small` `int8` usa 1477 MB no benchmark de CPU do faster-whisper (i7-12700K, 8 threads); o `medium` é inferido |
+
+O `float16` e o `int8_float16` pedem compute capability ≥ 7.0 (documentação de quantização do CTranslate2). Fontes:
+[README do faster-whisper](https://github.com/SYSTRAN/faster-whisper) e
+[quantização do CTranslate2](https://opennmt.net/CTranslate2/quantization.html), lidas em 2026-12-02. A página
+**Configurações** mostra a GPU (com a compute capability), a RAM livre, os núcleos e a escolha do Whisper com o
+motivo. Se a GPU falhar no meio, a transcrição continua na CPU, com o modelo escolhido para a CPU.
 
 O recorte de pessoas também usa a GPU quando ela existe e escolhe o modelo pela VRAM livre; sem GPU, pela RAM livre
 (o BiRefNet na CPU chega a cerca de 7 GB de pico e 20 s por quadro; com pouca RAM, entram modelos menores).
@@ -335,11 +348,11 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
 | `DATABASE_*` | Endereço, porta, nome, usuário e senha do Postgres |
 | `S3_*` | Endereço, porta, bucket, chaves e pasta de dados do S3. A porta de `S3_ENDPOINT` é a mesma de `S3_PORT` |
 | `BACKUP_DIR` | Pasta dos backups diários do banco |
-| `WHISPER_MODEL` | Modelo de transcrição: `small`, `medium` ou `large-v3` |
+| `WHISPER_MODEL` | Modelo de transcrição: `auto` (pelo hardware) ou um modelo fixo (`small`, `medium`, `large-v3`...) |
 | `WHISPER_DEVICE` | `auto` (GPU se houver), `cuda` ou `cpu` |
 | `CUTOUT_MODEL` | Modelo de recorte de pessoas: `auto` (pelo hardware) ou um modelo do `rembg` (`birefnet-portrait`, `birefnet-general-lite`, `isnet-general-use`, `u2net_human_seg`...) |
 | `CUTOUT_DEVICE` | `auto` (GPU se houver), `cuda` ou `cpu` |
-| `WHISPER_COMPUTE_TYPE` | `auto` (`int8_float16` na GPU, `int8` na CPU) ou outro tipo do faster-whisper |
+| `WHISPER_COMPUTE_TYPE` | `auto` (pela tabela acima) ou um tipo do faster-whisper |
 | `YOUTUBE_COOKIES_FILE` | Cookies do navegador, se o YouTube pedir login. Vazio na maioria dos casos |
 
 ## Como desenvolver
@@ -449,8 +462,9 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   - **`lib/storage.py`:** `ObjectStream` e `FolderEntry`, os tipos que o S3 e o WebDAV devolvem iguais.
   - **`lib/media.py`:** `Word` e `Segment`, os tipos que circulam entre `lib/` e `ai/`.
   - **`lib/content`:** lê e grava os `.md` com cabeçalho (frontmatter).
-  - **`lib/hardware`:** o que o host tem: a GPU NVIDIA (nome, VRAM total e livre, pelo NVML; sem GPU devolve
-    `None`) e a RAM livre (`/proc/meminfo`, limitada pelo cgroup do container).
+  - **`lib/hardware`:** o que o host tem: a GPU NVIDIA (nome, VRAM total e livre e compute capability, pelo NVML;
+    sem GPU devolve `None`), a RAM livre (`/proc/meminfo`, limitada pelo cgroup do container) e os núcleos de CPU
+    disponíveis para o processo.
   - **`lib/backups`:** acha o backup mais novo da pasta (nome, tamanho e data).
   - **`lib/countries`:** a lista de países (código ISO 3166 e nome em português) usada nos mercados-alvo.
   - **`lib/trends`:** lê os feeds públicos do Google Trends (buscas em alta do país, com o volume e as notícias) e do
@@ -463,7 +477,9 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
     tokens por página). A chamada continua sozinha quando a API pausa a resposta e devolve as páginas vistas. Aceita
     imagens (`ImageInput`), enviadas antes do texto. O desvio para outro modelo numa recusa (`fallbacks`) só vai
     nos modelos que o aceitam (Fable, Opus 5 e 5.5, Sonnet 5.5); o Haiku não tem.
-  - **`ai/whisper`:** transcrição com tempo por palavra (faster-whisper), na GPU quando houver.
+  - **`ai/whisper`:** transcrição com tempo por palavra (faster-whisper). `ResolveWhisperModel` escolhe modelo,
+    dispositivo e precisão pelo hardware (tabela em **GPU NVIDIA para o Whisper**); `TranscribeAudio` recebe a
+    escolha e a da CPU, usada se a GPU falhar.
   - **`ai/cutout`:** recorte de pessoas com o `rembg`. `ResolveCutoutModel` escolhe o modelo pela VRAM livre (GPU) ou
     pela RAM livre (CPU), numa tabela com o pico de memória de cada modelo; `RemoveBackground` carrega a sessão uma
     vez, recorta, devolve a pessoa cortada nas bordas com a fração da imagem que ela ocupa e, se a GPU falhar, refaz

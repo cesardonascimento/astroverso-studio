@@ -10,6 +10,7 @@ class GpuInfo:
     name: str
     total_mb: int
     free_mb: int
+    capability: tuple[int, int] | None = None
 
 
 class DetectGpu:
@@ -25,8 +26,16 @@ class DetectGpu:
             memory = pynvml.nvmlDeviceGetMemoryInfo(handle)
             name = pynvml.nvmlDeviceGetName(handle)
             return GpuInfo(name=name.decode() if isinstance(name, bytes) else name,
-                           total_mb=memory.total // MEGABYTE, free_mb=memory.free // MEGABYTE)
+                           total_mb=memory.total // MEGABYTE, free_mb=memory.free // MEGABYTE,
+                           capability=self._capability(handle))
         except pynvml.NVMLError:
             return None
         finally:
             pynvml.nvmlShutdown()
+
+    def _capability(self, handle) -> tuple[int, int] | None:
+        try:
+            major, minor = pynvml.nvmlDeviceGetCudaComputeCapability(handle)
+        except pynvml.NVMLError:
+            return None
+        return int(major), int(minor)

@@ -6,6 +6,7 @@ from app.ai.claude import CheckClaudeKey
 from app.controllers.database import DatabaseSession
 from app.controllers.flash import redirect_with_flash
 from app.controllers.templates import templates
+from app.dependencies import cutout_choice, whisper_choices
 from app.lib.countries import ListCountries
 from app.services.media_providers import ListMediaProviders
 from app.services.mirror import CheckMirrorConnection, DescribeMirror, MirrorNotConfigured, QueueMirrorRun
@@ -24,7 +25,8 @@ def page(request: Request, session: Session, values: StudioSettings, error: str 
     return templates.TemplateResponse(request, "settings/index.html", {
         "providers": ListMediaProviders(session).execute(),
         "catalog": CATALOG, "values": values.model_dump(), "mask": mask, "models": MODELS, "error": error,
-        "countries": ListCountries().execute(), "machine": DescribeSettings().execute(),
+        "countries": ListCountries().execute(),
+        "machine": DescribeSettings().execute(whisper_choices()[0], cutout_choice()),
         "mirror": DescribeMirror(session).execute()}, status_code=status_code)
 
 

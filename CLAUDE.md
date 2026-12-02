@@ -70,8 +70,11 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
   Desktop): instala o motor e o toolkit da NVIDIA, cria o `.env`, testa a GPU num container e sobe tudo. O S3 fica
   sempre num disco Linux; o banco, num volume. Sem Windows nativo.
 - **Docker como comando:** o `./studio` só chama `docker` e `docker compose`; o Podman funciona pelo `podman-docker`.
-- **Whisper na GPU NVIDIA** (faster-whisper com CUDA): a GPU entra pelo `compose.gpu.yaml` (formato do Docker). Com 4 GB de VRAM, `medium` ou
-  `large-v3` em `int8_float16`; sem GPU, CPU em `int8`.
+- **IA escolhida pelo hardware:** o Whisper (faster-whisper com CUDA) e o recorte ficam em `auto` e escolhem modelo,
+  dispositivo e precisão pelo que o container enxerga (`lib/hardware`: VRAM livre, compute capability, RAM livre,
+  núcleos). As tabelas ficam em `ai/whisper/resolve_whisper_model.py` e `ai/cutout/resolve_cutout_model.py`, com a
+  fonte de cada número no README (o que não tem fonte fica marcado como inferido). A GPU entra pelo
+  `compose.gpu.yaml`.
 - **Só a API da Anthropic** para o Claude.
 
 ## Camadas do app
@@ -217,6 +220,8 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
   mudar, o que foi cifrado com o antigo é ignorado (com um aviso no log) e precisa ser digitado de novo.
 - Na subida, o app copia do `.env` para o banco as configurações que ainda não estão lá (instalações antigas). Uma
   vez no banco, mudar a linha no `.env` não tem efeito: o valor vale pela tela.
+- A escolha do Whisper e do recorte fica em cache (`lru_cache` em `dependencies`): medida de novo a cada transcrição,
+  a VRAM ocupada pelo próprio modelo carregado faria escolher outro e carregar um segundo modelo.
 - O `faster-whisper` depende do `onnxruntime` de CPU, que ocupa o mesmo módulo do `onnxruntime-gpu` e tira o CUDA do
   recorte. O `Containerfile` desinstala o de CPU e reinstala o de GPU, e o build confere o `CUDAExecutionProvider`.
 - O `onnxruntime-gpu` fica abaixo da 1.27: as versões novas usam CUDA 13, e as bibliotecas CUDA da imagem (do pip,
