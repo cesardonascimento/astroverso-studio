@@ -7,11 +7,15 @@
 {% block content %}
 <form method="post" action="/generations" x-data="{ algorithm: '{{ values.get('algorithm', algorithms[0].id) }}', step: 1 }">
   {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
-  <ul class="steps steps-counter mb-4">
-    <li class="step-item" :class="{ active: step === 1 }"><a href="#" @click.prevent="step = 1">Algoritmo</a></li>
-    <li class="step-item" :class="{ active: step === 2 }"><a href="#" @click.prevent="step = 2">Pedido</a></li>
-    <li class="step-item" :class="{ active: step === 3 }"><a href="#" @click.prevent="step = 3">Redes e estratégias</a></li>
-  </ul>
+  <div class="card mb-4">
+    <div class="card-body">
+      <ul class="steps steps-counter my-0">
+        <li class="step-item" :class="{ active: step === 1 }"><a href="#" @click.prevent="step = 1">Algoritmo</a></li>
+        <li class="step-item" :class="{ active: step === 2 }"><a href="#" @click.prevent="step = 2">Pedido</a></li>
+        <li class="step-item" :class="{ active: step === 3 }"><a href="#" @click.prevent="step = 3">Redes e estratégias</a></li>
+      </ul>
+    </div>
+  </div>
 
   <div x-show="step === 1">
     <div class="row row-cards">

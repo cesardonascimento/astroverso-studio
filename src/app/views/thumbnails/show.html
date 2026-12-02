@@ -2,8 +2,14 @@
 {% from "macros.html" import icon, network_logo, state_badge %}
 {% block title %}{{ thumbnail.title or "Thumb" }}{% endblock %}
 {% block pretitle %}<div class="page-pretitle">Thumbs{% if thumbnail.account %} · {{ network_logo(thumbnail.account.network) }}{{ thumbnail.account.name }}{% endif %}</div>{% endblock %}
-{% block heading %}{{ thumbnail.title or "Thumb %d" % thumbnail.id }} {{ state_badge(thumbnail.state) }}{% endblock %}
+{% block heading %}{{ thumbnail.title or "Thumb %d" % thumbnail.id }}{% endblock %}
 {% block subtitle %}As variantes da thumb deste vídeo: escolha uma e baixe.{% endblock %}
+{% block actions %}
+<div class="d-flex gap-2 align-items-center">
+  {% if thumbnail.cost_usd %}<span class="badge bg-secondary-lt" title="Custo da IA">US$ {{ "%.3f" | format(thumbnail.cost_usd) }}</span>{% endif %}
+  {{ state_badge(thumbnail.state) }}
+</div>
+{% endblock %}
 {% block content %}
 {% include "thumbnails/_progress.html" %}
 {% set version = thumbnail.version %}
