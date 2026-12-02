@@ -83,3 +83,23 @@
 {% macro country_flag(code) -%}
 <span class="country-flag me-1">{{ code | flag }}</span>
 {%- endmacro %}
+
+{% macro image_field(name, current_url="", hint="") -%}
+<div x-data="imageField({{ current_url | tojson | forceescape }})">
+  <input type="file" name="{{ name }}" accept="image/png,image/jpeg,image/webp" class="d-none" x-ref="input" @change="chosen()">
+  <template x-if="removed"><input type="hidden" name="removed" value="{{ name }}"></template>
+  <div class="image-field" tabindex="0" @paste="paste($event)" @click="$refs.input.click()"
+       @keydown.enter.prevent="$refs.input.click()" @dragover.prevent @drop.prevent="drop($event)">
+    <img x-show="preview" :src="preview" alt="">
+    <div class="text-secondary" x-show="!preview">
+      {{ icon("photo", "icon icon-lg mb-2") }}
+      <div>Clique aqui e cole (Ctrl+V), arraste ou escolha uma imagem</div>
+      <div class="small">PNG, JPG ou WebP, até 10 MB</div>
+    </div>
+  </div>
+  <div class="d-flex align-items-center gap-2 mt-2">
+    {% if hint %}<div class="form-hint flex-fill">{{ hint }}</div>{% endif %}
+    <button type="button" class="btn btn-ghost-danger btn-sm ms-auto" x-show="preview" @click="clear()">{{ icon("trash", "icon me-1") }}Remover</button>
+  </div>
+</div>
+{%- endmacro %}

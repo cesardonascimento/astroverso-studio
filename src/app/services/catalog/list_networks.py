@@ -17,7 +17,7 @@ class ListNetworks:
                        max_duration_s=int(meta.get("max_duration_s", 60)), hashtags=str(meta.get("hashtags", "")),
                        caption=str(meta.get("caption", "")), subtitle_preset=str(meta.get("subtitle_preset", "")),
                        layout=str(meta.get("layout", "auto")), guidance=document.body,
-                       setup=self._setup(path.parent / "setup.md"),
+                       setup=self._setup(path.parent / "setup.md"), thumbnails=bool(meta.get("thumbnails", False)),
                        strategies=ListStrategies().execute(network_id))
 
     def _setup(self, path) -> str:

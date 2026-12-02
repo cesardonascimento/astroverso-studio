@@ -12,6 +12,7 @@ from app.services.accounts import (AccountForm, ArchiveAccount, GetAccount, Inva
 from app.services.catalog import ListNetworks
 from app.services.growth import AdvanceAccountPlan, DescribePlanProgress, GetAccountPlans
 from app.services.strategies import RenderMarkdown
+from app.services.thumbnails import DescribeChannelStyle
 
 router = APIRouter()
 
@@ -62,8 +63,9 @@ def create(request: Request, session: DatabaseSession, network: str = Form(""), 
 @router.get("/accounts/{account_id}", response_class=HTMLResponse)
 def show(request: Request, account_id: int, session: DatabaseSession):
     plans = GetAccountPlans(session).execute(account_id)
+    account = load(session, account_id)
     return templates.TemplateResponse(request, "accounts/show.html", {
-        "account": load(session, account_id), "plans": plans,
+        "account": account, "plans": plans, "channel": DescribeChannelStyle().execute(account),
         "progress": DescribePlanProgress(session).execute(plans.active),
         "networks": {network.id: network.name for network in ListNetworks().execute()},
         "countries": {country.code: country.name for country in ListCountries().execute()}})

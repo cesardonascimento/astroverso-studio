@@ -23,6 +23,7 @@ class Network:
     layout: str
     guidance: str
     setup: str = ""
+    thumbnails: bool = False
     strategies: list[Strategy] = field(default_factory=list)
 
 
@@ -31,6 +32,21 @@ class SubtitlePreset:
     name: str
     description: str
     style: SubtitleStyle
+
+
+@dataclass
+class ThumbnailStyle:
+    id: str
+    title: str
+    description: str
+    method: str
+    composition: str
+    evidence: str
+    text_color: str
+    highlight_color: str
+    accent_color: str
+    layout: dict
+    guidance: str
 
 
 AUTO_STRATEGY = "auto"
