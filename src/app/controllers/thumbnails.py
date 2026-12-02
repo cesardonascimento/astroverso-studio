@@ -16,6 +16,7 @@ from app.services.thumbnails import (CHANNEL_IMAGES, LOGO_POSITIONS, ChannelStyl
                                      FindSourceVideos, GetThumbnail, ImageUpload, InvalidChannelStyle,
                                      InvalidThumbnail, ListThumbnailChannels, ListThumbnails, OpenChannelImage,
                                      OpenThumbnailFrame, OpenThumbnailImage, RenderChannelPreview,
+                                     RenderStylePreview,
                                      RequestStyleSuggestion, RequestVariantEdit, RequestVariantRevision,
                                      RetryThumbnail, SaveChannelStyle, SendThumbnail, TakeEdit, ThumbnailRequest,
                                      VariantEdit)
@@ -133,6 +134,15 @@ def index(request: Request, session: DatabaseSession):
 @router.get("/thumbnails/new", response_class=HTMLResponse)
 def new(request: Request, session: DatabaseSession, account_id: int | None = None):
     return thumbnail_form(request, session, ThumbnailRequest(account_id=account_id))
+
+
+@router.get("/thumbnails/styles/{style_id}/preview.jpg")
+def style_preview(style_id: str):
+    try:
+        image = RenderStylePreview().execute({"style": style_id})
+    except LookupError as error:
+        raise HTTPException(404, str(error)) from error
+    return Response(image, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=3600"})
 
 
 @router.get("/thumbnails/sources", response_class=HTMLResponse)

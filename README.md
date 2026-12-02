@@ -140,8 +140,8 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
   **Usar sugestão** preenche o formulário para conferir e salvar.
 - **Thumbs:** thumbs de vídeos longos do YouTube, no menu do topo. O pedido leva o vídeo (do acervo, por envio,
   que entra na pasta `thumbs/` do acervo, ou por link do YouTube), o canal (opcional: com ele, vale a identidade do
-  canal; sem ele, um modelo de estilo), a thumb de referência (opcional, só para esse pedido), o título e as
-  instruções. Na fila, o studio baixa o vídeo, transcreve o vídeo inteiro (legenda do YouTube ou Whisper), e o
+  canal; sem ele, um modelo de estilo, escolhido entre cards com a prévia renderizada de cada um), a thumb de
+  referência (opcional, só para esse pedido), o título e as instruções. Na fila, o studio baixa o vídeo, transcreve o vídeo inteiro (legenda do YouTube ou Whisper), e o
   Claude vê folhas de contato do vídeo todo, a transcrição, o estilo e a referência para entender o assunto, o
   sentimento e o gancho e propor 3 variantes (texto e momentos). Em volta de cada momento saem 5 quadros; os 3 mais
   nítidos vão ao Claude, que escolhe o melhor. A pessoa é recortada, e cada variante é montada no tamanho da rede

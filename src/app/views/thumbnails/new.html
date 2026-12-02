@@ -45,12 +45,27 @@
       <img class="thumbnail-preview mt-3" x-show="channel === '{{ item.account.id }}'" x-cloak src="/accounts/{{ item.account.id }}/thumbnails/preview.jpg" alt="Prévia de {{ item.account.name }}" loading="lazy">
       {% endfor %}
     </div>
-    <div class="col-md-6" x-show="!channel" {% if form.account_id %}x-cloak{% endif %}>
-      <label class="form-label required" for="style">Modelo de estilo</label>
-      <select class="form-select" id="style" name="style">
-        {% for style in styles %}<option value="{{ style.id }}" {% if style.id == form.style %}selected{% endif %}>{{ style.title }}</option>{% endfor %}
-      </select>
-      <div class="form-hint">Sem canal, a thumb usa as cores e a fonte do modelo.</div>
+    <div class="col-12" x-show="!channel" {% if form.account_id %}x-cloak{% endif %}>
+      <label class="form-label required">Modelo de estilo</label>
+      {% set selected = form.style or (styles[0].id if styles else "") %}
+      <div class="row g-3">
+        {% for style in styles %}
+        <div class="col-md-4">
+          <label class="form-imagecheck mb-0 w-100 h-100">
+            <input class="form-imagecheck-input" type="radio" name="style" value="{{ style.id }}" {% if style.id == selected %}checked{% endif %}>
+            <span class="form-imagecheck-figure d-block h-100">
+              <img class="form-imagecheck-image thumbnail-preview" src="/thumbnails/styles/{{ style.id }}/preview.jpg" alt="Prévia de {{ style.title }}" loading="lazy">
+              <span class="d-block p-3">
+                <strong>{{ style.title }}</strong>
+                {% if style.evidence == "inferido" %}<span class="badge bg-yellow-lt ms-1">inferido</span>{% endif %}
+                <span class="d-block text-secondary small mt-1">{{ style.description }}</span>
+              </span>
+            </span>
+          </label>
+        </div>
+        {% endfor %}
+      </div>
+      <div class="form-hint mt-2">Sem canal, a thumb usa as cores e a fonte do modelo. A prévia usa um texto e uma silhueta de exemplo.</div>
     </div>
     <div class="col-md-6">
       <label class="form-label" for="title">Título do vídeo</label>

@@ -167,3 +167,13 @@ def test_failed_research_shows_the_error(client, session, channel, database_url,
     session.expire_all()
     assert session.get(Account, channel).thumbnail_style["suggestion"]["state"] == "failed"
     assert "chave recusada" in client.get(f"/accounts/{channel}/thumbnails").text
+
+
+def test_each_style_has_a_preview_on_the_new_thumbnail_page(client, test_bucket):
+    page = client.get("/thumbnails/new").text
+    for style in ListThumbnailStyles().execute():
+        assert f"/thumbnails/styles/{style.id}/preview.jpg" in page
+        response = client.get(f"/thumbnails/styles/{style.id}/preview.jpg")
+        assert response.headers["content-type"] == "image/jpeg"
+        assert Image.open(io.BytesIO(response.content)).size == (1280, 720)
+    assert client.get("/thumbnails/styles/nao-existe/preview.jpg").status_code == 404
