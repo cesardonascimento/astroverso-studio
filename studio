@@ -22,15 +22,15 @@ run_tests() {
   set -a
   . ./.env
   set +a
-  podman build -q --target test -t studio-test src >/dev/null
+  podman build -q --target test -t astroverso-studio-test src >/dev/null
   podman run --rm --network host --env-file .env \
     -e DATABASE_HOST="$(echo "$DATABASE_HOST" | sed 's#^db$#127.0.0.1#')" \
     -e S3_ENDPOINT="$(echo "$S3_ENDPOINT" | sed 's#//s3:#//127.0.0.1:#')" \
-    -v .:/repo:z -w /repo/src studio-test python -m pytest -q "$@"
+    -v .:/repo:z -w /repo/src astroverso-studio-test python -m pytest -q "$@"
 }
 
 show_status() {
-  podman ps -a --filter name=astroverso-studio_ --format '{{.Names}}\t{{.Status}}\t{{.Ports}}'
+  podman ps -a --filter name=astroverso-studio --format '{{.Names}}\t{{.Status}}\t{{.Ports}}'
   code=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$(env_value STUDIO_PORT)/health" || true)
   echo "health: $code"
 }
@@ -48,7 +48,7 @@ case "$command" in
   stop) compose down ;;
   restart) compose up -d --force-recreate studio ;;
   update) git pull && compose up -d --build --force-recreate studio ;;
-  logs) podman logs -f --tail 100 astroverso-studio_studio_1 ;;
+  logs) podman logs -f --tail 100 astroverso-studio ;;
   status) show_status ;;
   test) run_tests "$@" ;;
   *)

@@ -152,7 +152,8 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
 
 - A máquina atual também roda o Astroverso: **nunca mexer em containers, redes, unidades ou pastas
   `astroverso-server*`, `astroverso-dotfiles*` e `astroverso-devenv`, nem em `~/.astroverso`**. O studio é
-  `astroverso-studio*` (nome da pasta, usado pelo compose). Testes usam nomes `claude-teste-*`, outra rede e outras
+  `astroverso-studio*`: os containers `astroverso-studio`, `astroverso-studio-db` e `astroverso-studio-s3`, a imagem
+  de teste `astroverso-studio-test` e a rede e o volume do compose. Testes usam nomes `claude-teste-*`, outra rede e outras
   portas, e removem tudo no fim.
 - `sudo` não funciona na sessão do Claude (sem TTY): comandos com `sudo` o usuário roda num terminal (`! <comando>`).
 - Não pedir nem aceitar segredos (tokens, senhas, chave da API) no chat: eles entram pela tela de Configurações

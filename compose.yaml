@@ -2,6 +2,7 @@ name: astroverso-studio
 
 services:
   db:
+    container_name: astroverso-studio-db
     profiles: [storage]
     image: docker.io/library/postgres:17-alpine
     restart: unless-stopped
@@ -22,6 +23,7 @@ services:
       retries: 10
 
   s3:
+    container_name: astroverso-studio-s3
     profiles: [storage]
     image: docker.io/versity/versitygw:v1.11.0
     restart: unless-stopped
@@ -36,6 +38,7 @@ services:
       - "${STORAGE_BIND_ADDRESS}:${S3_PORT}:${S3_PORT}"
 
   studio:
+    container_name: astroverso-studio
     profiles: [studio]
     build: ./src
     restart: unless-stopped
