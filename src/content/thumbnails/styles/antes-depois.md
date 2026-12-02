@@ -1,7 +1,8 @@
 ---
 title: Antes e depois
 description: A imagem dividida em duas metades que contrastam, com uma seta ou um sinal entre elas e uma palavra em cada lado
-method: quadros
+algorithms: [quadros]
+font: Bebas Neue
 composition: antes-depois
 evidence: inferido
 person_side: center

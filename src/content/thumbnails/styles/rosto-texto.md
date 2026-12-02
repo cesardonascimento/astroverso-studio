@@ -1,7 +1,8 @@
 ---
 title: Rosto e texto
 description: Uma pessoa recortada em close de um lado, com expressão forte, e um texto curto e grande do outro
-method: quadros
+algorithms: [quadros]
+font: Anton
 composition: rosto-texto
 evidence: inferido
 person_side: right

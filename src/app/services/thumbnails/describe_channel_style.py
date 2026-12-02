@@ -19,7 +19,8 @@ class DescribeChannelStyle:
     def execute(self, account: Account) -> ChannelStyle:
         saved = account.thumbnail_style or {}
         style = self._style(saved.get("style", ""))
-        form = ChannelStyleForm(style=style.id if style else "", text_color=saved.get("text_color", ""),
+        form = ChannelStyleForm(style=style.id if style else "", font=saved.get("font", ""),
+                                text_color=saved.get("text_color", ""),
                                 highlight_color=saved.get("highlight_color", ""),
                                 accent_color=saved.get("accent_color", ""),
                                 logo_position=saved.get("logo_position", "inferior-direito"),
@@ -30,7 +31,7 @@ class DescribeChannelStyle:
 
     def _enabled(self, network: str) -> bool:
         try:
-            return GetNetwork().execute(network).thumbnails
+            return GetNetwork().execute(network).thumbnail is not None
         except LookupError:
             return False
 

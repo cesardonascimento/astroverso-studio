@@ -1,7 +1,8 @@
 ---
 title: Montagem
 description: A pessoa recortada sobre um fundo montado com o objeto ou o lugar do assunto, com um texto curto e um elemento de destaque
-method: quadros
+algorithms: [quadros]
+font: Archivo Black
 composition: montagem
 evidence: inferido
 person_side: left

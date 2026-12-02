@@ -257,3 +257,12 @@ select:disabled,
   max-height: 8rem;
   border-radius: var(--tblr-border-radius);
 }
+
+.thumbnail-preview {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: var(--tblr-border-radius);
+  background: var(--tblr-bg-surface-secondary);
+}

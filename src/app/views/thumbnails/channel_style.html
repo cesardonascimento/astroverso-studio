@@ -6,6 +6,12 @@
 {% block subtitle %}O estilo que todas as thumbs deste canal seguem, para os vídeos terem a mesma cara.{% endblock %}
 {% block content %}
 {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+{% if channel.style %}
+<details class="card card-body mb-4">
+  <summary class="text-secondary">{{ icon("photo", "icon me-1") }}Prévia da identidade salva</summary>
+  <img class="thumbnail-preview mt-3" src="/accounts/{{ account.id }}/thumbnails/preview.jpg" alt="Prévia da thumb">
+</details>
+{% endif %}
 {% set defaults = {} %}
 {% for style in styles %}{% set _ = defaults.update({style.id: {"text": style.text_color, "highlight": style.highlight_color, "accent": style.accent_color}}) %}{% endfor %}
 {% set selected = form.style or (styles[0].id if styles else "") %}
@@ -36,6 +42,15 @@
       </div>
       <div class="form-hint mt-2">O modelo define a composição; as cores, o logo e as notas abaixo são do canal.</div>
     </div>
+    <div class="col-md-6">
+      <label class="form-label" for="font">Fonte</label>
+      <select class="form-select" id="font" name="font">
+        <option value="">A do modelo</option>
+        {% for font in fonts %}<option value="{{ font.name }}" {% if font.name == form.font %}selected{% endif %}>{{ font.name }}</option>{% endfor %}
+      </select>
+      <div class="form-hint">Fontes livres de <code>content/thumbnails/fonts/</code>.</div>
+    </div>
+    <div class="col-md-6"></div>
     <div class="col-md-4">
       <label class="form-label" for="text_color">Cor do texto</label>
       <input type="color" class="form-control form-control-color" id="text_color" name="text_color" x-model="text">

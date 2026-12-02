@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Form, HTTPException, Request, UploadFile
-from fastapi.responses import HTMLResponse, StreamingResponse
+from fastapi.responses import HTMLResponse, Response, StreamingResponse
 from sqlalchemy.orm import Session
 
 from app.controllers.database import DatabaseSession
@@ -7,9 +7,10 @@ from app.controllers.flash import redirect_with_flash
 from app.controllers.templates import templates
 from app.models import Account
 from app.services.accounts import GetAccount
-from app.services.catalog import ListThumbnailStyles
+from app.services.catalog import ListThumbnailFonts, ListThumbnailStyles
 from app.services.thumbnails import (CHANNEL_IMAGES, LOGO_POSITIONS, ChannelStyleForm, DescribeChannelStyle,
-                                     ImageUpload, InvalidChannelStyle, OpenChannelImage, SaveChannelStyle)
+                                     ImageUpload, InvalidChannelStyle, OpenChannelImage, RenderChannelPreview,
+                                     SaveChannelStyle)
 
 router = APIRouter()
 
@@ -28,6 +29,7 @@ def editor(request: Request, account: Account, form: ChannelStyleForm, error: st
            status_code: int = 200):
     return templates.TemplateResponse(request, "thumbnails/channel_style.html", {
         "account": account, "form": form, "error": error, "styles": ListThumbnailStyles().execute(),
+        "fonts": ListThumbnailFonts().execute(),
         "positions": LOGO_POSITIONS, "channel": DescribeChannelStyle().execute(account)}, status_code=status_code)
 
 
@@ -44,19 +46,28 @@ def edit(request: Request, account_id: int, session: DatabaseSession):
 
 
 @router.post("/accounts/{account_id}/thumbnails")
-def save(request: Request, account_id: int, session: DatabaseSession, style: str = Form(""),
+def save(request: Request, account_id: int, session: DatabaseSession, style: str = Form(""), font: str = Form(""),
          text_color: str = Form(""), highlight_color: str = Form(""), accent_color: str = Form(""),
          logo_position: str = Form("inferior-direito"), notes: str = Form(""), logo: UploadFile | None = None,
          reference: UploadFile | None = None, removed: list[str] = Form([])):
     account = load(session, account_id)
     uploads = {"logo": image_upload(logo), "reference": image_upload(reference)}
-    form = ChannelStyleForm(style, text_color, highlight_color, accent_color, logo_position, notes,
+    form = ChannelStyleForm(style, font, text_color, highlight_color, accent_color, logo_position, notes,
                             {kind: image for kind, image in uploads.items() if image}, removed)
     try:
         SaveChannelStyle(session).execute(account_id, form)
     except InvalidChannelStyle as error:
         return editor(request, account, form, str(error), 422)
     return redirect_with_flash(request, f"/accounts/{account_id}", "Identidade das thumbs salva.")
+
+
+@router.get("/accounts/{account_id}/thumbnails/preview.jpg")
+def preview(account_id: int, session: DatabaseSession):
+    try:
+        image = RenderChannelPreview().execute(load(session, account_id))
+    except LookupError as error:
+        raise HTTPException(404, str(error)) from error
+    return Response(image, media_type="image/jpeg", headers={"Cache-Control": "no-cache"})
 
 
 @router.get("/accounts/{account_id}/thumbnails/{kind}")

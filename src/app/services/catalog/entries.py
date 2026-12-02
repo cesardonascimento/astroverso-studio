@@ -1,4 +1,5 @@
 from dataclasses import dataclass, field
+from pathlib import Path
 
 from app.lib.ffmpeg import SubtitleStyle
 
@@ -9,6 +10,16 @@ class Strategy:
     name: str
     description: str
     text: str
+
+
+@dataclass
+class ThumbnailSpec:
+    width: int
+    height: int
+    min_width: int
+    max_bytes: int
+    formats: list[str]
+    guidance: str
 
 
 @dataclass
@@ -23,7 +34,7 @@ class Network:
     layout: str
     guidance: str
     setup: str = ""
-    thumbnails: bool = False
+    thumbnail: ThumbnailSpec | None = None
     strategies: list[Strategy] = field(default_factory=list)
 
 
@@ -35,11 +46,18 @@ class SubtitlePreset:
 
 
 @dataclass
+class ThumbnailFont:
+    name: str
+    path: Path
+
+
+@dataclass
 class ThumbnailStyle:
     id: str
     title: str
     description: str
-    method: str
+    algorithms: list[str]
+    font: str
     composition: str
     evidence: str
     text_color: str

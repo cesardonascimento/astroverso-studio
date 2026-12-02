@@ -25,6 +25,7 @@ class ImageUpload:
 @dataclass
 class ChannelStyleForm:
     style: str = ""
+    font: str = ""
     text_color: str = ""
     highlight_color: str = ""
     accent_color: str = ""

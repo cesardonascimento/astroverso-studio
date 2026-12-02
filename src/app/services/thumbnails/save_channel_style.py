@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from app.dependencies import delete_object, upload_file
 from app.models import Account
 from app.services.accounts import GetAccount
-from app.services.catalog import GetNetwork, GetThumbnailStyle
+from app.services.catalog import GetNetwork, GetThumbnailFont, GetThumbnailStyle
 from app.services.thumbnails.channel_style import (CHANNEL_IMAGES, IMAGE_TYPES, LOGO_POSITIONS, MAX_IMAGE_BYTES,
                                                    ChannelStyleForm, ImageUpload, InvalidChannelStyle,
                                                    channel_image_key)
@@ -19,12 +19,13 @@ class SaveChannelStyle:
 
     def execute(self, account_id: int, form: ChannelStyleForm) -> Account:
         account = GetAccount(self.session).execute(account_id)
-        if not GetNetwork().execute(account.network).thumbnails:
+        if GetNetwork().execute(account.network).thumbnail is None:
             raise InvalidChannelStyle("esta rede não usa thumbs")
         try:
             style = GetThumbnailStyle().execute(form.style)
         except LookupError as error:
             raise InvalidChannelStyle("escolha um modelo de estilo") from error
+        font = self._font(form.font, style.font)
         if form.logo_position not in LOGO_POSITIONS:
             raise InvalidChannelStyle("posição do logo desconhecida")
         saved = dict(account.thumbnail_style or {})
@@ -33,13 +34,19 @@ class SaveChannelStyle:
                 saved[f"{kind}_key"] = self._store(account.id, kind, form.images[kind], saved.get(f"{kind}_key"))
             elif kind in form.removed and saved.get(f"{kind}_key"):
                 delete_object().execute(saved.pop(f"{kind}_key"))
-        saved.update(style=style.id, logo_position=form.logo_position, notes=form.notes.strip(),
+        saved.update(style=style.id, font=font, logo_position=form.logo_position, notes=form.notes.strip(),
                      text_color=self._color(form.text_color, style.text_color, "do texto"),
                      highlight_color=self._color(form.highlight_color, style.highlight_color, "de realce"),
                      accent_color=self._color(form.accent_color, style.accent_color, "de destaque"))
         account.thumbnail_style = saved
         self.session.flush()
         return account
+
+    def _font(self, name: str, default: str) -> str:
+        try:
+            return GetThumbnailFont().execute(name.strip() or default).name
+        except LookupError as error:
+            raise InvalidChannelStyle(str(error)) from error
 
     def _color(self, value: str, default: str, name: str) -> str:
         color = value.strip() or default

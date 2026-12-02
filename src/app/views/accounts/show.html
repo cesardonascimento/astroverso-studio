@@ -41,9 +41,10 @@
       </div>
       <div class="card-body">
         {% if channel.style %}
+        <img class="thumbnail-preview mb-3" src="/accounts/{{ account.id }}/thumbnails/preview.jpg" alt="Prévia da thumb">
         <div class="mb-3">
           <div class="text-secondary small">Modelo</div>
-          <div>{{ channel.style.title }}{% if channel.style.evidence == "inferido" %} <span class="badge bg-yellow-lt ms-1">inferido</span>{% endif %}</div>
+          <div>{{ channel.style.title }} · {{ channel.form.font or channel.style.font }}{% if channel.style.evidence == "inferido" %} <span class="badge bg-yellow-lt ms-1">inferido</span>{% endif %}</div>
         </div>
         <div class="mb-3">
           <div class="text-secondary small mb-1">Cores</div>
