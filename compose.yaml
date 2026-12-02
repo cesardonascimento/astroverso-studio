@@ -12,7 +12,7 @@ services:
       PGPORT: ${DATABASE_PORT}
       TZ: ${TZ}
     volumes:
-      - ${DATABASE_DATA_DIR}:/var/lib/postgresql/data:Z
+      - db_data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DATABASE_USER} -d ${DATABASE_NAME}"]
       interval: 10s
@@ -23,7 +23,6 @@ services:
     container_name: astroverso-studio-s3
     image: docker.io/versity/versitygw:v1.11.0
     restart: unless-stopped
-    user: "${S3_RUN_AS}"
     command: ["--port", ":${S3_PORT}", "posix", "/data"]
     environment:
       ROOT_ACCESS_KEY: ${S3_ACCESS_KEY}
@@ -38,11 +37,13 @@ services:
     restart: unless-stopped
     env_file: .env
     volumes:
-      - ${WORK_DATA_DIR}:/data/work:Z
+      - work_data:/data/work
       - ./src/content:/app/content:z
       - whisper_models:/root/.cache/huggingface
     ports:
       - "${STUDIO_PORT}:8080"
 
 volumes:
+  db_data:
+  work_data:
   whisper_models:

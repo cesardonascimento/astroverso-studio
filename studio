@@ -61,7 +61,7 @@ case "$command" in
 Uso: ./studio <comando>
 
   start     sobe tudo (banco, S3 e app)
-  stop      para tudo (os dados ficam em ./data/)
+  stop      para tudo (os dados ficam)
   restart   recria o app, relendo o .env
   update    git pull, refaz a imagem e recria o app
   logs      acompanha os logs do app

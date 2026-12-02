@@ -234,7 +234,7 @@ Linux com Docker (Engine com o plugin `compose`, ou o Docker Desktop no WSL2) ou
 
 ```bash
 cp .env.example .env                       # troque todos os toBeModified
-mkdir -p data/db data/s3 data/work
+mkdir -p storage
 ./studio start
 ```
 
@@ -249,7 +249,7 @@ da Anthropic (https://console.anthropic.com → API Keys).
 | Comando | O que faz |
 |---|---|
 | `./studio start` | Sobe tudo (banco, S3 e app) |
-| `./studio stop` | Para tudo; os dados ficam em `./data/` |
+| `./studio stop` | Para tudo; os dados ficam (S3 em `S3_DATA_DIR`, banco no volume `db_data`) |
 | `./studio restart` | Recria o app, relendo o `.env` |
 | `./studio update` | `git pull`, refaz a imagem e recria o app |
 | `./studio logs` | Acompanha os logs do app |
@@ -278,13 +278,15 @@ ou `large-v3` (o tipo automático na GPU é `int8_float16`). Se a GPU falhar no 
 O recorte de pessoas também usa a GPU quando ela existe e escolhe o modelo pela VRAM livre; sem GPU, pela RAM livre
 (o BiRefNet na CPU chega a cerca de 7 GB de pico e 20 s por quadro; com pouca RAM, entram modelos menores).
 
-### Dados num disco à parte
+### Onde ficam os dados
 
-Aponte `DATABASE_DATA_DIR`, `S3_DATA_DIR` e `WORK_DATA_DIR` para pastas do disco (ex.: `<disco>/db`, `<disco>/s3`,
-`<disco>/work`). Para mudar com dados, pare tudo, copie com `podman unshare cp -a ./data/<pasta> <disco>/<pasta>`
-(mantém os donos) e suba de novo. Se o disco também é um armazenamento externo do Nextcloud, use `S3_RUN_AS=33:33`
-e passe a pasta do S3 para esse usuário (`podman unshare chown -R 33:33 <disco>/s3`): o acervo fica em
-`s3/<bucket>/<pasta do acervo>/` e dá para alimentá-lo pelo Nextcloud.
+| O quê | Onde |
+|---|---|
+| Arquivos (S3) | `S3_DATA_DIR`, uma pasta num disco Linux (padrão `./storage`). No WSL2, dentro da distro, nunca em `/mnt/<letra>` |
+| Banco | volume `db_data` do Docker/Podman, sem pasta para escolher |
+| Trabalho (download, transcrição, render) | volume `work_data`; pode ser apagado com o app parado |
+
+Para mudar o S3 de pasta, pare tudo, copie a pasta inteira (`cp -a`), troque o `S3_DATA_DIR` e suba de novo.
 
 ### `.env`
 
@@ -298,10 +300,8 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
 | `STUDIO_PASSWORD` | Senha de acesso à página |
 | `SECRET_KEY` | Chave que assina o cookie de login e cifra os segredos das Configurações. Gere com `openssl rand -hex 32`. Trocar obriga a digitar os segredos de novo |
 | `TZ` | Fuso dos horários, no formato `<região>/<cidade>` |
-| `WORK_DATA_DIR` | Pasta local de trabalho (download, transcrição, render). Pode ser apagada com o app parado |
-| `DATABASE_*` | Endereço, porta, nome, usuário, senha e pasta de dados do Postgres |
+| `DATABASE_*` | Endereço, porta, nome, usuário e senha do Postgres |
 | `S3_*` | Endereço, porta, bucket, chaves e pasta de dados do S3. A porta de `S3_ENDPOINT` é a mesma de `S3_PORT` |
-| `S3_RUN_AS` | Usuário (`uid:gid`) do container do S3, dono dos arquivos que ele grava. `0:0` é o seu usuário; para um Nextcloud que monta a pasta como armazenamento externo ler e escrever, use o usuário dele (`33:33`, o `www-data` da imagem oficial) |
 | `WHISPER_MODEL` | Modelo de transcrição: `small`, `medium` ou `large-v3` |
 | `WHISPER_DEVICE` | `auto` (GPU se houver), `cuda` ou `cpu` |
 | `CUTOUT_MODEL` | Modelo de recorte de pessoas: `auto` (pelo hardware) ou um modelo do `rembg` (`birefnet-portrait`, `birefnet-general-lite`, `isnet-general-use`, `u2net_human_seg`...) |
