@@ -61,13 +61,20 @@ class MeasureTopics:
 
     def _header(self, study: Study, searches: int) -> list[str]:
         countries = {country.code: country.name for country in ListCountries().execute()}
-        existing = "\n".join(f"- {category.slug}: {category.name}"
-                             for category in ListCategories(self.session).execute())
+        existing = self._existing_categories()
         return [*DescribeStudyBasics().execute(searches, study.parameters["web_pages"]),
                 f"País estudado: {countries.get(study.country, study.country)} ({study.country}).",
                 f"Traga até {study.parameters['topic_count']} assuntos.",
-                "Categorias que já existem (identificador: nome). Reaproveite uma quando o assunto couber nela:",
+                "Categorias e subcategorias que já existem (identificador: nome). Reaproveite uma subcategoria "
+                "quando o assunto couber nela, e a categoria dela:",
                 existing or "- nenhuma ainda"]
+
+    def _existing_categories(self) -> str:
+        groups: dict[str, list[str]] = {}
+        for category in ListCategories(self.session).execute():
+            parent = f"- {category.parent.slug}: {category.parent.name}" if category.parent else "- sem categoria"
+            groups.setdefault(parent, []).append(f"  - {category.slug}: {category.name}")
+        return "\n".join(line for parent in sorted(groups) for line in [parent, *groups[parent]])
 
     def _country_trends(self, study: Study, system: str, signals: TrendSignals, topics: dict, categories: dict,
                         measurement: Measurement) -> None:
@@ -113,7 +120,8 @@ class MeasureTopics:
     def _merge(self, study: Study, found: TopicOutput, topics: dict, categories: dict) -> FoundTopic:
         key = category_slug(found.key) or category_slug(found.name)
         category = ResolveCategory(self.session).execute(found.category.key, found.category.name,
-                                                         found.category.description, study.id)
+                                                         found.category.description, study.id,
+                                                         found.category.parent.key, found.category.parent.name)
         categories[category.slug] = category
         topic = topics.get(key)
         if topic is None:

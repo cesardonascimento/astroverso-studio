@@ -80,7 +80,9 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
   categorias cresce sozinha com os estudos de Assuntos: o Claude recebe as que já existem e só cria uma nova quando
   nenhuma serve. Cada assunto fica ligado à sua categoria. As categorias se agrupam em categorias-mãe (Esportes,
   Música...), só para organizar: os estudos, as notas e o nicho de cada conta são sempre da subcategoria (Futebol
-  americano, K-pop), porque o valor e o público mudam muito dentro de um mesmo grupo. A aba **Categorias** dos estudos lista a base, com quantos
+  americano, K-pop), porque o valor e o público mudam muito dentro de um mesmo grupo. O Claude devolve a subcategoria
+  de cada assunto com a categoria dela; uma subcategoria que já tem categoria nunca muda de grupo, e uma
+  subcategoria nunca vira categoria. A aba **Categorias** dos estudos lista a base, com quantos
   assuntos e estudos cada categoria teve e o valor mais recente, e as melhores combinações de país e rede para cada
   uma, calculadas com os estudos atuais, sem pesquisa nova: a média ponderada do valor da categoria, do potencial do
   país, da monetização da rede e do quanto a categoria está em alta ali (pesos e quantas combinações mostrar em

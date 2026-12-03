@@ -86,17 +86,23 @@ class CountryProfileOutput(BaseModel):
     sources: list[SourceOutput]
 
 
-class CategoryChoiceOutput(BaseModel):
+class ParentCategoryOutput(BaseModel):
     key: str = Field(description="o identificador de uma categoria da lista; ou um novo, curto, em minúsculas")
     name: str
-    description: str = Field(description="o que entra nessa categoria, em uma frase")
+
+
+class CategoryChoiceOutput(BaseModel):
+    key: str = Field(description="o identificador de uma subcategoria da lista; ou um novo, curto, em minúsculas")
+    name: str
+    description: str = Field(description="o que entra nessa subcategoria, em uma frase")
+    parent: ParentCategoryOutput = Field(description="a categoria larga que agrupa esta subcategoria")
 
 
 class TopicOutput(BaseModel):
     key: str = Field(description="identificador curto do assunto, em minúsculas e com hífens; reaproveite o da "
                                  "lista quando for o mesmo assunto")
     name: str
-    category: CategoryChoiceOutput
+    category: CategoryChoiceOutput = Field(description="a subcategoria (o nicho) do assunto, com a categoria dela")
     hype: SubScoreOutput
     why: str = Field(description="por que está em alta agora, em 1 ou 2 frases")
     angle: str = Field(description="uma ideia de corte ou de ângulo para um vídeo curto sobre o assunto")

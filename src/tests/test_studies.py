@@ -54,7 +54,9 @@ PROFILES = {
 
 
 def topic(key, name, category, score, measured=True):
-    return {"key": key, "name": name, "category": {"key": category, "name": category.title(), "description": "d"},
+    parent = "Tecnologia e games" if category.lower() == "jogos" else "Dinheiro e consumo"
+    return {"key": key, "name": name, "category": {"key": category, "name": category.title(), "description": "d",
+                                                   "parent": {"key": parent.lower(), "name": parent}},
             "hype": sub(score, measured), "why": f"porque {name}", "angle": f"ângulo {name}",
             "sources": [{"url": f"https://example.com/{key}", "title": name, "official": False}]}
 
@@ -331,11 +333,16 @@ def test_topics_study_merges_country_and_networks_and_grows_the_category_base(cl
     assert items["danca-x"].details["country_hype"] is None and items["danca-x"].hype_score == 70
     assert items["taxa-selic"].details["networks"]["youtube"]["score"] == 40
     assert items["taxa-selic"].monetization_score == 90 and items["gta-6"].monetization_score == 45
-    assert {category.slug for category in session.query(Category)} == {"jogos", "financas"}
+    assert {category.slug for category in session.query(Category)} == {"jogos", "financas", "tecnologia-e-games",
+                                                                       "dinheiro-e-consumo"}
+    assert session.query(Category).filter_by(slug="jogos").one().parent.name == "Tecnologia e games"
     assert items["gta-6"].category_id == items["danca-x"].category_id
 
     country_call = next(call[1] for call in research.calls if "Rede estudada" not in call[1]
                         and "País estudado" in call[1])
+    assert "  - jogos: Jogos" not in country_call and "- nenhuma ainda" in country_call
+    network_call = next(call[1] for call in research.calls if "Rede estudada: YouTube" in call[1])
+    assert "- tecnologia-e-games: Tecnologia e games\n  - jogos: Jogos" in network_call
     assert "- gta 6 · 500+ buscas" in country_call and "Copom mantém Selic" in country_call
     assert "Copa Libertadores · 20800 visualizações" in country_call and "Vídeos mais populares" not in country_call
     youtube_call = next(call[1] for call in research.calls if "Rede estudada: YouTube." in call[1])
@@ -351,7 +358,7 @@ def test_topics_study_merges_country_and_networks_and_grows_the_category_base(cl
 
     client.post("/studies/topics", data={"country": "BR", "subjects": ["tiktok"]})
     run_queue(session, database_url, tmp_path)
-    assert session.query(Category).count() == 2
+    assert session.query(Category).count() == 4
     latest = session.query(Study).order_by(Study.id.desc()).first()
     assert {item.subject for item in latest.items} == {"gta-6", "taxa-selic", "danca-x"}
     assert all(item.measured_in_study_id is None for item in latest.items)
@@ -465,3 +472,19 @@ def test_parent_categories_group_subcategories_and_stay_out_of_the_niche_list(se
     assert [category.slug for category in ListCategories(session).execute()] == ["futebol", "humor"]
     assert {overview.category.slug for overview in RankCategoryCombinations(session).execute()} == {"futebol", "humor"}
     assert session.query(Category).filter_by(slug="futebol").one().parent.name == "Esportes"
+
+
+def test_a_new_subcategory_joins_an_existing_category_but_never_turns_a_niche_into_a_category(session):
+    from app.services.categories import ResolveCategory
+    sports = Category(slug="esportes", name="Esportes")
+    session.add(sports)
+    session.flush()
+    session.add(Category(slug="futebol", name="Futebol", parent_id=sports.id))
+    session.flush()
+
+    nfl = ResolveCategory(session).execute("futebol-americano", "Futebol americano", "d", None, "esportes", "Esportes")
+    assert nfl.parent_id == sports.id
+    tennis = ResolveCategory(session).execute("tenis", "Tênis", "d", None, "futebol", "Futebol")
+    assert tennis.parent_id is None
+    moved = ResolveCategory(session).execute("futebol", "Futebol", "d", None, "lazer", "Lazer")
+    assert moved.parent_id == sports.id and session.query(Category).filter_by(slug="lazer").count() == 0
