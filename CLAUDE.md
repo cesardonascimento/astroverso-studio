@@ -80,7 +80,9 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
   `compose.gpu.yaml`.
 - **Sem GPU, sem a feature:** o que depende de placa de vídeo dedicada só existe com ela. Sem GPU, a feature (ou o
   pedaço dela) fica desligada e a tela diz por quê; nada de caminho alternativo por CPU ou serviço externo, a não ser
-  quando a CPU já dá um resultado bom (como o recorte). O desenvolvimento roda num PC com RTX 5070 (12 GB).
+  quando a CPU já dá um resultado bom (como o recorte).
+  "GPU compatível" é uma NVIDIA que roda os modelos usados; o modelo e a precisão são escolhidos pela VRAM detectada,
+  como no Whisper e no recorte.
 - **Estudos de desenvolvimento** (pesquisas que embasam um plano de features) ficam em `docs/estudos/`, versionados.
 - **Só a API da Anthropic** para o Claude.
 

@@ -142,17 +142,20 @@ ser quando a CPU já dá um resultado bom (como o recorte com BiRefNet, que já 
 | Recorte de pessoa e de objeto (BiRefNet, SAM 2, Florence-2) | funciona (mais devagar) |
 | Harmonização, geração de fundo e objeto, upscale e restauração de rosto | desligado |
 
-O desenvolvimento segue no PC com a RTX 5070 (12 GB, Blackwell, CUDA 12.8 ou mais nova).
+"GPU compatível" é uma NVIDIA que roda os modelos abaixo. Nenhuma placa específica é exigida: como no Whisper e no
+recorte, o studio escolhe o modelo e a precisão pela VRAM e pela compute capability detectadas.
 
-## Ferramentas para a RTX 5070 (12 GB)
+## Ferramentas (GPU NVIDIA)
+
+Os números de VRAM são dos modelos; a escolha entre as versões quantizadas fica com o studio, pelo hardware.
 
 | Papel | Modelo ou ferramenta | Licença | Observação |
 |---|---|---|---|
-| Edição e harmonização | **Qwen-Image-Edit-2511** | Apache 2.0 | Cabe em 12 GB quantizado (Nunchaku 4 bits). A melhor edição aberta com licença livre hoje |
+| Edição e harmonização | **Qwen-Image-Edit-2511** | Apache 2.0 | Em 12 GB, só quantizado (Nunchaku 4 bits). A melhor edição aberta com licença livre hoje |
 | Edição, alternativa | FLUX.1 Kontext [dev] | não comercial (BFL) | FP8 roda em 12 GB. Ver a seção de licenças |
 | Gerar fundo e objeto | **Z-Image-Turbo** (6B, 8 passos) | Apache 2.0 | Rápido; o cartão pede 16 GB, em FP8 deve caber (a confirmar) |
 | Geração, alternativa | FLUX.2 [klein] 4B / 9B | 4B Apache 2.0; 9B não comercial | O FLUX.2 [dev] (32B) não cabe em 12 GB |
-| Aceleração | **Nunchaku** (SVDQuant, NVFP4) | Apache 2.0 | NVFP4 é da série 50; o projeto relata cerca de 3x sobre BF16 |
+| Aceleração | **Nunchaku** (SVDQuant, NVFP4) | Apache 2.0 | NVFP4 nas placas Blackwell (série 50), INT4 nas anteriores; o projeto relata cerca de 3x sobre BF16 |
 | Recorte | BiRefNet (já usado) + SAM 2 | MIT / Apache 2.0 | SAM 2 recorta objeto a partir de um ponto ou caixa |
 | Achar o objeto no quadro | Florence-2 ou Grounding DINO | MIT / Apache 2.0 | "o celular" vira uma caixa no quadro |
 | Upscale | Real-ESRGAN | BSD | Quadro de vídeo para 4K |
@@ -211,7 +214,7 @@ ComfyUI sem tela com fluxos salvos (mais flexível, mas é outra ferramenta gran
 
 **Fase 2 (GPU):**
 
-6. Serviço `imagegen` com Qwen-Image-Edit-2511 (NVFP4) para harmonizar, mais Real-ESRGAN e GFPGAN.
+6. Serviço `imagegen` com Qwen-Image-Edit-2511 (quantizado pela placa: NVFP4 ou INT4) para harmonizar, mais Real-ESRGAN e GFPGAN.
 7. Geração do material que faltar (Z-Image-Turbo), gravado no acervo.
 8. Banco de rostos do canal: fotos posadas, com a expressão de cada uma.
 
