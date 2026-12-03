@@ -384,6 +384,8 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
 - **`compose.yaml`:** `db` (Postgres), `s3` (versitygw no modo `posix`) e o app (`studio`).
 - **`compose.gpu.yaml`:** acrescenta a GPU ao serviço `studio` no formato do Docker (`deploy.resources`, driver
   `nvidia`). O `podman-compose` converte para CDI (`nvidia.com/gpu=all`).
+- **`docs/estudos/`:** os estudos que embasam os planos de features (`thumbs-dos-grandes-canais.md`: o que as
+  thumbs de canais grandes têm em comum e o plano de thumbs automáticas com IA local).
 - **`db/backup.sh`:** o serviço `backup` (mesma imagem do Postgres, então o `pg_dump` tem a versão do servidor). Sem
   argumento, fica em laço: faz o dump quando o mais novo de `/backups` tem mais de 24 h e apaga os que passam de 30;
   `now` faz um na hora.

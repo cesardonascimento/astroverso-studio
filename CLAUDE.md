@@ -78,6 +78,10 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
   núcleos). As tabelas ficam em `ai/whisper/resolve_whisper_model.py` e `ai/cutout/resolve_cutout_model.py`, com a
   fonte de cada número no README (o que não tem fonte fica marcado como inferido). A GPU entra pelo
   `compose.gpu.yaml`.
+- **Sem GPU, sem a feature:** o que depende de placa de vídeo dedicada só existe com ela. Sem GPU, a feature (ou o
+  pedaço dela) fica desligada e a tela diz por quê; nada de caminho alternativo por CPU ou serviço externo, a não ser
+  quando a CPU já dá um resultado bom (como o recorte). O desenvolvimento roda num PC com RTX 5070 (12 GB).
+- **Estudos de desenvolvimento** (pesquisas que embasam um plano de features) ficam em `docs/estudos/`, versionados.
 - **Só a API da Anthropic** para o Claude.
 
 ## Camadas do app
