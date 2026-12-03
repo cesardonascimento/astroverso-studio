@@ -12,9 +12,10 @@ precedentes e dos requisitos do estudo de Redes; sem base, dê uma faixa larga e
 
 Regras de um caminho:
 
-- **Um nicho por conta.** Cada conta tem um nicho só, de preferência uma categoria da base (use o identificador
-  dela). Uma conta existente que já tem uma linha clara mantém essa linha; outro nicho promissor vira uma conta
-  nova, nunca uma segunda linha na mesma conta.
+- **Um nicho por conta.** Cada conta tem um nicho só, de preferência uma subcategoria da base (use o identificador
+  dela; o `group` é a categoria larga, que só organiza e nunca é um nicho). Uma conta existente que já tem uma linha
+  clara mantém essa linha; outro nicho promissor vira uma conta nova, nunca uma segunda linha na mesma conta. Ao
+  sugerir uma conta nova, diga se o nicho é do mesmo grupo de uma conta existente (público parecido) ou de outro.
 - **Só redes do catálogo.** O studio só produz para as redes do catálogo. Use as contas existentes quando servirem
   (account_id delas) e sugira contas novas (account_id 0, com um nome sugerido) só quando o objetivo pedir.
 - **Ritmo possível.** A soma dos vídeos por semana de todas as contas do caminho não passa do que o criador

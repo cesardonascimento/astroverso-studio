@@ -5,7 +5,7 @@ import pytest
 from app.ai.claude import ClaudeCallFailed, ClaudeUsage, StructuredResult, WebSource
 from app.config import settings
 from app.services.settings import studio_settings
-from app.models import (Account, AccountMetric, AccountPlan, GrowthAnalysis, GrowthState, Job, LlmCall, PlanState,
+from app.models import (Account, Category, AccountMetric, AccountPlan, GrowthAnalysis, GrowthState, Job, LlmCall, PlanState,
                         Study, StudyItem, StudyState)
 from app.services.growth.growth_outputs import PathOutput, PathsOutput, PrecedentsOutput
 from app.services.growth.plan_outputs import PlanOutput
@@ -125,6 +125,11 @@ def test_form_warns_about_missing_and_stale_studies(client, session):
 def test_analysis_runs_in_the_queue_with_the_context(client, session, database_url, tmp_path, claude):
     study = networks_study(session)
     account(session)
+    sports = Category(slug="esportes", name="Esportes")
+    session.add(sports)
+    session.flush()
+    session.add(Category(slug="futebol", name="Futebol", parent_id=sports.id))
+    session.flush()
     response = client.post("/growth", data={"goals": ["renda-rapida", "menos-trabalho"], "videos_per_week": "10",
                                             "web_searches": "6", "web_pages": "2", "model": "claude-sonnet-5-5",
                                             "effort": "medium"}, follow_redirects=False)
@@ -144,6 +149,7 @@ def test_analysis_runs_in_the_queue_with_the_context(client, session, database_u
     tiktok = next(network for network in context["catalog"] if network["network"] == "tiktok")
     assert {strategy["name"] for strategy in tiktok["strategies"]} >= {"viral"}
     assert "Falta o estudo de Países." in context["warnings"]
+    assert context["categories"] == [{"key": "futebol", "name": "Futebol", "group": "Esportes"}]
     page = client.get("/growth").text
     assert f'href="/growth/{analysis.id}"' in page and "Visualizar" in page and "Curiosidades" not in page
     assert "Curiosidades" in client.get(f"/growth/{analysis.id}").text

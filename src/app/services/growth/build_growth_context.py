@@ -44,7 +44,8 @@ class BuildGrowthContext:
             "countries": self._countries(country_study),
             "combinations": self._combinations(guide.top_combinations),
             "topics": {study.country: self._topics(study, guide.topics_per_country) for study in topic_studies},
-            "categories": [{"key": category.slug, "name": category.name}
+            "categories": [{"key": category.slug, "name": category.name,
+                            "group": category.parent.name if category.parent else ""}
                            for category in ListCategories(self.session).execute()],
             "accounts": self._accounts(),
             "catalog": [{"network": network.id, "name": network.name,
@@ -103,6 +104,7 @@ class BuildGrowthContext:
     def _combinations(self, top: int) -> list[dict]:
         combinations = [
             {"category": overview.category.slug, "category_name": overview.category.name,
+             "category_group": overview.category.parent.name if overview.category.parent else "",
              "country": combination.country, "network": combination.network, "score": combination.score,
              "level": combination.level, "posting": combination.posting,
              "parts": {name: part.score for name, part in combination.parts.items()}}

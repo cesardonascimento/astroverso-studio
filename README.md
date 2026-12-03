@@ -95,7 +95,7 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
   preenchido com o da última análise e entra em todas as etapas, das buscas aos planos das contas) e ajusta a pesquisa
   (o padrão é o modelo mais caprichado, com esforço alto). A tela avisa quando falta um estudo ou ele está velho
   (prazos em `content/growth/analysis.md`). O studio junta, sem IA, os estudos atuais (Redes com programas e
-  requisitos, Países, Assuntos e as melhores combinações das Categorias), as contas com a última medição e as
+  requisitos, Países, Assuntos e as melhores combinações das Categorias, cada nicho com a categoria dele), as contas com a última medição e as
   estratégias do catálogo, e guarda essa cópia na análise, em **Dados usados**. Cada análise é independente e roda na
   fila; a tela de Crescimento lista todas numa tabela (situação, objetivos, caminho escolhido, data e custo), e
   **Visualizar** abre os detalhes de uma.
