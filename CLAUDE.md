@@ -79,9 +79,12 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
   núcleos). As tabelas ficam em `ai/whisper/resolve_whisper_model.py` e `ai/cutout/resolve_cutout_model.py`, com a
   fonte de cada número no README (o que não tem fonte fica marcado como inferido). A GPU entra pelo
   `compose.gpu.yaml`.
-- **Sem GPU, sem a feature:** o que depende de placa de vídeo dedicada só existe com ela. Sem GPU, a feature (ou o
-  pedaço dela) fica desligada e a tela diz por quê; nada de caminho alternativo por CPU ou serviço externo, a não ser
-  quando a CPU já dá um resultado bom (como o recorte).
+- **Sem GPU, sem fallback:** o que roda com modelo local na GPU não ganha um caminho alternativo (CPU ou API) só para
+  funcionar em máquinas sem placa. Sem GPU, a feature (ou o pedaço dela) fica desligada e a tela diz por quê. A exceção
+  é a CPU que já dá um resultado bom (como o recorte).
+- **A melhor ferramenta para cada tarefa:** modelo local na GPU, CPU ou API de terceiros. Uma API barata pode ser o
+  caminho principal quando entrega mais que o modelo local; o custo de cada chamada entra nos custos, como o do Claude.
+  A escolha de cada tarefa está em `docs/estudos/hardware-e-custos.md`.
   "GPU compatível" é uma NVIDIA que roda os modelos usados; o modelo e a precisão são escolhidos pela VRAM detectada,
   como no Whisper e no recorte.
 - **Estudos de desenvolvimento** (pesquisas que embasam um plano de features) ficam em `docs/estudos/`, versionados.
@@ -278,7 +281,7 @@ canal) fica sempre ativo. Desenho proposto:
   por que está desligada, como ligar: driver da NVIDIA + `./studio install`). POSTs caem na mesma página e não criam
   nada. O menu continua com os dois itens.
 - `conftest` diz que há GPU (os testes atuais seguem testando as features); um teste novo confere o aviso e que o
-  envio não cria nada sem GPU. README e a regra "Sem GPU, sem a feature" acima atualizados.
+  envio não cria nada sem GPU. README e a regra "Sem GPU, sem fallback" acima atualizados.
 
 ### Pendente 2: thumbs no nível dos grandes canais
 
@@ -286,6 +289,13 @@ O estudo e o plano completos estão em `docs/estudos/thumbs-dos-grandes-canais.m
 (kit de gráficos e 4 modelos de estilo novos, com variantes sem texto). Descrever a arquitetura do passo e esperar o
 ok antes de implementar. Modelos de licença livre (Apache 2.0) por padrão; usar um não comercial (FLUX) é decisão do
 usuário (a análise da licença está no estudo).
+
+### Pendente 3: hardware, custos e a Central de modelos e parâmetros
+
+O estudo e o roteiro estão em `docs/estudos/hardware-e-custos.md`: onde roda cada tarefa (Claude, GPU local, CPU ou API
+barata), cache de prompt, Batch API, teto mensal, NVENC e a Central de modelos e parâmetros (todos os modelos e
+parâmetros de todos os módulos numa tela, com tooltips e valores recomendados). Implementar só na máquina definitiva,
+um micro commit por vez, depois do Pendente 1.
 
 ### A validar com uso real
 
