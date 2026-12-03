@@ -1,19 +1,25 @@
 from io import BytesIO
+from pathlib import Path
 
 from PIL import Image
 from pydantic import BaseModel
 
 from app.ai.claude import ImageInput
 from app.algorithms.thumbnails.base import ThumbnailContext, ThumbnailStep
-from app.algorithms.thumbnails.shared.files import thumbnail_dir
+from app.algorithms.thumbnails.shared.files import store_image, thumbnail_dir, thumbnail_key
 from app.algorithms.thumbnails.shared.sharpest_frames import SharpestFrames
 from app.algorithms.thumbnails.shared.steps.fetch_source import LocalVideo
 from app.algorithms.thumbnails.shared.store_take_options import StoreTakeOptions
 from app.config import CONTENT_DIR
 from app.dependencies import generate_structured
 from app.lib.content import ReadMarkdown
+from app.lib.ffmpeg import ExtractFrames
 from app.lib.thumbnail import LabelImage
 from app.services.costs import RecordLlmCall
+
+BACKGROUND_FRACTIONS = (0.4, 0.6, 0.2, 0.8)
+BACKGROUND_MIN_GAP_S = 6.0
+BACKGROUND_WIDTH = 1920
 
 
 class Pick(BaseModel):
@@ -50,8 +56,24 @@ class PickTakes(ThumbnailStep):
             options = StoreTakeOptions().execute(thumbnail.id, prefix, group["options"])
             variant_takes.append({"time": options[option]["time"], "frame_key": options[option]["frame_key"],
                                   "reason": pick.reason if pick else "", "option": option, "options": options})
-        thumbnail.analysis = {**thumbnail.analysis, "takes": takes}
+        backgrounds = [self._background(context, video, variant_takes, duration, index)
+                      for index, variant_takes in enumerate(takes)]
+        thumbnail.analysis = {**thumbnail.analysis, "takes": takes, "backgrounds": backgrounds}
         return f"{len(groups)} quadro(s) escolhido(s)"
+
+    def _background(self, context: ThumbnailContext, video: Path, variant_takes: list[dict], duration: float,
+                    index: int) -> str | None:
+        if len(variant_takes) != 1 or duration <= 0:
+            return None
+        moment = variant_takes[0]["time"]
+        gap = max(duration * 0.12, BACKGROUND_MIN_GAP_S)
+        time = next((duration * fraction for fraction in BACKGROUND_FRACTIONS
+                    if abs(duration * fraction - moment) >= gap), duration / 2)
+        time = min(max(time, 0), max(duration - 0.2, 0))
+        folder = thumbnail_dir(context.workspace, context.thumbnail.id) / "fundos"
+        frame = ExtractFrames().execute(video, folder, [time], BACKGROUND_WIDTH)[0]
+        image = Image.open(frame).convert("RGB")
+        return store_image(image, thumbnail_key(context.thumbnail.id, f"fundo-video-{index}.jpg"))
 
     def _ask(self, context: ThumbnailContext, groups: list[dict]) -> dict[int, Pick]:
         images, lines = [], []

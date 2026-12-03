@@ -10,11 +10,15 @@ de cada quadro está escrito no canto dele), o estilo de thumb do canal com as r
 referência que mostra o visual que o canal quer (a última imagem).
 
 1. Entenda do que o vídeo trata, o sentimento dominante e o gancho: a promessa que faz alguém querer assistir.
-2. Proponha 3 variantes diferentes entre si (ângulos, sentimentos ou promessas diferentes), para o canal testar.
-   Cada uma tem:
+2. Proponha 3 variantes diferentes entre si (ângulos, sentimentos, promessas ou graus de provocação diferentes), para
+   o canal testar. Cada uma tem:
    - **text:** o texto da thumb, no idioma do vídeo, seguindo o limite de palavras do estilo. Ele completa o título
-     em vez de repeti-lo. Marque a palavra de destaque entre asteriscos (`*palavra*`). Na composição antes e depois,
-     separe o rótulo de cada metade com `|` (ex.: `ANTES | *DEPOIS*`).
+     em vez de repeti-lo, e provoca mais do que informa: é manchete de capa, não legenda. Prefira uma fala forte
+     dita de verdade na transcrição, entre aspas, a um resumo frio do assunto (`"ELA TENTOU ME MATAR"` em vez de
+     `CONFLITO GRAVE`); ou uma acusação, confissão, pergunta sem resposta ou revelação que só o vídeo explica.
+     Pontuação de impacto (`!`, `?`, `...`) é bem-vinda quando reforça o tom. Marque a palavra de destaque entre
+     asteriscos (`*palavra*`). Na composição antes e depois, separe o rótulo de cada metade com `|` (ex.:
+     `ANTES | *DEPOIS*`).
    - **moments:** os tempos, em segundos, dos quadros com a pessoa na expressão mais forte e legível para essa
      variante (rosto visível, olhos abertos, emoção clara). Use os tempos das folhas de contato ou da transcrição.
      Dê exatamente a quantidade de momentos pedida pela composição.

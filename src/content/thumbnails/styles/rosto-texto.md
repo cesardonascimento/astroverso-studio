@@ -11,7 +11,7 @@ person_outline: 12
 text_side: left
 background: quadro-desfocado
 uppercase: true
-max_words: 3
+max_words: 4
 text_color: "#FFFFFF"
 highlight_color: "#FFE500"
 accent_color: "#E62117"
@@ -25,10 +25,11 @@ Prefira uma emoção verdadeira e ligada ao assunto (curiosidade, determinação
 susto exagerado: nos estudos, só uma minoria das thumbs de destaque usa expressão exagerada, e não existe uma emoção
 que vença sempre. Quando o momento mostra mais de uma pessoa reagindo, prefira esse quadro.
 
-O texto não repete o título: ele completa a curiosidade (o título conta o assunto, a thumb provoca). De 1 a 3
-palavras, com uma palavra de destaque na cor de realce. Sem pontuação no fim, a não ser `?` ou `!` quando reforçam o
-sentimento. A thumb promete só o que o vídeo entrega: o teste do YouTube escolhe pelo tempo assistido, não só pelo
-clique.
+O texto não repete o título: ele completa a curiosidade (o título conta o assunto, a thumb provoca). Uma fala forte
+dita de verdade no vídeo, entre aspas, funciona tão bem quanto um rótulo (`"CLARO QUE VOU"` em vez de
+`DESAFIO ACEITO`). De 1 a 4 palavras, com uma palavra de destaque na cor de realce. Sem pontuação no fim, a não ser
+`?` ou `!` quando reforçam o sentimento. A thumb promete só o que o vídeo entrega: o teste do YouTube escolhe pelo
+tempo assistido, não só pelo clique.
 
 **Fontes:** [YouTube: thumbs são o outdoor do vídeo](https://blog.youtube/news-and-events/thumbnails-your-videos-billboard-on/)
 (rostos, contraste, legível em tamanho pequeno); [vidIQ, estudo de 500 thumbs de destaque, 2026](https://vidiq.com/research/youtube-thumbnail-study/)

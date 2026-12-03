@@ -15,10 +15,12 @@ class ComposeVariants(ThumbnailStep):
         thumbnail = context.thumbnail
         look = ResolveLook().execute(thumbnail.look)
         number = thumbnail.current_version + 1
+        backgrounds = thumbnail.analysis.get("backgrounds") or []
         variants = []
         for index, (plan, takes) in enumerate(zip(thumbnail.analysis["variants"], thumbnail.analysis["takes"])):
+            fallback = backgrounds[index] if index < len(backgrounds) else None
             material, background = BuildQuadrosMaterial(context).execute(index, plan["text"], takes,
-                                                                          plan.get("background_query", ""))
+                                                                          plan.get("background_query", ""), fallback)
             variant = {"text": plan["text"], "takes": takes, "background": background}
             variants.append(RenderVariant().execute(thumbnail, number, index, look, QuadrosLayout(), material,
                                                     variant))

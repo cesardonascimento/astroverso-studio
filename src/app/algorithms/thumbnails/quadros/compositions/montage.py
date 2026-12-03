@@ -16,6 +16,7 @@ class Montage:
             layers.append(BuildPerson().execute(look, material.people[0], PEOPLE[person_side], person_side))
         layers.append(BuildHeadline().execute(look, material.text, TEXT_AREAS[text_side], align=text_side,
                                               vertical="top"))
-        box, direction = ARROWS[text_side]
-        layers.append(ShapeLayer("arrow", box, look.accent_color, direction=direction))
+        if material.background_source:
+            box, direction = ARROWS[text_side]
+            layers.append(ShapeLayer("arrow", box, look.accent_color, direction=direction))
         return layers + BuildLogo().execute(look)

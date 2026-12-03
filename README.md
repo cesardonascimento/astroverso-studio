@@ -600,8 +600,10 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   `RenderVariant` (monta uma variante no tamanho da rede) e `SaveVersion` (grava a versão). Cada algoritmo tem uma
   lista de etapas (`ThumbnailStep`, com `name`, `label` e `execute(context)`, em que `context.payload` traz os dados
   do job); as comuns ficam em `shared/steps/`: `FetchSource`, `TranscribeVideo`, `AnalyzeVideo`, `PickTakes` e
-  `CutoutTakes`. O `quadros` usa as cinco e termina com `ComposeVariants`, que monta com quadros do vídeo (e uma
-  imagem do acervo como fundo na montagem), com uma classe por composição em `quadros/compositions/`. As etapas de
+  `CutoutTakes`. O `PickTakes` também escolhe, pra toda variante de um só momento, um quadro distante do vídeo pra
+  servir de fundo desfocado, sem repetir o quadro de onde a pessoa foi recortada. O `quadros` usa as cinco e termina
+  com `ComposeVariants`, que monta com quadros do vídeo (ou uma imagem do acervo como fundo na montagem — só então a
+  seta de destaque aparece, apontando pra ela), com uma classe por composição em `quadros/compositions/`. As etapas de
   revisão ficam em `revisions`, fora da sequência, e usam o `RebuildVariant` para montar só uma variante numa versão
   nova: a `edit` (`EditVariant`) aplica o texto e os quadros escolhidos à mão; a `revise` (`ReviseVariant`) pede o
   novo plano ao Claude.
