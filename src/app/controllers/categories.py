@@ -4,20 +4,24 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from app.controllers.database import DatabaseSession
 from app.controllers.templates import templates
 from app.lib.countries import ListCountries
-from app.models import StudyView
+from app.models import StudyState, StudyView
 from app.services.categories import GroupCategoryOverviews, ListCategories, RankCategoryCombinations
 from app.services.studies import (EFFORTS, MAX_COUNTRIES, MODELS, NUMBER_PARAMETERS, VIEW_SPECS, InvalidStudy,
-                                  ListStudyOptions, LoadStudyPrompt, ReadStudyParameters, RequestNicheStudy)
+                                  ListStudies, ListStudyOptions, LoadStudyPrompt, ReadStudyParameters, RequestNicheStudy)
 from app.services.studies.request_niche_study import MAX_NICHE_LENGTH
 
 router = APIRouter()
+ACTIVE = {StudyState.QUEUED, StudyState.RUNNING}
 
 
 @router.get("/studies/categories", response_class=HTMLResponse)
 def index(request: Request, session: DatabaseSession):
+    niche_studies = ListStudies(session).execute(StudyView.NICHE, limit=20)
     return templates.TemplateResponse(request, "studies/categories.html", {
         "view": "categories", "prompt": LoadStudyPrompt().execute("categories"),
         "groups": GroupCategoryOverviews().execute(RankCategoryCombinations(session).execute()),
+        "niche_studies": niche_studies,
+        "running": next((study for study in niche_studies if study.state in ACTIVE), None),
         "country_names": {country.code: country.name for country in ListCountries().execute()}})
 
 

@@ -199,4 +199,7 @@ def test_categories_rank_with_niche_studies_alone_and_prefer_the_latest_measure(
     assert brazil.parts["country"].study_id == niche_study.id and brazil.parts["network"].score == 30
     assert brazil.score == round((60 * 35 + 50 * 25 + 30 * 20 + 90 * 20) / 100)
     assert overview.blocked == ["BR · YouTube"] and overview.value_study_id == niche_study.id
-    assert "Sem estudo" not in client.get("/studies/categories").text
+    page = client.get("/studies/categories").text
+    assert "Sem estudo" not in page and 'href="/studies/niche/new"' in page
+    assert 'href="/studies/niche/new?niche=Pesca"' in page and "Estudos de nicho (1)" in page
+    assert f'href="/studies/{niche_study.id}"' in page

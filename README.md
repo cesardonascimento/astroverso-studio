@@ -92,7 +92,8 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
   aviso. Uma combinação em
   que o criador não alcança ou não ganha com o público postando do país dele (estudo de Países) sai do ranking e
   aparece embaixo; com alcance ou ganho parcial, ou sem essa pesquisa, ganha um aviso.
-- **Estudo de nicho:** estuda um nicho digitado em texto livre ("pesca esportiva", "NFL") nas redes marcadas, nos
+- **Estudo de nicho:** pelo botão **Estudar nicho** da aba Categorias (ou pelo **Estudar** de cada subcategoria, que
+  já preenche o nicho), estuda um nicho digitado em texto livre ("pesca esportiva", "NFL") nas redes marcadas, nos
   países escolhidos (até 5) ou nos que o Claude achar mais promissores (**Achar os melhores**: uma pesquisa escolhe
   até 5 países onde o nicho tem público e anunciantes e onde o criador alcança e ganha postando do país dele, com o
   porquê de cada um). O Claude primeiro identifica a subcategoria (reaproveita a parecida da base ou cria uma
@@ -102,7 +103,8 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
   dias), e o Claude dá o valor do nicho no país, o potencial do país, se dá para postar daqui em cada rede, o quanto
   o nicho está em alta e quanto paga cada rede para esse público, e os assuntos do momento dentro dele. Assim o
   estudo funciona sozinho, sem estudos de Redes, Países ou Assuntos (prompts em `content/studies/niche.md`,
-  `niche_identify.md` e `niche_countries.md`).
+  `niche_identify.md` e `niche_countries.md`). A aba Categorias mostra o estudo em andamento e o histórico dos
+  estudos de nicho, recolhido.
 - **Crescimento:** análises que levam as contas até a monetização. Antes de rodar, você marca os objetivos (renda mais
   rápida, crescimento mais rápido, renda a longo prazo, menos trabalho; um `.md` cada em `content/growth/goals/`), diz
   quantos vídeos por semana consegue publicar, escreve suas restrições e preferências ("não faço lives"; vem

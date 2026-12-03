@@ -1,19 +1,43 @@
 {% extends "layout.html" %}
-{% from "macros.html" import network_logo, country_flag, breadcrumb %}
-{% from "studies/_macros.html" import thermometer, LEVELS %}
+{% from "macros.html" import icon, network_logo, country_flag, breadcrumb %}
+{% from "studies/_macros.html" import thermometer, study_state, LEVELS %}
 {% block title %}Estudos · Categorias{% endblock %}
 {% block breadcrumb %}{{ breadcrumb([("Estudos", "")]) }}{% endblock %}
 {% block heading %}Estudos{% endblock %}
 {% block subtitle %}Pesquisas de mercado com nota de 0 a 100, refeitas quando você pede.{% endblock %}
+{% block actions %}<a class="btn btn-primary {% if running %}disabled{% endif %}" href="/studies/niche/new">{{ icon("sparkles", "icon me-1") }}Estudar nicho</a>{% endblock %}
 {% block content %}
 {% include "studies/_tabs.html" %}
 <p class="text-secondary">{{ prompt.description }}</p>
 <p class="text-secondary small">{{ prompt.text }} Pesos: {% for name, weight in prompt.weights.items() %}{{ {"value": "valor", "country": "país", "network": "rede", "hype": "em alta"}[name] }} {{ weight }}%{% if not loop.last %}, {% endif %}{% endfor %}.</p>
+{% if running %}{% include "studies/_running.html" %}{% endif %}
+{% if niche_studies %}
+<details class="card mb-4">
+  <summary class="card-header"><h3 class="card-title">Estudos de nicho ({{ niche_studies | length }})</h3></summary>
+  <div class="table-responsive">
+    <table class="table table-vcenter card-table">
+      <thead><tr><th>#</th><th>Nicho</th><th>Situação</th><th>Países</th><th>Pronto</th><th class="text-end">Custo</th></tr></thead>
+      <tbody>
+      {% for study in niche_studies %}
+        <tr>
+          <td><a href="/studies/{{ study.id }}">{{ study.id }}</a></td>
+          <td>{{ study.parameters.niche }}</td>
+          <td>{{ study_state(study.state) }}</td>
+          <td class="text-secondary small">{% for code in study.parameters.countries %}{{ country_flag(code) }}{{ code }} {% else %}{{ "a escolher" if study.parameters.auto else "" }}{% endfor %}</td>
+          <td class="text-secondary">{{ study.finished_at | local_time("%d/%m/%Y %H:%M") }}</td>
+          <td class="text-end text-secondary">US$ {{ "%.2f" | format(study.cost_usd) }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</details>
+{% endif %}
 {% if not groups %}
 <div class="empty">
   <p class="empty-title">Nenhuma categoria ainda</p>
-  <p class="empty-subtitle text-secondary">As categorias nascem dos estudos de Assuntos. Rode um em Assuntos.</p>
-  <div class="empty-action"><a class="btn btn-primary" href="/studies/topics">Ir para Assuntos</a></div>
+  <p class="empty-subtitle text-secondary">As categorias nascem dos estudos de Assuntos e dos estudos de nicho.</p>
+  <div class="empty-action"><a class="btn btn-primary" href="/studies/niche/new">Estudar nicho</a></div>
 </div>
 {% else %}
 {% for group in groups %}
@@ -38,6 +62,7 @@
           <h4 class="card-title m-0">{{ overview.category.name }}</h4>
           <span class="badge bg-secondary-lt">{{ overview.topics }} assunto{{ "s" if overview.topics != 1 }}</span>
           <span class="badge bg-secondary-lt">{{ overview.studies }} estudo{{ "s" if overview.studies != 1 }}</span>
+          <a class="btn btn-sm btn-ghost-primary ms-auto" href="/studies/niche/new?niche={{ overview.category.name | urlencode }}">{{ icon("sparkles", "icon me-1") }}Estudar</a>
         </div>
         {% if overview.category.description %}<p class="text-secondary small mb-3">{{ overview.category.description }}</p>{% endif %}
         {% if overview.value %}
