@@ -452,3 +452,16 @@ def test_topics_form_starts_empty_and_suggests_countries_without_topics(client, 
     assert "Sugestões rápidas" in page and page.index("Alemanha</button>") < page.index("Portugal</button>")
     assert "Brasil</button>" not in page and "[], true" in page.replace("&#34;", '"')
     assert "[&#34;PT&#34;]" in client.get("/studies/topics/new?country=PT").text
+
+
+def test_parent_categories_group_subcategories_and_stay_out_of_the_niche_list(session):
+    sports = Category(slug="esportes", name="Esportes")
+    session.add(sports)
+    session.flush()
+    session.add_all([Category(slug="futebol", name="Futebol", parent_id=sports.id), Category(slug="humor", name="Humor")])
+    session.commit()
+
+    from app.services.categories import ListCategories, RankCategoryCombinations
+    assert [category.slug for category in ListCategories(session).execute()] == ["futebol", "humor"]
+    assert {overview.category.slug for overview in RankCategoryCombinations(session).execute()} == {"futebol", "humor"}
+    assert session.query(Category).filter_by(slug="futebol").one().parent.name == "Esportes"

@@ -4,6 +4,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models import Category, Study, StudyItem, StudyView
+from app.services.categories.list_categories import ListCategories
 from app.services.studies.current_study import CurrentStudy
 from app.services.studies.list_study_countries import ListStudyCountries
 from app.services.studies.study_options import ListStudyOptions
@@ -67,7 +68,7 @@ class RankCategoryCombinations:
         labels = {option.key: option.label for option in options}
         counts = self._counts()
         overviews = []
-        for category in self.session.scalars(select(Category).order_by(Category.name)):
+        for category in ListCategories(self.session).execute():
             topics, studies = counts.get(category.id, (0, 0))
             overview = CategoryOverview(category=category, topics=topics, studies=studies)
             for study in topic_studies:

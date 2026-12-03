@@ -78,7 +78,9 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
     recente de cada país.
 - **Categorias:** um assunto é do momento ("lançamento do GTA 6"); a categoria é o tema duradouro ("jogos"). A base de
   categorias cresce sozinha com os estudos de Assuntos: o Claude recebe as que já existem e só cria uma nova quando
-  nenhuma serve. Cada assunto fica ligado à sua categoria. A aba **Categorias** dos estudos lista a base, com quantos
+  nenhuma serve. Cada assunto fica ligado à sua categoria. As categorias se agrupam em categorias-mãe (Esportes,
+  Música...), só para organizar: os estudos, as notas e o nicho de cada conta são sempre da subcategoria (Futebol
+  americano, K-pop), porque o valor e o público mudam muito dentro de um mesmo grupo. A aba **Categorias** dos estudos lista a base, com quantos
   assuntos e estudos cada categoria teve e o valor mais recente, e as melhores combinações de país e rede para cada
   uma, calculadas com os estudos atuais, sem pesquisa nova: a média ponderada do valor da categoria, do potencial do
   país, da monetização da rede e do quanto a categoria está em alta ali (pesos e quantas combinações mostrar em
@@ -415,8 +417,8 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   com `source` (`manual` hoje) e `data` para o que cada rede tiver a mais. `Study` é um estudo de uma visão (e de um
   país, quando a visão pede), com o prompt usado, as fontes, os dados coletados das fontes diretas (`signals`) e o
   custo; `StudyItem` é um item dele, com uma linha por
-  assunto, para dar para comparar as notas ao longo do tempo. `Category` é a base global de categorias; um item de
-  Assuntos aponta para a sua com `category_id`. `GrowthAnalysis` é uma análise de crescimento, com os objetivos,
+  assunto, para dar para comparar as notas ao longo do tempo. `Category` é a base global de categorias, com a mãe em
+  `parent_id` (dois níveis); um item de Assuntos aponta para a sua subcategoria com `category_id`. `GrowthAnalysis` é uma análise de crescimento, com os objetivos,
   os parâmetros, a cópia dos dados usados (`context`) e o caminho escolhido. `AccountPlan` é uma versão do plano de
   uma conta: a linha editorial (país, nicho, público, linha, ritmo, estratégias), as fases com os marcos (JSONB), a
   fase atual e a situação (`DRAFTING`, `ACTIVE`, `SUPERSEDED`, `FAILED`); só uma fica ativa. `Account.planned` marca
@@ -513,7 +515,8 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
     do estudo atual com `measured_in_study_id` apontando para o estudo em que foi medido: nas métricas ao longo do
     tempo, só entram os itens com esse campo vazio. Lista o histórico e acha o estudo atual (por país, nas visões
     com `needs_country`).
-  - **`categories`:** a base de categorias: `ResolveCategory` acha a categoria pelo identificador ou cria uma nova, e
+  - **`categories`:** a base de categorias: `ListCategories` lista as subcategorias (as que não são mãe de outra),
+    `ResolveCategory` acha a categoria pelo identificador ou cria uma nova, e
     `RankCategoryCombinations` monta as combinações de país e rede de cada uma com os estudos atuais.
   - **`growth`:** põe uma análise de crescimento na fila (uma de cada vez) e roda as duas etapas, cada uma um job
     (uma falha não refaz a anterior): `growth.precedents` monta o contexto (`BuildGrowthContext`, com os avisos de
