@@ -86,7 +86,8 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
   categoria (cada grupo recolhido, com a melhor nota), com quantos assuntos e estudos cada subcategoria teve e o valor mais recente, e as melhores combinações de país e rede para cada
   uma, calculadas com os estudos atuais, sem pesquisa nova: a média ponderada do valor da categoria, do potencial do
   país, da monetização da rede e do quanto a categoria está em alta ali (pesos e quantas combinações mostrar em
-  `content/studies/categories.md`). Valor e em alta vêm do mais recente entre o estudo de Assuntos do país e o
+  `content/studies/categories.md`). Dinheiro primeiro: a nota nunca passa da média do valor e da monetização da rede
+  mais uma margem (`money_margin`), e a combinação segurada por esse teto mostra o aviso "Limitada pelo dinheiro". Valor e em alta vêm do mais recente entre o estudo de Assuntos do país e o
   estudo de nicho da subcategoria no país; o potencial do país, o postar daqui e a monetização da rede vêm dos estudos
   de Países e de Redes e, sem eles, do estudo de nicho. Uma parte sem estudo fica de fora da conta e aparece como
   aviso. Uma combinação em

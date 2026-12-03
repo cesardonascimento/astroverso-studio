@@ -197,9 +197,31 @@ def test_categories_rank_with_niche_studies_alone_and_prefer_the_latest_measure(
     brazil = combos[("BR", "tiktok")]
     assert brazil.missing == [] and brazil.parts["value"].score == 60 and brazil.parts["hype"].score == 90
     assert brazil.parts["country"].study_id == niche_study.id and brazil.parts["network"].score == 30
-    assert brazil.score == round((60 * 35 + 50 * 25 + 30 * 20 + 90 * 20) / 100)
+    assert brazil.score == round((60 * 40 + 30 * 30 + 50 * 20 + 90 * 10) / 100)
     assert overview.blocked == ["BR · YouTube"] and overview.value_study_id == niche_study.id
     page = client.get("/studies/categories").text
     assert "Sem estudo" not in page and 'href="/studies/niche/new"' in page
     assert 'href="/studies/niche/new?niche=Pesca"' in page and "Estudos de nicho (1)" in page
     assert f'href="/studies/{niche_study.id}"' in page
+
+
+def test_a_hyped_niche_that_does_not_pay_is_held_by_the_money_cap(client, session):
+    from datetime import UTC, datetime
+
+    from app.models import StudyItem
+    from app.services.categories import RankCategoryCombinations
+    memes = Category(slug="memes", name="Memes")
+    session.add(memes)
+    session.flush()
+    details = {"value": sub(0), "country_potential": sub(100), "networks": {"tiktok": {"score": 100}},
+               "network_monetization": {"tiktok": sub(0)}, "posting": {}}
+    session.add(Study(view="niche", state=StudyState.DONE, subjects=["tiktok"], finished_at=datetime.now(UTC),
+                      parameters={"niche": "memes", "countries": ["BR"]},
+                      items=[StudyItem(subject="BR", label="Brasil", category_id=memes.id, monetization_score=0,
+                                       monetization_level="baixo", details=details)]))
+    session.commit()
+
+    overview = next(item for item in RankCategoryCombinations(session).execute() if item.category.slug == "memes")
+    combination = overview.combinations[0]
+    assert combination.score == 25 and combination.money_cap == 25
+    assert "Limitada pelo dinheiro" in client.get("/studies/categories").text

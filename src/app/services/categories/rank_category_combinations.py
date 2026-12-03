@@ -14,6 +14,7 @@ from app.services.studies.study_prompt import LoadStudyPrompt
 
 PARTS = {"value": "Valor da subcategoria", "country": "Potencial do país", "network": "Monetização da rede",
          "hype": "Em alta"}
+MONEY_PARTS = ("value", "network")
 
 
 @dataclass
@@ -33,6 +34,7 @@ class Combination:
     level: str
     parts: dict[str, Part]
     posting: dict | None = None
+    money_cap: int | None = None
 
     @property
     def missing(self) -> list[str]:
@@ -95,7 +97,7 @@ class RankCategoryCombinations:
                     overview.value, overview.value_country = evidence.value, evidence.country
                     overview.value_study_id = evidence.study.id
                 overview.combinations += self._combinations(evidence, countries, networks, weights, labels,
-                                                            prompt.scale, overview)
+                                                            prompt.scale, prompt.money_margin, overview)
             overview.combinations.sort(key=lambda combination: -combination.score)
             overview.combinations = overview.combinations[:prompt.top or 5]
             overviews.append(overview)
@@ -146,7 +148,7 @@ class RankCategoryCombinations:
         return list(latest.values())
 
     def _combinations(self, evidence: Evidence, countries: Study | None, networks: Study | None, weights: dict,
-                      labels: dict, scale, overview: CategoryOverview) -> list[Combination]:
+                      labels: dict, scale, money_margin: int, overview: CategoryOverview) -> list[Combination]:
         country_item = self._item(countries, evidence.country)
         if country_item:
             country_part = Part(PARTS["country"], country_item.monetization_score, countries.id)
@@ -177,9 +179,14 @@ class RankCategoryCombinations:
             known = [part for part in parts.values() if part.score is not None and part.weight]
             total = sum(part.weight for part in known) or 1
             score = round(sum(part.score * part.weight for part in known) / total)
+            money = [parts[name].score for name in MONEY_PARTS if parts[name].score is not None]
+            cap = round(sum(money) / len(money)) + money_margin if money else None
+            capped = cap if cap is not None and score > cap else None
+            score = capped if capped is not None else score
             combinations.append(Combination(country=evidence.country, network=network,
                                             network_label=labels.get(network, network), score=score,
-                                            level=scale.level_for(score), parts=parts, posting=posting))
+                                            level=scale.level_for(score), parts=parts, posting=posting,
+                                            money_cap=capped))
         return combinations
 
     def _item(self, study: Study | None, subject: str) -> StudyItem | None:

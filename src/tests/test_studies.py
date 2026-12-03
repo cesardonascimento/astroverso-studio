@@ -432,9 +432,9 @@ def test_categories_rank_country_and_network_combinations_from_current_studies(c
     combos = overviews["games"].combinations
     assert [(combo.country, combo.network) for combo in combos] == [("BR", "tiktok"), ("DE", "tiktok"),
                                                                     ("BR", "youtube")]
-    assert combos[0].score == round((20 * 35 + 60 * 25 + 80 * 20 + 90 * 20) / 100)
+    assert combos[0].score == round((20 * 40 + 80 * 30 + 60 * 20 + 90 * 10) / 100) and combos[0].money_cap is None
     assert combos[1].missing == ["Potencial do país"]
-    assert combos[1].score == round((20 * 35 + 80 * 20 + 70 * 20) / 75)
+    assert combos[1].score == round((20 * 40 + 80 * 30 + 70 * 10) / 80)
     assert overviews["games"].topics == 3 and overviews["games"].studies == 3
     assert overviews["games"].blocked == ["US · TikTok"] and combos[1].posting is None
     assert overviews["musica"].combinations == []

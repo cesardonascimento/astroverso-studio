@@ -89,6 +89,7 @@
                   <div class="small text-secondary mt-1">
                     {% for name, part in combination.parts.items() %}{{ part.label | lower }} {{ "—" if part.score is none else part.score }}{% if not loop.last %} · {% endif %}{% endfor %}
                   </div>
+                  {% if combination.money_cap is not none %}<div class="small text-warning mt-1">Limitada pelo dinheiro: valor e monetização da rede baixos seguram a nota em {{ combination.money_cap }}</div>{% endif %}
                   {% if combination.missing %}<div class="small text-warning mt-1">Sem estudo: {{ combination.missing | join(", ") | lower }}</div>{% endif %}
                   {% if combination.posting is none %}<div class="small text-secondary mt-1">Postar daqui: não pesquisado no estudo de Países</div>
                   {% elif "parcial" in (combination.posting.reach, combination.posting.monetization) %}<div class="small text-warning mt-1">Postar daqui: alcance {{ combination.posting.reach }}, ganho {{ combination.posting.monetization }}</div>{% endif %}
