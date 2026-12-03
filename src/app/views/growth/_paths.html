@@ -22,13 +22,17 @@
           {% endfor %}
         </div>
         <div class="row g-3 mb-3">
-          <div class="col-sm-6">
+          <div class="col-sm-4">
             <div class="text-secondary small">Até monetizar</div>
             <div>{{ path.time_to_monetize }}</div>
           </div>
-          <div class="col-sm-6">
+          <div class="col-sm-4">
             <div class="text-secondary small">Renda depois</div>
             <div>{{ path.income_range }}{% if not path.income_measured %} <span class="badge bg-secondary-lt">inferido</span>{% endif %}</div>
+          </div>
+          <div class="col-sm-4">
+            <div class="text-secondary small">Se paga em</div>
+            <div>{{ path.payback or "—" }}</div>
           </div>
         </div>
         <details class="mb-2">

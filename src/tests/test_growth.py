@@ -23,7 +23,8 @@ PRECEDENTS = {"summary": "Curiosidades crescem rápido no TikTok.", "items": [
 
 def path(goal, account_id=0, network="tiktok", strategies=("viral", "inexistente")):
     return {"goal": goal, "title": f"Caminho {goal}", "pitch": "aposta", "time_to_monetize": "3 a 5 meses",
-            "income_range": "R$ 500 a 1.500", "income_measured": True, "risks": ["conteúdo reutilizado"],
+            "income_range": "R$ 500 a 1.500", "payback": "8 a 12 meses", "income_measured": True,
+            "risks": ["conteúdo reutilizado"],
             "evidence": [{"claim": "nicho cresce", "basis": "Precedente", "reference": "https://example.com/caso"},
                          {"claim": "chute", "basis": "achismo", "reference": ""}],
             "accounts": [{"account_id": account_id, "name": "Fatos BR", "network": network, "country": "br",
@@ -186,7 +187,7 @@ def test_analysis_finds_precedents_and_drafts_one_path_per_goal(client, session,
 
     page = client.get(f"/growth/{analysis.id}").text
     assert "Caminho renda-rapida" in page and "Fatos BR" in page and "@fatos no TikTok" in page
-    assert 'href="https://x.com/z"' in page
+    assert 'href="https://x.com/z"' in page and "Se paga em" in page and "8 a 12 meses" in page
 
 
 def test_failed_paths_keep_the_precedents_and_the_cost(client, session, database_url, tmp_path, claude):

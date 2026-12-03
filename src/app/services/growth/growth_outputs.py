@@ -57,6 +57,8 @@ class PathOutput(BaseModel):
     accounts: list[PathAccountOutput]
     time_to_monetize: str = Field(description="prazo estimado até monetizar, em faixa")
     income_range: str = Field(description="renda mensal estimada depois de monetizar, em faixa e com a moeda")
+    payback: str = Field(description="quando o esforço se paga: em quanto tempo, em faixa, a renda acumulada cobre o "
+                                     "trabalho e os custos do caminho, e com que base")
     income_measured: bool = Field(description="true se prazo e renda vêm de precedentes com fonte")
     risks: list[str]
     evidence: list[EvidenceOutput]

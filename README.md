@@ -122,7 +122,8 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
     verificada**.
   - **Caminhos:** com os dados e os precedentes, o Claude monta um caminho por objetivo: a aposta, as contas
     (existentes ou novas) com rede, país, nicho (um por conta), público, linha editorial, ritmo e estratégias do
-    catálogo, o prazo até monetizar, a renda estimada (marcada como inferida sem precedente), os riscos e as
+    catálogo, o prazo até monetizar, a renda estimada (marcada como inferida sem precedente), quando o esforço se
+    paga (um caminho sem rota realista até a renda não é proposto), os riscos e as
     evidências de cada afirmação (estudo, precedente ou inferido). Uma conta numa rede fora do catálogo ou de outra
     rede é descartada e aparece no card, assim como uma conta num país e rede em que o criador não alcança ou não
     ganha postando do país dele; o ritmo somado respeita os vídeos por semana informados.

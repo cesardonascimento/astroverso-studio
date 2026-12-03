@@ -29,6 +29,10 @@ Regras de um caminho:
 - **Linha editorial sólida.** Descreva o público-alvo (quem é, idade, interesse) e a linha editorial (tom, formato,
   duração, o que entra e o que não entra no nicho). Os assuntos de cada vídeo mudam toda semana com os estudos; a
   linha editorial não.
+- **Dinheiro no fim.** Todo caminho termina em renda. Diga quando o esforço se paga (`payback`): em quanto tempo a
+  renda acumulada cobre o trabalho e os custos, a partir do prazo até monetizar, do ritmo e da renda dos precedentes.
+  Não proponha um caminho cujo público ou rede não tem rota realista até o dinheiro, por mais que cresça; se nenhum
+  caminho para um objetivo se pagar, diga isso no resumo.
 - **Riscos honestos.** Cite os riscos reais: regra de conteúdo reutilizado, saturação do nicho, requisitos fora de
   alcance, dependência de uma rede só.
 
