@@ -259,8 +259,8 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
 
 ### Requisitos
 
-Fedora, Debian/Ubuntu ou Windows com WSL2 (a distro é sua; o studio roda dentro dela). Só o `git` para clonar: o
-resto o instalador põe.
+Fedora, Debian/Ubuntu ou Windows com WSL2 (a distro é sua; o studio roda dentro dela, como em qualquer Linux, sem o
+Docker Desktop). Só o `git` para clonar: o resto o instalador põe.
 
 ### Instalação
 
@@ -274,11 +274,12 @@ O `./studio install`:
 
 1. **Motor de containers:** usa o `docker` que já responde. Se não houver, instala o **Podman** (com `podman-compose`
    e `podman-docker`) no Fedora ou o **Docker** (repositório oficial, com o plugin `compose`) no Debian/Ubuntu. No
-   Podman, liga o `podman-restart` e o linger, para os containers voltarem no boot. No WSL2, o motor é o **Docker
-   Desktop** do Windows, com a integração ligada para a distro (Settings → Resources → WSL integration); sem ele, o
-   instalador para e explica.
-2. **GPU:** com o driver da NVIDIA respondendo (`nvidia-smi`), instala o NVIDIA Container Toolkit (no WSL2 não
-   precisa) e roda um container de teste. Só com o teste passando grava `STUDIO_GPU=nvidia` no `.env`; senão, o
+   Podman, liga o `podman-restart` e o linger, para os containers voltarem no boot. No WSL2 é igual, dentro da
+   distro; ela precisa do systemd (`systemd=true` na seção `[boot]` do `/etc/wsl.conf`), senão o instalador para e
+   explica.
+2. **GPU:** com o driver da NVIDIA respondendo (`nvidia-smi`), instala o NVIDIA Container Toolkit (no WSL2, o
+   driver é o do Windows) e roda um container de teste. No Podman, liga o `nvidia-cdi-refresh` do toolkit, que refaz
+   o CDI da GPU no boot e quando o driver muda. Só com o teste passando grava `STUDIO_GPU=nvidia` no `.env`; senão, o
    studio sobe na CPU. Placa NVIDIA sem driver não é corrigida sozinha (com Secure Boot, o driver pede aprovação no
    boot): o instalador avisa e você roda `./studio install` de novo depois de instalar o driver.
 3. **`.env`:** na primeira vez, pergunta a senha da página (Enter gera uma), a porta, a pasta dos arquivos (S3,
@@ -288,8 +289,11 @@ O `./studio install`:
 4. **Sobe tudo** e confere o `/health` e uma gravação no S3. No fim, mostra o endereço da página.
 
 O instalador usa `sudo` para os pacotes; rode num terminal. Depois do login na página, preencha as
-**Configurações**, a começar pela chave da Anthropic (https://console.anthropic.com → API Keys). No WSL2, deixe o
-Docker Desktop abrir ao entrar no Windows, para o studio voltar sozinho.
+**Configurações**, a começar pela chave da Anthropic (https://console.anthropic.com → API Keys).
+
+**WSL2:** o studio volta sozinho no boot se o Windows ligar a distro e o WSL não a desligar por ociosidade: uma
+tarefa agendada do Windows no boot (sem exigir login) com `wsl.exe -d <distro> --exec /bin/sleep infinity`, e
+`vmIdleTimeout=-1` na seção `[wsl2]` do `%USERPROFILE%\.wslconfig`.
 
 ### Comandos do dia a dia
 
@@ -311,16 +315,14 @@ Docker Desktop abrir ao entrar no Windows, para o studio voltar sozinho.
 ### GPU NVIDIA para o Whisper
 
 A transcrição usa a GPU quando ela está disponível para o container; senão, a CPU. O `./studio install` prepara
-tudo; rode de novo sempre que o driver da NVIDIA mudar. Os comandos que ele usa, para fazer à mão:
+tudo, e o CDI se refaz sozinho quando o driver muda. Os comandos que ele usa, para fazer à mão:
 
 ```bash
 sudo dnf install nvidia-container-toolkit                   # ou o pacote da sua distribuição
 sudo nvidia-ctk runtime configure --runtime=docker && sudo systemctl restart docker        # Docker
-sudo nvidia-ctk cdi generate --output=/etc/cdi/nvidia.yaml                                 # Podman
+sudo systemctl enable --now nvidia-cdi-refresh.path nvidia-cdi-refresh.service            # Podman
 docker run --rm --gpus all docker.io/library/ubuntu nvidia-smi   # deve listar a GPU
 ```
-
-No WSL2 com o Docker Desktop, basta o driver da NVIDIA no Windows.
 
 Depois, `STUDIO_GPU=nvidia` no `.env` e `./studio start` sobe o app com a GPU.
 

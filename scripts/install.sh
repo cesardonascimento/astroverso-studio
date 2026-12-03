@@ -45,6 +45,10 @@ distro() {
   esac
 }
 
+runs_systemd() {
+  [ "$(ps -p 1 -o comm= 2>/dev/null)" = systemd ]
+}
+
 uses_podman() {
   docker --version 2>/dev/null | grep -qi podman
 }
@@ -74,11 +78,11 @@ install_docker_on_debian() {
 
 setup_engine() {
   say "Motor de containers"
+  if is_wsl && ! runs_systemd; then
+    fail "o WSL está sem o systemd. Acrescente [boot] e systemd=true ao /etc/wsl.conf, rode wsl --shutdown no \
+Windows e rode ./studio install de novo."
+  fi
   if ! command -v docker >/dev/null 2>&1 || ! docker compose version >/dev/null 2>&1; then
-    if is_wsl; then
-      fail "o comando docker não responde nesta distro. Instale o Docker Desktop no Windows, ligue a integração \
-com esta distro (Settings > Resources > WSL integration) e rode ./studio install de novo."
-    fi
     case "$(distro)" in
       fedora) install_packages podman podman-compose podman-docker curl ;;
       debian) install_docker_on_debian ;;
@@ -87,15 +91,15 @@ podman-docker, e rode de novo." ;;
     esac
   fi
   if ! docker info >/dev/null 2>&1; then
-    if uses_podman || is_wsl; then
-      fail "o docker não responde (docker info). Confira se o Docker Desktop está aberto ou se o Podman funciona."
+    if uses_podman; then
+      fail "o docker não responde (docker info). Confira se o Podman funciona (podman info)."
     fi
     $SUDO usermod -aG docker "$USER_NAME"
     fail "seu usuário entrou no grupo docker. Saia e entre de novo na sessão (ou rode newgrp docker) e rode \
 ./studio install outra vez."
   fi
   note "$(docker --version)"
-  if uses_podman && ! is_wsl; then
+  if uses_podman; then
     systemctl --user enable podman-restart.service >/dev/null 2>&1 || true
     $SUDO loginctl enable-linger "$USER_NAME"
     note "Os containers voltam sozinhos no boot (podman-restart e linger)."
@@ -127,7 +131,10 @@ install_nvidia_toolkit() {
     esac
   fi
   if uses_podman; then
-    $SUDO nvidia-ctk cdi generate --output=/etc/cdi/nvidia.yaml >/dev/null
+    $SUDO rm -f /etc/cdi/nvidia.yaml
+    $SUDO systemctl enable --now nvidia-cdi-refresh.path >/dev/null 2>&1
+    $SUDO systemctl enable nvidia-cdi-refresh.service >/dev/null 2>&1
+    $SUDO systemctl restart nvidia-cdi-refresh.service
   else
     $SUDO nvidia-ctk runtime configure --runtime=docker >/dev/null
     $SUDO systemctl restart docker
@@ -166,16 +173,14 @@ setup_gpu() {
     return
   fi
   note "$(nvidia_smi --query-gpu=name,memory.total --format=csv,noheader | head -n 1)"
-  if ! is_wsl; then
-    install_nvidia_toolkit
-  fi
+  install_nvidia_toolkit
   if gpu_reaches_containers; then
     GPU=nvidia
     note "A GPU chega aos containers: o studio usa a GPU."
   else
     note "A GPU não chegou ao container de teste: o studio sobe na CPU."
     if is_wsl; then
-      note "Confira o driver da NVIDIA no Windows e se o Docker Desktop usa o WSL2."
+      note "Confira o driver da NVIDIA no Windows."
     fi
   fi
 }
@@ -321,7 +326,8 @@ finish() {
   note "Arquivos: $(env_value S3_DATA_DIR) · Backups do banco: $(env_value BACKUP_DIR)"
   note "Depois do login, preencha as Configurações, a começar pela chave da Anthropic."
   if is_wsl; then
-    note "No Windows, deixe o Docker Desktop abrir sozinho ao entrar na sessão, para o studio voltar no boot."
+    note "No WSL2, o studio só volta no boot se o Windows ligar a distro e o WSL não a desligar por ociosidade."
+    note "Veja \"WSL2\" na instalação do README."
   fi
 }
 

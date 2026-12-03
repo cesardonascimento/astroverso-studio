@@ -69,9 +69,10 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
   Auto) → geração → aprovação/edição do roteiro → resultado, baixado pela página.
 - **Tudo local:** os dados ficam no banco e no S3 desta máquina. O WebDAV serve só para a cópia de segurança de uma
   via do S3; nada é lido de lá.
-- **Instalação:** `./studio install` (`scripts/install.sh`) em Fedora, Debian/Ubuntu e WSL2 (com o Docker
-  Desktop): instala o motor e o toolkit da NVIDIA, cria o `.env`, testa a GPU num container e sobe tudo. O S3 fica
-  sempre num disco Linux; o banco, num volume. Sem Windows nativo.
+- **Instalação:** `./studio install` (`scripts/install.sh`) em Fedora, Debian/Ubuntu e WSL2: instala o
+  motor e o toolkit da NVIDIA, cria o `.env`, testa a GPU num container e sobe tudo. O S3 fica sempre num disco
+  Linux; o banco, num volume. Sem Windows nativo. No WSL2, o motor roda dentro da distro, como em qualquer Linux:
+  nunca o Docker Desktop do Windows.
 - **Docker como comando:** o `./studio` só chama `docker` e `docker compose`; o Podman funciona pelo `podman-docker`.
 - **IA escolhida pelo hardware:** o Whisper (faster-whisper com CUDA) e o recorte ficam em `auto` e escolhem modelo,
   dispositivo e precisão pelo que o container enxerga (`lib/hardware`: VRAM livre, compute capability, RAM livre,
@@ -188,12 +189,16 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
 ## Armadilhas
 
 - O `./studio` não adivinha a GPU: usa o `STUDIO_GPU` que o instalador gravou depois de rodar um container de teste.
-  Trocou o driver ou a placa, rode `./studio install` de novo.
+  Trocou a placa ou instalou o driver depois, rode `./studio install` de novo.
 - Num teste do instalador, troque o `docker` por um falso no `PATH` e confira (`command -v docker`) antes de rodar:
   o `compose.yaml` tem nome de projeto e de containers fixos, então um `docker compose up` de verdade numa cópia do
   repositório mexe nos containers reais.
-- No Podman, o CDI da GPU (`nvidia-ctk cdi generate`) precisa ser refeito quando o driver da NVIDIA muda. Sem o CDI, o
-  `compose.gpu.yaml` impede o container de subir; sem ele, o Whisper roda na CPU.
+- No Podman, a GPU chega pelo CDI (`/var/run/cdi/nvidia.yaml`), refeito pelo `nvidia-cdi-refresh` do toolkit no boot
+  e na troca de driver (no WSL2, desde a 1.19.1). Sem o CDI, o `compose.gpu.yaml` impede o container de subir. O
+  instalador apaga o `/etc/cdi/nvidia.yaml` das versões antigas, que ficaria velho quando o driver mudasse.
+- O WSL2 precisa do systemd (`systemd=true` no `/etc/wsl.conf`): o Docker Engine, o `podman-restart`, o linger e o
+  `nvidia-cdi-refresh` dependem dele. E o Windows não liga a distro no boot nem a mantém ligada sozinho: sem uma tarefa
+  agendada e o `vmIdleTimeout=-1`, o studio fica parado até alguém abrir a distro.
 - As bibliotecas CUDA vêm do pip (`nvidia-cublas-cu12`, `nvidia-cudnn-cu12`) e são achadas pelo `LD_LIBRARY_PATH` do
   `Containerfile`. Trocar a versão do Python da imagem exige atualizar esse caminho.
 - SELinux: pastas do repositório montadas em containers usam `:z` (compartilhado). `:Z` dá um rótulo exclusivo e tira
