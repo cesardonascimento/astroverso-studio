@@ -252,11 +252,25 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
 Seção provisória, para continuar o trabalho na máquina definitiva (com GPU NVIDIA). Apagar cada item quando ele for
 resolvido, e a seção inteira quando esvaziar.
 
-### Levar os dados (se for migrar a instalação atual)
+### Primeiro passo na máquina nova: restaurar o banco e o acervo
 
-- Banco: `pg_dump` na máquina antiga e restaurar na nova antes de subir o app. S3: copiar a pasta `S3_DATA_DIR` (rsync).
-- Usar o **mesmo `SECRET_KEY`**: com outro, os segredos das Configurações são ignorados e precisam ser digitados de
-  novo (ver Armadilhas).
+O dump do banco (`studio.dump`, formato custom do `pg_dump`) e a pasta `Acervo/` do S3 foram mandados para
+`~/studio-migracao/` na máquina definitiva. **Restaurar antes de começar qualquer desenvolvimento novo**, logo depois
+do `./studio install`:
+
+1. Usar o **mesmo `SECRET_KEY`** da instalação antiga no `.env`: com outro, os segredos das Configurações são
+   ignorados e precisam ser digitados de novo (ver Armadilhas).
+2. Parar o app (`docker stop astroverso-studio`) e restaurar por cima do banco vazio:
+   `docker exec -i astroverso-studio-db pg_restore -U "$DATABASE_USER" -d "$DATABASE_NAME" --clean --if-exists --no-owner < ~/studio-migracao/studio.dump`
+   (valores do `.env`).
+3. Copiar o acervo para dentro do S3 **preservando os xattr**, onde o versitygw guarda etag e tipo de cada arquivo:
+   `mkdir -p "$S3_DATA_DIR/$S3_BUCKET" && cp -a ~/studio-migracao/Acervo "$S3_DATA_DIR/$S3_BUCKET/"` (com o Docker
+   rootful, rodar com `sudo`; no Podman rootless, com o próprio usuário). Conferir com
+   `getfattr -d "$S3_DATA_DIR/$S3_BUCKET/Acervo/memes/"*` (pacote `attr`): cada arquivo tem `user.etag`.
+4. Subir o app (`./studio update`), conferir o acervo na tela e só então apagar `~/studio-migracao/`.
+
+Só o acervo foi copiado do S3: os arquivos das gerações, saídas e thumbs antigas não vieram, então essas páginas
+mostram registros sem os vídeos e imagens.
 - Depois do `./studio install`, conferir nas Configurações a GPU detectada e a escolha do Whisper e do recorte (com
   GPU, o Whisper deve ir para `large-v3` em `float16`).
 
