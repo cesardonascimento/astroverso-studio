@@ -141,6 +141,8 @@ class NicheIdentityOutput(BaseModel):
 class NicheNetworkOutput(BaseModel):
     key: str = Field(description="o identificador da rede, exatamente como veio no pedido")
     hype: SubScoreOutput
+    monetization: SubScoreOutput = Field(description="quanto a rede paga pelas views deste público, com os "
+                                                     "programas disponíveis para o criador")
 
 
 class NicheTopicOutput(BaseModel):
@@ -152,9 +154,25 @@ class NicheTopicOutput(BaseModel):
 class NicheCountryOutput(BaseModel):
     summary: str = Field(description="o nicho neste país, em 2 ou 3 frases")
     value: SubScoreOutput
+    potential: SubScoreOutput = Field(description="o potencial do país para o criador neste nicho: tamanho do "
+                                                  "público, valor por view e facilidade de chegar a ele")
+    posting: list[PostingOutput] = Field(description="uma avaliação por rede da lista: postar morando no país do "
+                                                     "criador para o público deste país")
     raw_values: list[str] = Field(description="valores achados, com rede, moeda e ano; vazio se não achou")
     networks: list[NicheNetworkOutput] = Field(description="uma avaliação por rede da lista")
     topics: list[NicheTopicOutput] = Field(description="de 3 a 6 assuntos do momento dentro do nicho")
+    sources: list[SourceOutput]
+
+
+class NicheCandidateOutput(BaseModel):
+    country: str = Field(description="a sigla do país com duas letras, como na lista do pedido")
+    term: str = Field(description="o termo de busca do nicho no idioma do país")
+    why: str = Field(description="por que este país, com o dado que sustenta, em 1 ou 2 frases")
+
+
+class NicheCountriesOutput(BaseModel):
+    summary: str = Field(description="por que estes países, em 2 ou 3 frases")
+    countries: list[NicheCandidateOutput] = Field(description="os países, do mais promissor para o menos")
     sources: list[SourceOutput]
 
 
@@ -170,5 +188,6 @@ VIEW_SPECS = {
     StudyView.COUNTRIES: ViewSpec(("comparison_searches", "country_searches", "web_pages")),
     StudyView.TOPICS: ViewSpec(("topic_count", "trend_searches", "network_trend_searches", "category_searches",
                                 "web_pages"), needs_country=True, carries_unselected=False),
-    StudyView.NICHE: ViewSpec(("niche_searches", "web_pages"), carries_unselected=False),
+    StudyView.NICHE: ViewSpec(("niche_searches", "web_pages", "country_count", "choose_searches"),
+                              carries_unselected=False),
 }

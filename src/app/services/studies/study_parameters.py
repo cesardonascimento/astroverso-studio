@@ -37,6 +37,10 @@ NUMBER_PARAMETERS = {
                                          "Uma pesquisa só: quanto pagam os nichos dos assuntos achados.", 1, 15),
     "niche_searches": NumberParameter("niche_searches", "Buscas por país",
                                       "Valor, redes e assuntos do nicho em cada país.", 1, 15),
+    "country_count": NumberParameter("country_count", "Países a achar",
+                                     "Só em Achar os melhores: quantos países o Claude escolhe.", 1, 5),
+    "choose_searches": NumberParameter("choose_searches", "Buscas da escolha dos países",
+                                       "Só em Achar os melhores: uma pesquisa para escolher os países.", 1, 15),
     "web_pages": NumberParameter("web_pages", "Páginas lidas por pesquisa",
                                  "Ler a página inteira que a busca achou (relatórios, tabelas). Sem taxa, só a "
                                  "leitura. 0 desliga.", 0, 10),

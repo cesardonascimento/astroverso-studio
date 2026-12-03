@@ -3,7 +3,7 @@
 {% block title %}Estudar nicho{% endblock %}
 {% block breadcrumb %}{{ breadcrumb([("Estudos", "/studies"), ("Categorias", "/studies/categories"), ("Estudar nicho", "")]) }}{% endblock %}
 {% block heading %}Estudar nicho{% endblock %}
-{% block subtitle %}Digite um nicho e escolha os países: o estudo mede quanto ele paga e o quanto está em alta em cada rede.{% endblock %}
+{% block subtitle %}Digite um nicho e escolha os países, ou deixe o Claude achar os melhores: o estudo mede o nicho em cada país e rede.{% endblock %}
 {% block content %}
 {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
 <form method="post" action="/studies/niche">
@@ -17,11 +17,24 @@
           <div class="form-hint mt-2">Escolha uma subcategoria da lista ou digite outra: o Claude reaproveita a parecida ou cria uma nova. Uma categoria larga ("esportes") é recusada.</div>
         </div>
       </div>
-      <div class="card mb-3">
+      <div class="card mb-3" x-data="{ mode: '{{ 'auto' if auto else 'choose' }}' }">
         <div class="card-header"><h3 class="card-title">Países</h3></div>
         <div class="card-body">
-          {{ combobox("countries", countries, chosen_countries, "Adicionar país…", key="code", label="name") }}
-          <div class="form-hint mt-2">Até {{ max_countries }} países. Cada país tem a própria pesquisa.</div>
+          <div class="form-selectgroup mb-3">
+            <label class="form-selectgroup-item">
+              <input class="form-selectgroup-input" type="radio" name="country_mode" value="choose" x-model="mode">
+              <span class="form-selectgroup-label">Escolher</span>
+            </label>
+            <label class="form-selectgroup-item">
+              <input class="form-selectgroup-input" type="radio" name="country_mode" value="auto" x-model="mode">
+              <span class="form-selectgroup-label">Achar os melhores</span>
+            </label>
+          </div>
+          <div x-show="mode === 'choose'" {% if auto %}x-cloak{% endif %}>
+            {{ combobox("countries", countries, chosen_countries, "Adicionar país…", key="code", label="name") }}
+            <div class="form-hint mt-2">Até {{ max_countries }} países. Cada país tem a própria pesquisa.</div>
+          </div>
+          <div class="form-hint" x-show="mode === 'auto'" {% if not auto %}x-cloak{% endif %}>O Claude pesquisa os países mais promissores para o nicho, onde você consegue alcançar e ganhar postando daqui, e estuda cada um. Quantos países e quantas buscas ficam nos parâmetros ao lado.</div>
         </div>
       </div>
       <div class="card">

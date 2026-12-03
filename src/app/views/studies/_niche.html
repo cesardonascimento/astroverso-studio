@@ -1,6 +1,6 @@
 {% from "macros.html" import network_logo, country_flag %}
 {% from "studies/_macros.html" import thermometer, item_tags, sources_button, sources_modals, LEVELS %}
-<p class="text-secondary small">Cada país tem o <strong>valor</strong> do nicho (quanto ele paga para o público do país) e o quanto ele está <strong>em alta</strong> em cada rede, com os assuntos do momento dentro dele. A base são as notícias do Google Notícias e os vídeos mais vistos da busca no YouTube do país.</p>
+<p class="text-secondary small">Cada país tem o <strong>valor</strong> do nicho (quanto ele paga para o público do país), o <strong>potencial do país</strong>, o quanto o nicho está <strong>em alta</strong> em cada rede, a <strong>monetização</strong> da rede para esse público, se dá para <strong>postar daqui</strong> e os assuntos do momento dentro dele. A base são as notícias do Google Notícias e os vídeos mais vistos da busca no YouTube do país.</p>
 <div class="row row-cards">
   {% for item in study.items | sort(attribute="monetization_score", reverse=true) %}
   <div class="col-lg-6">
@@ -10,8 +10,13 @@
           <h3 class="card-title m-0">{{ country_flag(item.subject) }}{{ item.label }}</h3>
           {{ item_tags(item) }}
         </div>
+        {% if item.details.choice %}<p class="small mb-3"><strong>Por que este país:</strong> {{ item.details.choice }}</p>{% endif %}
         {{ thermometer("Valor do nicho", item.details.value.level, item.details.value.score) }}
         <p class="small text-secondary mb-4">{{ item.details.value.evidence }} {% if item.details.value.measured %}<span class="badge bg-green-lt">medido</span>{% else %}<span class="badge bg-secondary-lt">inferido</span>{% endif %}</p>
+        {% if item.details.country_potential %}
+        {{ thermometer("Potencial do país", item.details.country_potential.level, item.details.country_potential.score) }}
+        <p class="small text-secondary mb-4">{{ item.details.country_potential.evidence }} {% if item.details.country_potential.measured %}<span class="badge bg-green-lt">medido</span>{% else %}<span class="badge bg-secondary-lt">inferido</span>{% endif %}</p>
+        {% endif %}
         <div class="small text-secondary mb-2">Em alta em cada rede</div>
         {% for key, sub in item.details.networks.items() | sort(attribute="1.score", reverse=true) %}
         {% set label, color = LEVELS.get(sub.level, (sub.level, "secondary")) %}
@@ -22,6 +27,10 @@
           </div>
           <div class="progress study-bar mt-2"><div class="progress-bar bg-{{ color }}" style="width: {{ sub.score }}%"></div></div>
           <div class="small text-secondary mt-1">{{ sub.evidence }}</div>
+          {% set money = (item.details.network_monetization or {}).get(key) %}
+          {% if money %}<div class="small text-secondary mt-1">Monetização da rede: <strong>{{ money.score }}/100</strong> · {{ money.evidence }}</div>{% endif %}
+          {% set posting = (item.details.posting or {}).get(key) %}
+          {% if posting and (posting.reach != "sim" or posting.monetization != "sim") %}<div class="small {{ 'text-danger' if 'não' in (posting.reach, posting.monetization) else 'text-warning' }} mt-1">Postar daqui: alcance {{ posting.reach }}, ganho {{ posting.monetization }}. {{ posting.how }}</div>{% endif %}
         </div>
         {% else %}
         <p class="small text-secondary">Sem avaliação das redes.</p>

@@ -4,7 +4,7 @@ from app.ai.claude import ClaudeUsage, StructuredResult, WebSource
 from app.lib.trends import Headline
 from app.lib.youtube import PopularVideo
 from app.models import Category, Study, StudyState
-from app.services.studies.study_outputs import NicheCountryOutput, NicheIdentityOutput
+from app.services.studies.study_outputs import NicheCountriesOutput, NicheCountryOutput, NicheIdentityOutput
 from tests.test_studies import run_queue
 
 
@@ -25,11 +25,21 @@ class FakeNicheResearch:
         usage = ClaudeUsage("claude-haiku-5-5", 1000, 100, 10, web_searches=2)
         if output is NicheIdentityOutput:
             return StructuredResult(output.model_validate(self.identity), usage, [])
+        if output is NicheCountriesOutput:
+            countries = [{"country": "us", "term": "bass fishing", "why": "CPM alto"},
+                         {"country": "ZZ", "term": "x", "why": "não existe"},
+                         {"country": "BR", "term": "pesca esportiva", "why": "público enorme"},
+                         {"country": "DE", "term": "Angeln", "why": "fica de fora"}]
+            return StructuredResult(output.model_validate({"summary": "EUA e Brasil", "countries": countries,
+                                                           "sources": []}), usage, [])
         country = "US" if "(US)" in user else "BR"
         result = {"summary": f"pesca em {country}", "value": sub(70 if country == "US" else 40),
-                  "raw_values": ["CPM US$ 8 (YouTube, 2026)"],
-                  "networks": [{"key": "youtube", "hype": sub(80)}, {"key": "tiktok", "hype": sub(55, False)},
-                               {"key": "orkut", "hype": sub(99)}],
+                  "potential": sub(65), "raw_values": ["CPM US$ 8 (YouTube, 2026)"],
+                  "posting": [{"network": "TikTok", "reach": "parcial", "monetization": "Não", "how": "conta local",
+                               "source_url": "", "official": False}],
+                  "networks": [{"key": "youtube", "hype": sub(80), "monetization": sub(60)},
+                               {"key": "tiktok", "hype": sub(55, False), "monetization": sub(30)},
+                               {"key": "orkut", "hype": sub(99), "monetization": sub(99)}],
                   "topics": [{"name": "Temporada do tucunaré", "why": "começou", "angle": "dicas"}],
                   "sources": [{"url": f"https://example.com/{country}", "title": "Fonte", "official": False}]}
         return StructuredResult(output.model_validate(result), usage, [WebSource("https://example.com/web", "Web")])
@@ -76,6 +86,7 @@ def test_niche_study_identifies_the_niche_and_measures_each_country(client, sess
     study = session.query(Study).one()
     assert study.view == "niche" and study.parameters["niche"] == "pesca esportiva"
     assert study.parameters["countries"] == ["BR", "US"] and study.subjects == ["tiktok", "youtube"]
+    assert "country_count" not in study.parameters and study.parameters["auto"] is False
 
     run_queue(session, database_url, tmp_path)
     session.refresh(study)
@@ -87,6 +98,11 @@ def test_niche_study_identifies_the_niche_and_measures_each_country(client, sess
     assert items["US"].category_id == fishing.id and items["US"].hype_score == 80
     assert set(items["US"].details["networks"]) == {"youtube", "tiktok"}
     assert items["US"].details["topics"][0]["name"] == "Temporada do tucunaré"
+    assert items["US"].details["country_potential"]["score"] == 65
+    assert items["US"].details["network_monetization"]["youtube"]["score"] == 60
+    assert items["US"].details["posting"]["tiktok"] == {"reach": "parcial", "monetization": "não", "how": "conta local",
+                                                       "source_url": "", "official": False, "measured": False}
+    assert not any(call[3] is NicheCountriesOutput for call in niche.calls)
     assert niche.news.calls == [("pesca esportiva", "BR"), ("bass fishing", "US")]
     assert study.signals["countries"]["US"]["videos"][0]["views"] == 50000
 
@@ -101,6 +117,7 @@ def test_niche_study_identifies_the_niche_and_measures_each_country(client, sess
     page = client.get(f"/studies/{study.id}").text
     assert "Estudo #" in page and "pesca esportiva" in page and "Valor do nicho" in page
     assert "Temporada do tucunaré" in page and 'href="/studies/categories"' in page
+    assert "Potencial do país" in page and "Postar daqui: alcance parcial, ganho não" in page
 
 
 def test_a_broad_niche_fails_with_the_reason(client, session, database_url, niche, tmp_path):
@@ -123,3 +140,26 @@ def test_niche_form_refuses_bad_input(client, session, niche):
     client.post("/studies/niche", data=data)
     assert "em andamento" in client.post("/studies/niche", data=data).text
     assert session.query(Study).count() == 1
+
+
+def test_niche_study_finds_the_best_countries_by_itself(client, session, database_url, niche, tmp_path):
+    response = client.post("/studies/niche", data={"niche": "pesca esportiva", "country_mode": "auto",
+                                                   "countries": ["FR"], "subjects": ["youtube"], "country_count": "2",
+                                                   "choose_searches": "3"}, follow_redirects=False)
+    assert response.status_code == 303
+    study = session.query(Study).one()
+    assert study.parameters["auto"] is True and study.parameters["countries"] == []
+    assert study.max_web_searches == 3 + 4 * 2
+
+    run_queue(session, database_url, tmp_path)
+    session.refresh(study)
+    assert study.state == StudyState.DONE and study.parameters["countries"] == ["US", "BR"]
+    assert {item.subject for item in study.items} == {"US", "BR"}
+    us = next(item for item in study.items if item.subject == "US")
+    assert us.details["choice"] == "CPM alto" and "EUA e Brasil" in study.summary
+    assert niche.news.calls == [("bass fishing", "US"), ("pesca esportiva", "BR")]
+    choose = next(call for call in niche.calls if call[3] is NicheCountriesOutput)
+    assert "Escolha até 2 países desta lista" in choose[1] and "- BR: Brasil" in choose[1]
+    assert "Por que este país:" in client.get(f"/studies/{study.id}").text
+    page = client.get("/studies/niche/new").text
+    assert 'value="auto"' in page and "Achar os melhores" in page

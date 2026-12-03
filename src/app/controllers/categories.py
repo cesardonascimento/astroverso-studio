@@ -23,7 +23,7 @@ def index(request: Request, session: DatabaseSession):
 
 def niche_form(request: Request, session, niche: str = "", countries: list[str] | None = None,
                selected: list[str] | None = None, values: dict | None = None, error: str | None = None,
-               status_code: int = 200):
+               status_code: int = 200, auto: bool = False):
     prompt = LoadStudyPrompt().execute(StudyView.NICHE)
     names = list(VIEW_SPECS[StudyView.NICHE].number_parameters)
     if values is None:
@@ -31,7 +31,7 @@ def niche_form(request: Request, session, niche: str = "", countries: list[str] 
         values = {"model": defaults.model, "effort": defaults.effort, **defaults.numbers}
     options = ListStudyOptions(session).execute(StudyView.NICHE)
     return templates.TemplateResponse(request, "studies/niche_new.html", {
-        "niche": niche, "niches": ListCategories(session).execute(), "max_length": MAX_NICHE_LENGTH,
+        "niche": niche, "auto": auto, "niches": ListCategories(session).execute(), "max_length": MAX_NICHE_LENGTH,
         "countries": ListCountries().execute(), "chosen_countries": countries or [prompt.default_country or "BR"],
         "max_countries": MAX_COUNTRIES, "options": options.options,
         "selected": options.selected if selected is None else selected, "values": values,
@@ -52,10 +52,11 @@ async def run_niche(request: Request, session: DatabaseSession):
     niche = str(form.get("niche", ""))
     countries = [str(country) for country in form.getlist("countries")]
     subjects = [str(subject) for subject in form.getlist("subjects")]
+    auto = form.get("country_mode") == "auto"
     try:
         defaults = LoadStudyPrompt().execute(StudyView.NICHE).parameter_defaults
         parameters = ReadStudyParameters().execute(names, values, defaults)
-        study = RequestNicheStudy(session).execute(niche, countries, subjects, parameters)
+        study = RequestNicheStudy(session).execute(niche, countries, subjects, parameters, auto)
     except InvalidStudy as error:
-        return niche_form(request, session, niche, countries, subjects, values, str(error), 422)
+        return niche_form(request, session, niche, countries, subjects, values, str(error), 422, auto)
     return RedirectResponse(f"/studies/{study.id}", status_code=303)
