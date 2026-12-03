@@ -163,3 +163,40 @@ def test_niche_study_finds_the_best_countries_by_itself(client, session, databas
     assert "Por que este país:" in client.get(f"/studies/{study.id}").text
     page = client.get("/studies/niche/new").text
     assert 'value="auto"' in page and "Achar os melhores" in page
+
+
+def test_categories_rank_with_niche_studies_alone_and_prefer_the_latest_measure(client, session):
+    from datetime import UTC, datetime, timedelta
+
+    from app.models import StudyItem
+    from app.services.categories import RankCategoryCombinations
+    fishing = Category(slug="pesca", name="Pesca")
+    session.add(fishing)
+    session.flush()
+    old = datetime.now(UTC) - timedelta(days=3)
+    topics = Study(view="topics", country="BR", state=StudyState.DONE, subjects=["tiktok"], finished_at=old,
+                   items=[StudyItem(subject="tucunare", label="Tucunaré", category_id=fishing.id, monetization_score=10,
+                                    monetization_level="baixo",
+                                    details={"value": sub(10), "networks": {"tiktok": {"score": 20}}})])
+    niche_details = {"value": sub(60), "country_potential": sub(50),
+                     "networks": {"tiktok": {"score": 90}, "youtube": {"score": 40}},
+                     "network_monetization": {"tiktok": sub(30), "youtube": sub(80)},
+                     "posting": {"youtube": {"reach": "não", "monetization": "não"}}}
+    niche_study = Study(view="niche", state=StudyState.DONE, subjects=["tiktok", "youtube"],
+                        finished_at=datetime.now(UTC), parameters={"niche": "pesca", "countries": ["BR", "US"]},
+                        items=[StudyItem(subject="BR", label="Brasil", category_id=fishing.id, monetization_score=60,
+                                         monetization_level="alto", details=niche_details),
+                               StudyItem(subject="US", label="EUA", category_id=fishing.id, monetization_score=60,
+                                         monetization_level="alto", details={**niche_details, "posting": {}})])
+    session.add_all([topics, niche_study])
+    session.commit()
+
+    overview = next(item for item in RankCategoryCombinations(session).execute() if item.category.slug == "pesca")
+    combos = {(combo.country, combo.network): combo for combo in overview.combinations}
+    assert set(combos) == {("BR", "tiktok"), ("US", "tiktok"), ("US", "youtube")}
+    brazil = combos[("BR", "tiktok")]
+    assert brazil.missing == [] and brazil.parts["value"].score == 60 and brazil.parts["hype"].score == 90
+    assert brazil.parts["country"].study_id == niche_study.id and brazil.parts["network"].score == 30
+    assert brazil.score == round((60 * 35 + 50 * 25 + 30 * 20 + 90 * 20) / 100)
+    assert overview.blocked == ["BR · YouTube"] and overview.value_study_id == niche_study.id
+    assert "Sem estudo" not in client.get("/studies/categories").text

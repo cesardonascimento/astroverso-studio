@@ -86,7 +86,10 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
   categoria (cada grupo recolhido, com a melhor nota), com quantos assuntos e estudos cada subcategoria teve e o valor mais recente, e as melhores combinações de país e rede para cada
   uma, calculadas com os estudos atuais, sem pesquisa nova: a média ponderada do valor da categoria, do potencial do
   país, da monetização da rede e do quanto a categoria está em alta ali (pesos e quantas combinações mostrar em
-  `content/studies/categories.md`). Uma parte sem estudo fica de fora da conta e aparece como aviso. Uma combinação em
+  `content/studies/categories.md`). Valor e em alta vêm do mais recente entre o estudo de Assuntos do país e o
+  estudo de nicho da subcategoria no país; o potencial do país, o postar daqui e a monetização da rede vêm dos estudos
+  de Países e de Redes e, sem eles, do estudo de nicho. Uma parte sem estudo fica de fora da conta e aparece como
+  aviso. Uma combinação em
   que o criador não alcança ou não ganha com o público postando do país dele (estudo de Países) sai do ranking e
   aparece embaixo; com alcance ou ganho parcial, ou sem essa pesquisa, ganha um aviso.
 - **Estudo de nicho:** estuda um nicho digitado em texto livre ("pesca esportiva", "NFL") nas redes marcadas, nos
@@ -535,7 +538,7 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   - **`categories`:** a base de categorias: `ListCategories` lista as subcategorias (as que não são mãe de outra),
     `GroupCategoryOverviews` junta as subcategorias por categoria para a tela, `ResolveCategory` acha a categoria
     pelo identificador ou cria uma nova, e
-    `RankCategoryCombinations` monta as combinações de país e rede de cada uma com os estudos atuais.
+    `RankCategoryCombinations` monta as combinações de país e rede de cada uma com os estudos atuais e os de nicho.
   - **`growth`:** põe uma análise de crescimento na fila (uma de cada vez) e roda as duas etapas, cada uma um job
     (uma falha não refaz a anterior): `growth.precedents` monta o contexto (`BuildGrowthContext`, com os avisos de
     estudo faltando ou velho) e pesquisa os precedentes (`FindPrecedents`); `growth.paths` monta os caminhos

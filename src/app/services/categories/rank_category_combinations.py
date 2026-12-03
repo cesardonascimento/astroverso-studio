@@ -1,9 +1,11 @@
+from copy import copy
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 
 from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
-from app.models import Category, Study, StudyItem, StudyView
+from app.models import Category, Study, StudyItem, StudyState, StudyView
 from app.services.categories.list_categories import ListCategories
 from app.services.studies.current_study import CurrentStudy
 from app.services.studies.list_study_countries import ListStudyCountries
@@ -53,6 +55,22 @@ class CategoryOverview:
         return self.combinations[0].score if self.combinations else -1
 
 
+@dataclass
+class Evidence:
+    study: Study
+    country: str
+    networks: list[str]
+    value: dict | None
+    hypes: dict[str, int]
+    potential: dict | None = None
+    posting: dict = field(default_factory=dict)
+    monetization: dict = field(default_factory=dict)
+
+    @property
+    def order(self) -> tuple:
+        return self.study.finished_at or datetime.min.replace(tzinfo=UTC), self.study.id
+
+
 class RankCategoryCombinations:
     def __init__(self, session: Session):
         self.session = session
@@ -64,6 +82,7 @@ class RankCategoryCombinations:
         networks = CurrentStudy(self.session).execute(StudyView.NETWORKS)
         topic_studies = [study for code in ListStudyCountries(self.session).execute(StudyView.TOPICS)
                          if (study := CurrentStudy(self.session).execute(StudyView.TOPICS, code)) is not None]
+        niche_items = self._niche_items()
         options = ListStudyOptions(self.session).execute(StudyView.TOPICS).options
         labels = {option.key: option.label for option in options}
         counts = self._counts()
@@ -71,8 +90,11 @@ class RankCategoryCombinations:
         for category in ListCategories(self.session).execute():
             topics, studies = counts.get(category.id, (0, 0))
             overview = CategoryOverview(category=category, topics=topics, studies=studies)
-            for study in topic_studies:
-                overview.combinations += self._combinations(category, study, countries, networks, weights, labels,
+            for evidence in self._evidences(category, topic_studies, niche_items):
+                if evidence.value and (overview.value_study_id is None or evidence.study.id > overview.value_study_id):
+                    overview.value, overview.value_country = evidence.value, evidence.country
+                    overview.value_study_id = evidence.study.id
+                overview.combinations += self._combinations(evidence, countries, networks, weights, labels,
                                                             prompt.scale, overview)
             overview.combinations.sort(key=lambda combination: -combination.score)
             overview.combinations = overview.combinations[:prompt.top or 5]
@@ -85,37 +107,77 @@ class RankCategoryCombinations:
             .where(StudyItem.category_id.is_not(None)).group_by(StudyItem.category_id))
         return {category_id: (topics, studies) for category_id, topics, studies in rows}
 
-    def _combinations(self, category: Category, study: Study, countries: Study | None, networks: Study | None,
-                      weights: dict, labels: dict, scale, overview: CategoryOverview) -> list[Combination]:
-        items = [item for item in study.items if item.category_id == category.id]
-        if not items:
-            return []
-        values = [item.details.get("value") for item in items if item.details.get("value")]
-        value = max(values, key=lambda sub: sub["score"]) if values else None
-        if value and (overview.value_study_id is None or study.id > overview.value_study_id):
-            overview.value, overview.value_country, overview.value_study_id = value, study.country, study.id
-        country_item = self._item(countries, study.country)
-        combinations = []
-        for network in study.subjects:
-            posting = (country_item.details.get("posting") or {}).get(network) if country_item else None
-            if posting and "não" in (posting["reach"], posting["monetization"]):
-                overview.blocked.append(f"{study.country} · {labels.get(network, network)}")
+    def _niche_items(self) -> dict[tuple[int, str], StudyItem]:
+        items = self.session.scalars(
+            select(StudyItem).join(StudyItem.study)
+            .where(Study.view == StudyView.NICHE, Study.state == StudyState.DONE, StudyItem.category_id.is_not(None))
+            .options(selectinload(StudyItem.study))
+            .order_by(Study.finished_at.desc(), Study.id.desc()))
+        latest: dict[tuple[int, str], StudyItem] = {}
+        for item in items:
+            latest.setdefault((item.category_id, item.subject), item)
+        return latest
+
+    def _evidences(self, category: Category, topic_studies: list[Study],
+                   niche_items: dict[tuple[int, str], StudyItem]) -> list[Evidence]:
+        latest: dict[str, Evidence] = {}
+        for study in topic_studies:
+            items = [item for item in study.items if item.category_id == category.id]
+            if not items:
                 continue
-            hypes = [item.details.get("networks", {}).get(network, {}).get("score", 0) for item in items]
+            values = [item.details.get("value") for item in items if item.details.get("value")]
+            hypes = {network: max(item.details.get("networks", {}).get(network, {}).get("score", 0) for item in items)
+                     for network in study.subjects}
+            latest[study.country] = Evidence(study=study, country=study.country, networks=study.subjects,
+                                             value=max(values, key=lambda sub: sub["score"]) if values else None,
+                                             hypes=hypes)
+        for (category_id, country), item in niche_items.items():
+            if category_id != category.id:
+                continue
+            details = item.details
+            evidence = Evidence(study=item.study, country=country, networks=item.study.subjects,
+                                value=details.get("value"),
+                                hypes={network: details.get("networks", {}).get(network, {}).get("score", 0)
+                                       for network in item.study.subjects},
+                                potential=details.get("country_potential"), posting=details.get("posting") or {},
+                                monetization=details.get("network_monetization") or {})
+            if country not in latest or evidence.order > latest[country].order:
+                latest[country] = evidence
+        return list(latest.values())
+
+    def _combinations(self, evidence: Evidence, countries: Study | None, networks: Study | None, weights: dict,
+                      labels: dict, scale, overview: CategoryOverview) -> list[Combination]:
+        country_item = self._item(countries, evidence.country)
+        if country_item:
+            country_part = Part(PARTS["country"], country_item.monetization_score, countries.id)
+        elif evidence.potential:
+            country_part = Part(PARTS["country"], evidence.potential["score"], evidence.study.id)
+        else:
+            country_part = Part(PARTS["country"], None)
+        postings = (country_item.details.get("posting") if country_item else None) or evidence.posting
+        combinations = []
+        for network in evidence.networks:
+            posting = postings.get(network) if postings else None
+            if posting and "não" in (posting["reach"], posting["monetization"]):
+                overview.blocked.append(f"{evidence.country} · {labels.get(network, network)}")
+                continue
             network_item = self._item(networks, network)
+            if network_item:
+                network_part = Part(PARTS["network"], network_item.monetization_score, networks.id)
+            elif network in evidence.monetization:
+                network_part = Part(PARTS["network"], evidence.monetization[network]["score"], evidence.study.id)
+            else:
+                network_part = Part(PARTS["network"], None)
             parts = {
-                "value": Part(PARTS["value"], value["score"] if value else None, study.id),
-                "country": Part(PARTS["country"], country_item.monetization_score if country_item else None,
-                                countries.id if country_item else None),
-                "network": Part(PARTS["network"], network_item.monetization_score if network_item else None,
-                                networks.id if network_item else None),
-                "hype": Part(PARTS["hype"], max(hypes), study.id)}
+                "value": Part(PARTS["value"], evidence.value["score"] if evidence.value else None, evidence.study.id),
+                "country": copy(country_part), "network": network_part,
+                "hype": Part(PARTS["hype"], evidence.hypes.get(network, 0), evidence.study.id)}
             for name, part in parts.items():
                 part.weight = weights.get(name, 0)
             known = [part for part in parts.values() if part.score is not None and part.weight]
             total = sum(part.weight for part in known) or 1
             score = round(sum(part.score * part.weight for part in known) / total)
-            combinations.append(Combination(country=study.country, network=network,
+            combinations.append(Combination(country=evidence.country, network=network,
                                             network_label=labels.get(network, network), score=score,
                                             level=scale.level_for(score), parts=parts, posting=posting))
         return combinations
