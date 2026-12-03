@@ -14,7 +14,7 @@ from app.services.growth.call_growth_research import CallGrowthResearch
 from app.services.growth.describe_preferences import DescribePreferences
 from app.services.growth.advance_account_plan import AdvanceAccountPlan
 from app.services.growth.plan_outputs import MilestoneOutput, PhaseOutput, PlanOutput
-from app.services.studies import CurrentStudy
+from app.services.studies import CurrentStudy, LoadMoneyFirst
 
 PLAN_STEP = "growth.plan"
 METRICS = {"followers", "views_30d", "manual"}
@@ -26,9 +26,9 @@ class DraftAccountPlan:
         self.session = session
 
     def execute(self, plan: AccountPlan) -> str:
-        documents = ["plan"] + (["revise"] if plan.origin == PlanOrigin.REVISION else [])
-        system = "\n\n".join(ReadMarkdown().execute(CONTENT_DIR / "growth" / f"{name}.md").body
-                             for name in documents)
+        documents = ["plan.md"] + (["revise.md"] if plan.origin == PlanOrigin.REVISION else [])
+        texts = [ReadMarkdown().execute(CONTENT_DIR / "growth" / name).body for name in documents]
+        system = "\n\n".join([texts[0], LoadMoneyFirst().execute(), *texts[1:]])
         searches = plan.parameters.get("web_searches", 1)
         pages = plan.parameters.get("web_pages", 0)
         result = CallGrowthResearch(self.session).execute(

@@ -22,8 +22,7 @@ class MeasureCountries:
     def execute(self, study: Study) -> Measurement:
         profile_prompt = LoadStudyPrompt().execute(study.view)
         value_prompt = LoadStudyPrompt().execute("countries_value")
-        scale = f"\n\n## Escala\n{profile_prompt.scale.text}"
-        value_system, profile_system = value_prompt.text + scale, profile_prompt.text + scale
+        value_system, profile_system = value_prompt.system, profile_prompt.system
         measurement = Measurement(prompt_text=f"# Comparação de valor\n\n{value_system}\n\n"
                                               f"# Perfil de cada país\n\n{profile_system}")
         labels = {option.key: option.label for option in ListStudyOptions(self.session).execute(study.view).options}

@@ -3,6 +3,7 @@ from dataclasses import dataclass, field
 from app.config import CONTENT_DIR
 from app.lib.content import ReadMarkdown
 from app.services.studies.invalid_study import InvalidStudy
+from app.services.studies.load_money_first import LoadMoneyFirst
 
 
 @dataclass
@@ -21,6 +22,7 @@ class StudyPrompt:
     description: str
     text: str
     scale: Scale
+    system: str = ""
     subjects: list[str] = field(default_factory=list)
     options_source: str = ""
     default_country: str = ""
@@ -42,6 +44,7 @@ class LoadStudyPrompt:
         return StudyPrompt(view=view, name=str(document.meta.get("name", view)),
                            description=str(document.meta.get("description", "")), text=document.body,
                            scale=Scale(levels=levels, text=scale.body),
+                           system=f"{document.body}\n\n{LoadMoneyFirst().execute()}\n\n## Escala\n{scale.body}",
                            subjects=self._list(document.meta.get("subjects", "")),
                            options_source=str(document.meta.get("options", "")),
                            default_country=str(document.meta.get("default_country", "")),

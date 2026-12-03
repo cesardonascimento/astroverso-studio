@@ -38,9 +38,7 @@ class MeasureTopics:
         country_prompt = LoadStudyPrompt().execute(study.view)
         network_prompt = LoadStudyPrompt().execute("topics_network")
         value_prompt = LoadStudyPrompt().execute("topics_value")
-        scale = f"\n\n## Escala\n{country_prompt.scale.text}"
-        systems = {"country": country_prompt.text + scale, "network": network_prompt.text + scale,
-                   "value": value_prompt.text + scale}
+        systems = {"country": country_prompt.system, "network": network_prompt.system, "value": value_prompt.system}
         measurement = Measurement(prompt_text=f"# Em alta no país\n\n{systems['country']}\n\n"
                                               f"# Em alta em cada rede\n\n{systems['network']}\n\n"
                                               f"# Valor das categorias\n\n{systems['value']}")

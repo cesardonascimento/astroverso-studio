@@ -26,11 +26,11 @@ class MeasureNiche:
         prompt = LoadStudyPrompt().execute(study.view)
         identify = LoadStudyPrompt().execute("niche_identify")
         choose = LoadStudyPrompt().execute("niche_countries")
-        system = f"{prompt.text}\n\n## Escala\n{prompt.scale.text}"
+        system = prompt.system
         auto = bool(study.parameters.get("auto"))
         measurement = Measurement(prompt_text="\n\n".join(
             [f"# Identificar o nicho\n\n{identify.text}",
-             *([f"# Escolher os países\n\n{choose.text}"] if auto else []), f"# Nicho em cada país\n\n{system}"]))
+             *([f"# Escolher os países\n\n{choose.system}"] if auto else []), f"# Nicho em cada país\n\n{system}"]))
         names = {country.code: country.name for country in ListCountries().execute()}
         identity = self._identify(study, identify.text, [] if auto else study.parameters["countries"], measurement)
         if identity is None:
@@ -38,7 +38,7 @@ class MeasureNiche:
         category, terms = identity
         study.parameters = {**study.parameters, "category": category.slug}
         if auto:
-            chosen = self._choose(study, choose.text, category, names, measurement)
+            chosen = self._choose(study, choose.system, category, names, measurement)
             if not chosen:
                 return measurement
             terms = {country: candidate.term for country, candidate in chosen.items()}

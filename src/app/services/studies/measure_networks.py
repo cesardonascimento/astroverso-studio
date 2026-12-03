@@ -16,7 +16,7 @@ class MeasureNetworks:
 
     def execute(self, study: Study) -> Measurement:
         prompt = LoadStudyPrompt().execute(study.view)
-        system = f"{prompt.text}\n\n## Escala\n{prompt.scale.text}"
+        system = prompt.system
         labels = {option.key: option.label for option in ListStudyOptions(self.session).execute(study.view).options}
         searches = study.parameters.get("web_searches", study.max_web_searches)
         user = DescribeStudyContext().execute(labels, list(study.subjects), searches)

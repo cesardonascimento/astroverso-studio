@@ -407,7 +407,7 @@ def test_revision_drafts_a_new_version_with_the_progress_and_keeps_the_niche(cli
     old, new = session.query(AccountPlan).order_by(AccountPlan.version).all()
     assert old.state == PlanState.SUPERSEDED and new.state == PlanState.ACTIVE
     system, user, output, web_search = claude.calls[-1]
-    assert "## Revisão" in system and "só consigo 5 por semana" in user
+    assert "## Revisão" in system and "## Dinheiro primeiro" in system and "só consigo 5 por semana" in user
     assert "Fase Arranque concluída" in user and '"current_phase": 1' in user
     assert new.phases[0]["milestones"][0]["achieved_at"] is None
     assert new.niche_key == "curiosidades" and new.request.startswith("só consigo")
@@ -444,7 +444,8 @@ def test_a_path_can_be_revised_and_keeps_its_versions(client, session, database_
     assert path["versions"][0]["title"] == "Caminho renda-rapida"
     assert path["versions"][0]["replaced_by_request"] == "sem lives, só vídeos"
     system, user, output, web_search = claude.calls[-1]
-    assert output is PathOutput and "Alteração de um caminho" in system and web_search.max_uses == 2
+    assert output is PathOutput and "Alteração de um caminho" in system and "## Dinheiro primeiro" in system
+    assert web_search.max_uses == 2
     assert "sem lives, só vídeos" in user and '"title": "Caminho renda-rapida"' in user
     page = client.get(f"/growth/{analysis.id}").text
     assert "Sem lives" in page and "Versões anteriores (1)" in page

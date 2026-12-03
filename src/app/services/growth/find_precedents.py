@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from app.ai.claude import WebSearch
 from app.config import CONTENT_DIR
 from app.lib.content import ReadMarkdown
+from app.services.studies import LoadMoneyFirst
 from app.models import GrowthAnalysis
 from app.services.growth.call_growth_research import CallGrowthResearch
 from app.services.growth.describe_preferences import DescribePreferences
@@ -18,7 +19,8 @@ class FindPrecedents:
         self.session = session
 
     def execute(self, analysis: GrowthAnalysis) -> str:
-        system = ReadMarkdown().execute(CONTENT_DIR / "growth" / "precedents.md").body
+        system = "\n\n".join([ReadMarkdown().execute(CONTENT_DIR / "growth" / "precedents.md").body,
+                               LoadMoneyFirst().execute()])
         preferences = DescribePreferences().execute(analysis.preferences)
         searches = analysis.parameters.get("web_searches", 1)
         pages = analysis.parameters.get("web_pages", 0)

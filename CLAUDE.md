@@ -15,6 +15,9 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
 
 - **Nada de estratégia "de cabeça" nem fixada no código.** Metas, requisitos, fases e diretrizes de conteúdo vêm de
   pesquisas (Claude com busca na web), guardadas com fontes e data, e são refeitas quando o mercado muda.
+- **Dinheiro primeiro.** O fim é a renda: seguidores e views só valem se um dia virarem dinheiro. Toda pesquisa,
+  nota e caminho pesa se o público paga o esforço; um público grande que não monetiza vale pouco. O critério fica em
+  `src/content/money_first.md` e entra no prompt de todos os estudos e do Crescimento.
 - **Dados de fontes antes do Claude.** Para assuntos e números, a base são dados de sites, feeds e APIs (Google Trends,
   Google Notícias e o que mais houver), coletados pelo `lib/` e entregues ao Claude; ele junta, interpreta e completa
   com a busca na web. O conhecimento próprio do Claude é o último recurso e fica marcado como inferido.

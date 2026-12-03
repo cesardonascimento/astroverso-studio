@@ -413,6 +413,8 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
     `studies/topics_value.md`: as etapas por rede e do valor das categorias dos Assuntos (`options: networks` faz a
     tela listar as redes; `default_country`, o país que vem marcado);
     `studies/scale.md`: as faixas da nota para cada nível, iguais para todas as visões.
+  - `money_first.md`: o critério "dinheiro primeiro" (crescimento só vale se um dia virar renda), somado ao prompt
+    de todos os estudos e de todas as etapas do Crescimento;
   - `growth/analysis.md`: os prazos para um estudo ser considerado velho (`stale_days`), quantas combinações e
     assuntos entram no contexto e os padrões da tela; `growth/goals/*.md`: um objetivo por arquivo, com `name`,
     `description` e `order` no cabeçalho e no corpo o que o caminho prioriza; `growth/precedents.md` e

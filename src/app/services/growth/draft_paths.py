@@ -2,6 +2,7 @@ from sqlalchemy.orm import Session
 
 from app.config import CONTENT_DIR
 from app.lib.content import ReadMarkdown
+from app.services.studies import LoadMoneyFirst
 from app.models import GrowthAnalysis
 from app.services.growth.call_growth_research import CallGrowthResearch
 from app.services.growth.describe_paths_request import DescribePathsRequest
@@ -18,7 +19,8 @@ class DraftPaths:
 
     def execute(self, analysis: GrowthAnalysis) -> str:
         goals = [goal for goal in ListGrowthGoals().execute() if goal.key in analysis.goals]
-        system = "\n\n".join([ReadMarkdown().execute(CONTENT_DIR / "growth" / "paths.md").body, "## Objetivos",
+        system = "\n\n".join([ReadMarkdown().execute(CONTENT_DIR / "growth" / "paths.md").body,
+                              LoadMoneyFirst().execute(), "## Objetivos",
                               *[f"### {goal.name} (`{goal.key}`)\n{goal.text}" for goal in goals]])
         request = DescribePathsRequest().execute(analysis)
         result = CallGrowthResearch(self.session).execute(analysis, PATHS_STEP, system, request, PathsOutput)

@@ -186,7 +186,7 @@ def test_networks_study_runs_in_the_queue(client, session, database_url, researc
     assert youtube.details["verified"] is False
     assert "não verificado" in client.get(f"/studies/{study.id}").text
     assert study.sources == [{"url": "https://example.com/a", "title": "Página A"}]
-    assert "Escala" in study.prompt_text
+    assert "Escala" in study.prompt_text and "## Dinheiro primeiro" in study.prompt_text
     assert session.query(LlmCall).one().study_id == study.id and study.cost_usd > 0
 
     system, user, web_search = research.calls[0]
