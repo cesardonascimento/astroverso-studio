@@ -19,6 +19,7 @@ class StudyView:
     NETWORKS = "networks"
     COUNTRIES = "countries"
     TOPICS = "topics"
+    NICHE = "niche"
 
 
 class Study(Timestamps, Base):

@@ -5,12 +5,13 @@ from sqlalchemy.orm import Session
 from app.models import Study, StudyItem, StudyState, StudyView
 from app.services.studies.current_study import CurrentStudy
 from app.services.studies.measure_countries import MeasureCountries
+from app.services.studies.measure_niche import MeasureNiche
 from app.services.studies.measure_networks import MeasureNetworks
 from app.services.studies.measure_topics import MeasureTopics
 from app.services.studies.study_outputs import VIEW_SPECS
 
 MEASURES = {StudyView.NETWORKS: MeasureNetworks, StudyView.COUNTRIES: MeasureCountries,
-            StudyView.TOPICS: MeasureTopics}
+            StudyView.TOPICS: MeasureTopics, StudyView.NICHE: MeasureNiche}
 
 
 class RunStudy:

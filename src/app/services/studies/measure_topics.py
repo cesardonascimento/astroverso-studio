@@ -6,7 +6,7 @@ from app.ai.claude import ClaudeCallFailed, WebSearch
 from app.lib.countries import ListCountries
 from app.models import Study, StudyItem
 from app.services.categories.category_slug import category_slug
-from app.services.categories.list_categories import ListCategories
+from app.services.categories.describe_category_tree import DescribeCategoryTree
 from app.services.categories.resolve_category import ResolveCategory
 from app.services.studies.call_research import CallResearch
 from app.services.studies.collect_trend_signals import (TRENDS_PAGE, YOUTUBE_PAGE, CollectTrendSignals,
@@ -61,20 +61,13 @@ class MeasureTopics:
 
     def _header(self, study: Study, searches: int) -> list[str]:
         countries = {country.code: country.name for country in ListCountries().execute()}
-        existing = self._existing_categories()
+        existing = DescribeCategoryTree(self.session).execute()
         return [*DescribeStudyBasics().execute(searches, study.parameters["web_pages"]),
                 f"País estudado: {countries.get(study.country, study.country)} ({study.country}).",
                 f"Traga até {study.parameters['topic_count']} assuntos.",
                 "Categorias e subcategorias que já existem (identificador: nome). Reaproveite uma subcategoria "
                 "quando o assunto couber nela, e a categoria dela:",
                 existing or "- nenhuma ainda"]
-
-    def _existing_categories(self) -> str:
-        groups: dict[str, list[str]] = {}
-        for category in ListCategories(self.session).execute():
-            parent = f"- {category.parent.slug}: {category.parent.name}" if category.parent else "- sem categoria"
-            groups.setdefault(parent, []).append(f"  - {category.slug}: {category.name}")
-        return "\n".join(line for parent in sorted(groups) for line in [parent, *groups[parent]])
 
     def _country_trends(self, study: Study, system: str, signals: TrendSignals, topics: dict, categories: dict,
                         measurement: Measurement) -> None:

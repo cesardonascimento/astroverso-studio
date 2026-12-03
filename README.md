@@ -89,6 +89,13 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
   `content/studies/categories.md`). Uma parte sem estudo fica de fora da conta e aparece como aviso. Uma combinação em
   que o criador não alcança ou não ganha com o público postando do país dele (estudo de Países) sai do ranking e
   aparece embaixo; com alcance ou ganho parcial, ou sem essa pesquisa, ganha um aviso.
+- **Estudo de nicho:** estuda um nicho digitado em texto livre ("pesca esportiva", "NFL") nos países escolhidos (até
+  5) e nas redes marcadas. O Claude primeiro identifica a subcategoria (reaproveita a parecida da base ou cria uma
+  nova, dentro de uma categoria) e o termo de busca no idioma de cada país; um texto largo demais ("esportes") é
+  recusado com as subcategorias que daria para estudar. Depois, para cada país, o studio lê a busca do termo no
+  Google Notícias (30 dias) e, com a chave da API do YouTube, os vídeos mais vistos da busca no YouTube do país (90
+  dias), e o Claude dá o valor do nicho no país, o quanto ele está em alta em cada rede e os assuntos do momento
+  dentro dele (prompts em `content/studies/niche.md` e `niche_identify.md`).
 - **Crescimento:** análises que levam as contas até a monetização. Antes de rodar, você marca os objetivos (renda mais
   rápida, crescimento mais rápido, renda a longo prazo, menos trabalho; um `.md` cada em `content/growth/goals/`), diz
   quantos vídeos por semana consegue publicar, escreve suas restrições e preferências ("não faço lives"; vem
@@ -513,7 +520,8 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
     países) e registra medições.
   - **`studies`:** põe um estudo na fila (um por visão de cada vez) com o que foi marcado e os parâmetros, roda a
     pesquisa com o medidor da visão (`MeasureNetworks`, uma chamada; `MeasureCountries`, a comparação de valor e um
-    perfil por país; `MeasureTopics`, em alta no país, em cada rede e o valor das categorias) e grava os itens,
+    perfil por país; `MeasureTopics`, em alta no país, em cada rede e o valor das categorias; `MeasureNiche`, a
+    identificação do nicho e uma pesquisa por país, pedida por `RequestNicheStudy`) e grava os itens,
     com o nível tirado da nota pela escala de `content/studies/scale.md`. Os números da tela de cada visão estão em
     `VIEW_SPECS` e `NUMBER_PARAMETERS`. Nas visões que copiam (`carries_unselected`), o que não foi marcado é copiado
     do estudo atual com `measured_in_study_id` apontando para o estudo em que foi medido: nas métricas ao longo do

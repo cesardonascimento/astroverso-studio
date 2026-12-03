@@ -12,7 +12,7 @@ class CallResearch:
         self.session = session
 
     def execute(self, study: Study, step: str, system: str, user: str, output: type[BaseModel],
-                web: WebSearch) -> StructuredResult:
+                web: WebSearch | None) -> StructuredResult:
         try:
             result = study_generator(study.model, study.effort).execute(system, user, output, web)
         except ClaudeCallFailed as error:

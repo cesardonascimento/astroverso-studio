@@ -1,0 +1,48 @@
+{% extends "layout.html" %}
+{% from "macros.html" import icon, combobox, network_logo, breadcrumb %}
+{% block title %}Estudar nicho{% endblock %}
+{% block breadcrumb %}{{ breadcrumb([("Estudos", "/studies"), ("Categorias", "/studies/categories"), ("Estudar nicho", "")]) }}{% endblock %}
+{% block heading %}Estudar nicho{% endblock %}
+{% block subtitle %}Digite um nicho e escolha os países: o estudo mede quanto ele paga e o quanto está em alta em cada rede.{% endblock %}
+{% block content %}
+{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+<form method="post" action="/studies/niche">
+  <div class="row g-3">
+    <div class="col-lg-7">
+      <div class="card mb-3">
+        <div class="card-header"><h3 class="card-title">Nicho</h3></div>
+        <div class="card-body">
+          <input class="form-control" id="niche" name="niche" list="niches" maxlength="{{ max_length }}" value="{{ niche }}" placeholder="pesca esportiva, skincare masculino, NFL…" required>
+          <datalist id="niches">{% for category in niches %}<option value="{{ category.name }}">{% endfor %}</datalist>
+          <div class="form-hint mt-2">Escolha uma subcategoria da lista ou digite outra: o Claude reaproveita a parecida ou cria uma nova. Uma categoria larga ("esportes") é recusada.</div>
+        </div>
+      </div>
+      <div class="card mb-3">
+        <div class="card-header"><h3 class="card-title">Países</h3></div>
+        <div class="card-body">
+          {{ combobox("countries", countries, chosen_countries, "Adicionar país…", key="code", label="name") }}
+          <div class="form-hint mt-2">Até {{ max_countries }} países. Cada país tem a própria pesquisa.</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><h3 class="card-title">Redes</h3></div>
+        <div class="card-body">
+          <div class="d-flex flex-wrap gap-3">
+            {% for option in options %}
+            <label class="form-check m-0">
+              <input class="form-check-input" type="checkbox" name="subjects" value="{{ option.key }}" {% if option.key in selected %}checked{% endif %}>
+              <span class="form-check-label">{{ network_logo(option.key) }}{{ option.label }}</span>
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+      <div class="mt-3 d-flex justify-content-end gap-2">
+        <a class="btn" href="/studies/categories">Voltar</a>
+        <button class="btn btn-primary">{{ icon("sparkles", "icon me-1") }}Estudar nicho</button>
+      </div>
+    </div>
+    <div class="col-lg-5">{% include "studies/_parameters.html" %}</div>
+  </div>
+</form>
+{% endblock %}

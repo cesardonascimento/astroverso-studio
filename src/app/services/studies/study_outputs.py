@@ -126,6 +126,38 @@ class CategoryValuesOutput(BaseModel):
     items: list[CategoryValueOutput]
 
 
+class SearchTermOutput(BaseModel):
+    country: str = Field(description="a sigla do país, exatamente como veio no pedido")
+    term: str = Field(description="o termo de busca do nicho no idioma do país")
+
+
+class NicheIdentityOutput(BaseModel):
+    specific: bool = Field(description="false se o texto é largo demais para ser um nicho")
+    reason: str = Field(description="por que é ou não um nicho; se não for, quais subcategorias daria para estudar")
+    category: CategoryChoiceOutput
+    terms: list[SearchTermOutput]
+
+
+class NicheNetworkOutput(BaseModel):
+    key: str = Field(description="o identificador da rede, exatamente como veio no pedido")
+    hype: SubScoreOutput
+
+
+class NicheTopicOutput(BaseModel):
+    name: str
+    why: str = Field(description="por que está rendendo agora, em 1 ou 2 frases")
+    angle: str = Field(description="uma ideia de ângulo para um vídeo curto")
+
+
+class NicheCountryOutput(BaseModel):
+    summary: str = Field(description="o nicho neste país, em 2 ou 3 frases")
+    value: SubScoreOutput
+    raw_values: list[str] = Field(description="valores achados, com rede, moeda e ano; vazio se não achou")
+    networks: list[NicheNetworkOutput] = Field(description="uma avaliação por rede da lista")
+    topics: list[NicheTopicOutput] = Field(description="de 3 a 6 assuntos do momento dentro do nicho")
+    sources: list[SourceOutput]
+
+
 @dataclass(frozen=True)
 class ViewSpec:
     number_parameters: tuple[str, ...]
@@ -138,4 +170,5 @@ VIEW_SPECS = {
     StudyView.COUNTRIES: ViewSpec(("comparison_searches", "country_searches", "web_pages")),
     StudyView.TOPICS: ViewSpec(("topic_count", "trend_searches", "network_trend_searches", "category_searches",
                                 "web_pages"), needs_country=True, carries_unselected=False),
+    StudyView.NICHE: ViewSpec(("niche_searches", "web_pages"), carries_unselected=False),
 }

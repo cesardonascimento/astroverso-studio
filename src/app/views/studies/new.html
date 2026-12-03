@@ -40,34 +40,7 @@
         <button class="btn btn-primary">{{ icon("refresh", "icon me-1") }}Rodar estudo</button>
       </div>
     </div>
-    <div class="col-lg-5">
-      <div class="card">
-        <div class="card-header"><h3 class="card-title">Parâmetros da pesquisa</h3></div>
-        <div class="card-body">
-          <div class="mb-3">
-            <label class="form-label" for="model">Modelo</label>
-            <select class="form-select" id="model" name="model">
-              {% for key, label in models.items() %}<option value="{{ key }}" {% if key == values.model %}selected{% endif %}>{{ label }}</option>{% endfor %}
-            </select>
-            <div class="form-hint">É o que mais pesa no custo: o modelo lê o texto de todas as páginas encontradas.</div>
-          </div>
-          {% for number in numbers %}
-          <div class="mb-3">
-            <label class="form-label" for="{{ number.name }}">{{ number.label }}</label>
-            <input class="form-control" type="number" id="{{ number.name }}" name="{{ number.name }}" min="{{ number.minimum }}" max="{{ number.maximum }}" value="{{ values[number.name] }}">
-            <div class="form-hint">{{ number.hint }}</div>
-          </div>
-          {% endfor %}
-          <div>
-            <label class="form-label" for="effort">Esforço</label>
-            <select class="form-select" id="effort" name="effort">
-              {% for key, label in efforts.items() %}<option value="{{ key }}" {% if key == values.effort %}selected{% endif %}>{{ label }}</option>{% endfor %}
-            </select>
-            <div class="form-hint">Quanto o modelo raciocina antes de responder.</div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <div class="col-lg-5">{% include "studies/_parameters.html" %}</div>
   </div>
 </form>
 {% endblock %}

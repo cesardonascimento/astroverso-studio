@@ -1,11 +1,14 @@
 from fastapi import APIRouter, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 
 from app.controllers.database import DatabaseSession
 from app.controllers.templates import templates
 from app.lib.countries import ListCountries
-from app.services.categories import GroupCategoryOverviews, RankCategoryCombinations
-from app.services.studies import LoadStudyPrompt
+from app.models import StudyView
+from app.services.categories import GroupCategoryOverviews, ListCategories, RankCategoryCombinations
+from app.services.studies import (EFFORTS, MAX_COUNTRIES, MODELS, NUMBER_PARAMETERS, VIEW_SPECS, InvalidStudy,
+                                  ListStudyOptions, LoadStudyPrompt, ReadStudyParameters, RequestNicheStudy)
+from app.services.studies.request_niche_study import MAX_NICHE_LENGTH
 
 router = APIRouter()
 
@@ -16,3 +19,43 @@ def index(request: Request, session: DatabaseSession):
         "view": "categories", "prompt": LoadStudyPrompt().execute("categories"),
         "groups": GroupCategoryOverviews().execute(RankCategoryCombinations(session).execute()),
         "country_names": {country.code: country.name for country in ListCountries().execute()}})
+
+
+def niche_form(request: Request, session, niche: str = "", countries: list[str] | None = None,
+               selected: list[str] | None = None, values: dict | None = None, error: str | None = None,
+               status_code: int = 200):
+    prompt = LoadStudyPrompt().execute(StudyView.NICHE)
+    names = list(VIEW_SPECS[StudyView.NICHE].number_parameters)
+    if values is None:
+        defaults = ReadStudyParameters().execute(names, defaults=prompt.parameter_defaults)
+        values = {"model": defaults.model, "effort": defaults.effort, **defaults.numbers}
+    options = ListStudyOptions(session).execute(StudyView.NICHE)
+    return templates.TemplateResponse(request, "studies/niche_new.html", {
+        "niche": niche, "niches": ListCategories(session).execute(), "max_length": MAX_NICHE_LENGTH,
+        "countries": ListCountries().execute(), "chosen_countries": countries or [prompt.default_country or "BR"],
+        "max_countries": MAX_COUNTRIES, "options": options.options,
+        "selected": options.selected if selected is None else selected, "values": values,
+        "numbers": [NUMBER_PARAMETERS[name] for name in names], "models": MODELS, "efforts": EFFORTS,
+        "error": error}, status_code=status_code)
+
+
+@router.get("/studies/niche/new", response_class=HTMLResponse)
+def new_niche(request: Request, session: DatabaseSession, niche: str = ""):
+    return niche_form(request, session, niche)
+
+
+@router.post("/studies/niche")
+async def run_niche(request: Request, session: DatabaseSession):
+    form = await request.form()
+    names = list(VIEW_SPECS[StudyView.NICHE].number_parameters)
+    values = {name: str(form.get(name, "")) for name in ["model", "effort", *names]}
+    niche = str(form.get("niche", ""))
+    countries = [str(country) for country in form.getlist("countries")]
+    subjects = [str(subject) for subject in form.getlist("subjects")]
+    try:
+        defaults = LoadStudyPrompt().execute(StudyView.NICHE).parameter_defaults
+        parameters = ReadStudyParameters().execute(names, values, defaults)
+        study = RequestNicheStudy(session).execute(niche, countries, subjects, parameters)
+    except InvalidStudy as error:
+        return niche_form(request, session, niche, countries, subjects, values, str(error), 422)
+    return RedirectResponse(f"/studies/{study.id}", status_code=303)

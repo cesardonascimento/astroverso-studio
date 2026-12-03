@@ -2,8 +2,8 @@
 {% from "macros.html" import country_flag, breadcrumb %}
 {% from "studies/_macros.html" import study_state %}
 {% block title %}Estudo #{{ study.id }}{% endblock %}
-{% block breadcrumb %}{{ breadcrumb([("Estudos", "/studies"), (prompt.name, "/studies/" ~ study.view), ((country_flag(study.country) ~ "Estudo #" ~ study.id) if study.country else "Estudo #" ~ study.id, "")]) }}{% endblock %}
-{% block heading %}Estudo #{{ study.id }}{% if study.country %} · {{ country_flag(study.country) }}{{ country_names.get(study.country, study.country) }}{% endif %}{% endblock %}
+{% block breadcrumb %}{{ breadcrumb([("Estudos", "/studies"), ("Categorias", "/studies/categories") if study.view == "niche" else (prompt.name, "/studies/" ~ study.view), ((country_flag(study.country) ~ "Estudo #" ~ study.id) if study.country else "Estudo #" ~ study.id, "")]) }}{% endblock %}
+{% block heading %}Estudo #{{ study.id }}{% if study.view == "niche" %} · {{ study.parameters.niche }}{% endif %}{% if study.country %} · {{ country_flag(study.country) }}{{ country_names.get(study.country, study.country) }}{% endif %}{% endblock %}
 {% block subtitle %}As notas, as fontes e os parâmetros deste estudo.{% endblock %}
 {% block content %}
 <div class="d-flex flex-wrap align-items-center gap-2 mb-3 text-secondary small">
@@ -11,9 +11,10 @@
   <span>pedido em {{ study.created_at | local_time("%d/%m/%Y %H:%M") }}</span>
   {% if study.finished_at %}<span>· pronto em {{ study.finished_at | local_time("%d/%m/%Y %H:%M") }}</span>{% endif %}
   <span>· {{ study.web_searches }} buscas · US$ {{ "%.2f" | format(study.cost_usd) }}</span>
-  {% if study.model %}<span>· {{ study.model }}, esforço {{ study.effort }}{% for name, value in study.parameters.items() %}, {{ number_labels.get(name, name) | lower }}: {{ value }}{% endfor %}</span>{% endif %}
+  {% if study.model %}<span>· {{ study.model }}, esforço {{ study.effort }}{% for name, value in study.parameters.items() if value is number %}, {{ number_labels.get(name, name) | lower }}: {{ value }}{% endfor %}</span>{% endif %}
   {% if study.web_fetches %}<span>· {{ study.web_fetches }} páginas lidas</span>{% endif %}
-  {% if study.subjects %}<span>· atualizou: {{ study.subjects | join(", ") }}</span>{% endif %}
+  {% if study.subjects %}<span>· {{ "redes" if study.view == "niche" else "atualizou" }}: {{ study.subjects | join(", ") }}</span>{% endif %}
+  {% if study.view == "niche" %}<span>· países: {{ study.parameters.countries | join(", ") }}</span>{% endif %}
 </div>
 {% if study.state in active %}
   {% with running = study %}{% include "studies/_running.html" %}{% endwith %}
