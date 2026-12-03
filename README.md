@@ -443,7 +443,8 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
     pasta, cria pasta e move ou apaga uma pasta inteira (`ListFolder`, `CreateFolder`, `MoveTree`, `DeleteTree`);
     lista o bucket inteiro com tamanho e ETag (`ListObjects`).
   - **`lib/youtube`:** baixa o vídeo (até 1080p, preferindo H.264) e as legendas do YouTube com tempo por palavra, e
-    lê os vídeos mais populares de um país pela YouTube Data API (`FetchPopularVideos`).
+    lê pela YouTube Data API os vídeos mais populares de um país (`FetchPopularVideos`) e os mais vistos de uma busca
+    no país nos últimos meses (`SearchVideos`).
   - **`lib/ffmpeg`:** mede vídeos, extrai o áudio, monta o corte vertical 1080x1920 (layouts `crop`, `fit_blur`,
     `split` ou `auto`), queima as legendas ASS palavra por palavra, normaliza o volume e confere a qualidade; tira
     quadros em tempos escolhidos (`ExtractFrames`), monta folhas de contato 4x3 com o tempo em cada quadro
@@ -472,7 +473,8 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   - **`lib/backups`:** acha o backup mais novo da pasta (nome, tamanho e data).
   - **`lib/countries`:** a lista de países (código ISO 3166 e nome em português) usada nos mercados-alvo.
   - **`lib/trends`:** lê os feeds públicos do Google Trends (buscas em alta do país, com o volume e as notícias) e do
-    Google Notícias (manchetes da edição do país; países sem edição ficam sem manchetes) e a API de visualizações da
+    Google Notícias (manchetes da edição do país e a busca de um termo nela, `FetchNewsSearch`; países sem edição
+    ficam sem manchetes) e a API de visualizações da
     Wikipedia (artigos mais lidos no país, do dia mais recente disponível).
 - **`app/ai/`:** tudo que é IA, com a mesma regra da `lib/`.
   - **`ai/claude`:** uma chamada que devolve JSON validado por um model Pydantic, com o uso de tokens e o custo.

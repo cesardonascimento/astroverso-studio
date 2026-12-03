@@ -3,8 +3,8 @@ from datetime import date
 
 import httpx
 
-from app.lib.trends import FetchNewsHeadlines, FetchSearchTrends, FetchWikipediaTop
-from app.lib.youtube import FetchPopularVideos
+from app.lib.trends import FetchNewsHeadlines, FetchNewsSearch, FetchSearchTrends, FetchWikipediaTop
+from app.lib.youtube import FetchPopularVideos, SearchVideos
 
 TRENDS = """<?xml version="1.0" encoding="UTF-8"?>
 <rss xmlns:ht="https://trends.google.com/trending/rss" version="2.0"><channel>
@@ -89,3 +89,31 @@ def test_popular_videos_bring_statistics_and_category_names(monkeypatch):
     video = FetchPopularVideos("chave").execute("BR")[0]
     assert (video.title, video.category, video.views, video.likes, video.comments) == ("Clipe", "Música", 1500, 30, 0)
     assert video.url == "https://www.youtube.com/watch?v=abc"
+
+
+def test_news_search_asks_google_news_for_the_term_in_the_country_edition():
+    feed = FakeFeed(NEWS)
+    found = FetchNewsSearch(feed).execute("pesca esportiva", "BR", days=7)
+    assert feed.urls == ["https://news.google.com/rss/search?q=pesca+esportiva+when%3A7d&hl=pt-BR&gl=BR&ceid=BR:pt-419"]
+    assert [(headline.title, headline.source) for headline in found] == [("Copom mantém Selic - G1", "G1")]
+    assert FetchNewsSearch(feed).execute("pesca", "XX") == [] and FetchNewsSearch(feed).execute(" ", "BR") == []
+
+
+def test_video_search_brings_the_most_viewed_recent_videos_with_statistics(monkeypatch):
+    calls = []
+
+    def fake_get(url, params, timeout):
+        calls.append((url.rsplit("/", 1)[-1], params))
+        if url.endswith("search"):
+            return FakeResponse(200, {"items": [{"id": {"videoId": "a"}}, {"id": {"videoId": "b"}}, {"id": {}}]})
+        return FakeResponse(200, {"items": [
+            {"id": "a", "snippet": {"title": "Pouco", "channelTitle": "C1"}, "statistics": {"viewCount": "10"}},
+            {"id": "b", "snippet": {"title": "Muito", "channelTitle": "C2"}, "statistics": {"viewCount": "900"}}]})
+
+    monkeypatch.setattr("app.lib.youtube.search_videos.httpx.get", fake_get)
+    videos = SearchVideos("chave").execute("pesca esportiva", "BR", "pt-BR")
+    assert [(video.title, video.views) for video in videos] == [("Muito", 900), ("Pouco", 10)]
+    search, details = calls
+    assert search[1]["q"] == "pesca esportiva" and search[1]["regionCode"] == "BR"
+    assert search[1]["relevanceLanguage"] == "pt" and search[1]["order"] == "viewCount"
+    assert details[1]["id"] == "a,b"

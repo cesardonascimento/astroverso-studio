@@ -13,9 +13,9 @@ from app.lib.web_media import FindPageMedia
 from app.lib.s3 import (CopyObject, CreateFolder, DeleteObject, DeleteTree, DownloadFile, ListFolder, ListObjects,
                         MoveTree, ReadObject, UploadFile, s3_client)
 from app.lib.hardware import DetectCores, DetectGpu, DetectMemory
-from app.lib.trends import FetchNewsHeadlines, FetchSearchTrends, FetchWikipediaTop
+from app.lib.trends import FetchNewsHeadlines, FetchNewsSearch, FetchSearchTrends, FetchWikipediaTop
 from app.lib.webdav import WebdavConnection
-from app.lib.youtube import DownloadVideo, FetchPopularVideos
+from app.lib.youtube import DownloadVideo, FetchPopularVideos, SearchVideos
 
 
 def storage_client() -> BaseClient:
@@ -127,6 +127,15 @@ def search_trends() -> FetchSearchTrends:
 
 def news_headlines() -> FetchNewsHeadlines:
     return FetchNewsHeadlines()
+
+
+def news_search() -> FetchNewsSearch:
+    return FetchNewsSearch()
+
+
+def video_search() -> SearchVideos | None:
+    api_key = studio_settings().youtube_api_key
+    return SearchVideos(api_key) if api_key else None
 
 
 def wikipedia_top() -> FetchWikipediaTop:
