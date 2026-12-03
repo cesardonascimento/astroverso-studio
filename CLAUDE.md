@@ -238,3 +238,60 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
 - O BiRefNet na CPU usa muita RAM: o arena de memória do `onnxruntime` dobra o pico (13 GB contra 7 GB), por isso
   fica desligado na CPU. A tabela de memória de cada modelo está em `ai/cutout/resolve_cutout_model.py`; os números
   de VRAM ainda são estimativas até rodar numa GPU.
+
+## Temporário: passagem para a máquina definitiva (03/12/2026)
+
+Seção provisória, para continuar o trabalho na máquina definitiva (com GPU NVIDIA). Apagar cada item quando ele for
+resolvido, e a seção inteira quando esvaziar.
+
+### Levar os dados (se for migrar a instalação atual)
+
+- Banco: `pg_dump` na máquina antiga e restaurar na nova antes de subir o app. S3: copiar a pasta `S3_DATA_DIR` (rsync).
+- Usar o **mesmo `SECRET_KEY`**: com outro, os segredos das Configurações são ignorados e precisam ser digitados de
+  novo (ver Armadilhas).
+- Depois do `./studio install`, conferir nas Configurações a GPU detectada e a escolha do Whisper e do recorte (com
+  GPU, o Whisper deve ir para `large-v3` em `float16`).
+
+### Como o trabalho vinha sendo feito
+
+- Depois de cada commit e push: `./studio update` e `./studio status` até o `/health` responder 200, sem perguntar.
+- Pode haver outra sessão do Claude no mesmo checkout: commitar só os próprios arquivos (`git add <caminhos>`, nunca
+  `commit -am` nem `add -A`), e não rodar `./studio update` nem criar migração com mudanças alheias não commitadas.
+
+### Pendente 1: Gerações e Thumbs só com GPU (descrito, aguardando o ok do usuário)
+
+Sem GPU compatível, as features de **Gerações** (vídeos) e **Thumbs** ficam desligadas; o que só usa o Claude
+(Estudos, Categorias, nicho, Crescimento, Contas, Acervo, Estratégias, Configurações e a identidade das thumbs do
+canal) fica sempre ativo. Desenho proposto:
+
+- `gpu_ready()` em `dependencies.py`, com `lru_cache`, usando o `DetectGpu` (NVML): uma NVIDIA visível no container.
+  As Configurações ganham a linha "Gerações e thumbs: ativas/desativadas".
+- Dependência `RequireGpu` nas rotas de Gerações (lista, nova, detalhe, saídas: `generations.py`,
+  `new_generation.py`, `outputs.py`) e de Thumbs (as rotas `/thumbnails...` de `thumbnails.py`; as de
+  `/accounts/{id}/thumbnails` são a identidade e ficam ativas). Sem GPU, lança `GpuRequired`; um tratador de exceção
+  renderiza `gpu_required.html` com o layout, título e breadcrumb da feature e um aviso amigável (o que a feature faz,
+  por que está desligada, como ligar: driver da NVIDIA + `./studio install`). POSTs caem na mesma página e não criam
+  nada. O menu continua com os dois itens.
+- `conftest` diz que há GPU (os testes atuais seguem testando as features); um teste novo confere o aviso e que o
+  envio não cria nada sem GPU. README e a regra "Sem GPU, sem a feature" acima atualizados.
+
+### Pendente 2: thumbs no nível dos grandes canais
+
+O estudo e o plano completos estão em `docs/estudos/thumbs-dos-grandes-canais.md`. Próximo passo: Fase 1, passo 1
+(kit de gráficos e 4 modelos de estilo novos, com variantes sem texto). Descrever a arquitetura do passo e esperar o
+ok antes de implementar. Modelos de licença livre (Apache 2.0) por padrão; usar um não comercial (FLUX) é decisão do
+usuário (a análise da licença está no estudo).
+
+### A validar com uso real
+
+- Estudo de nicho (aba Categorias, modos "Escolher" e "Achar os melhores"), o critério "dinheiro primeiro" e o
+  "Se paga em" dos caminhos só foram testados com o Claude falso: o primeiro estudo e a primeira análise de
+  Crescimento de verdade servem de conferência.
+
+### Ideias adiadas (retomar só quando o usuário puxar)
+
+- **Links afiliados sem canal ainda:** Shopee Afiliados não pede seguidores; Amazon Associados exige 3 vendas em 180
+  dias; TikTok Shop pede cerca de 1 mil seguidores; Mercado Livre, 10 mil (levantamento de blogs de 2026, confirmar
+  nas páginas oficiais). Ideia: uma conta de nicho de achadinhos e um algoritmo de vídeo de produto com conteúdo
+  original. Fazer como uma pesquisa formal, com fontes.
+- **Tela para mover uma subcategoria de grupo ou renomear categorias** (hoje só pela migração ou pelo banco).
