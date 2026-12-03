@@ -461,7 +461,7 @@ def test_topics_form_starts_empty_and_suggests_countries_without_topics(client, 
     assert "[&#34;PT&#34;]" in client.get("/studies/topics/new?country=PT").text
 
 
-def test_parent_categories_group_subcategories_and_stay_out_of_the_niche_list(session):
+def test_parent_categories_group_subcategories_and_stay_out_of_the_niche_list(client, session):
     sports = Category(slug="esportes", name="Esportes")
     session.add(sports)
     session.flush()
@@ -472,6 +472,11 @@ def test_parent_categories_group_subcategories_and_stay_out_of_the_niche_list(se
     assert [category.slug for category in ListCategories(session).execute()] == ["futebol", "humor"]
     assert {overview.category.slug for overview in RankCategoryCombinations(session).execute()} == {"futebol", "humor"}
     assert session.query(Category).filter_by(slug="futebol").one().parent.name == "Esportes"
+
+    page = client.get("/studies/categories").text
+    assert '<details class="card mb-4 category-group">' in page
+    assert page.index(">Esportes</h3>") < page.index(">Futebol</h4>") < page.index(">Sem categoria</h3>")
+    assert page.index(">Sem categoria</h3>") < page.index(">Humor</h4>") and "1 subcategoria<" in page
 
 
 def test_a_new_subcategory_joins_an_existing_category_but_never_turns_a_niche_into_a_category(session):

@@ -82,8 +82,8 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
   Música...), só para organizar: os estudos, as notas e o nicho de cada conta são sempre da subcategoria (Futebol
   americano, K-pop), porque o valor e o público mudam muito dentro de um mesmo grupo. O Claude devolve a subcategoria
   de cada assunto com a categoria dela; uma subcategoria que já tem categoria nunca muda de grupo, e uma
-  subcategoria nunca vira categoria. A aba **Categorias** dos estudos lista a base, com quantos
-  assuntos e estudos cada categoria teve e o valor mais recente, e as melhores combinações de país e rede para cada
+  subcategoria nunca vira categoria. A aba **Categorias** dos estudos lista a base agrupada por
+  categoria (cada grupo recolhido, com a melhor nota), com quantos assuntos e estudos cada subcategoria teve e o valor mais recente, e as melhores combinações de país e rede para cada
   uma, calculadas com os estudos atuais, sem pesquisa nova: a média ponderada do valor da categoria, do potencial do
   país, da monetização da rede e do quanto a categoria está em alta ali (pesos e quantas combinações mostrar em
   `content/studies/categories.md`). Uma parte sem estudo fica de fora da conta e aparece como aviso. Uma combinação em
@@ -518,7 +518,8 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
     tempo, só entram os itens com esse campo vazio. Lista o histórico e acha o estudo atual (por país, nas visões
     com `needs_country`).
   - **`categories`:** a base de categorias: `ListCategories` lista as subcategorias (as que não são mãe de outra),
-    `ResolveCategory` acha a categoria pelo identificador ou cria uma nova, e
+    `GroupCategoryOverviews` junta as subcategorias por categoria para a tela, `ResolveCategory` acha a categoria
+    pelo identificador ou cria uma nova, e
     `RankCategoryCombinations` monta as combinações de país e rede de cada uma com os estudos atuais.
   - **`growth`:** põe uma análise de crescimento na fila (uma de cada vez) e roda as duas etapas, cada uma um job
     (uma falha não refaz a anterior): `growth.precedents` monta o contexto (`BuildGrowthContext`, com os avisos de

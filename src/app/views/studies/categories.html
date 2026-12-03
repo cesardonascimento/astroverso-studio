@@ -9,26 +9,39 @@
 {% include "studies/_tabs.html" %}
 <p class="text-secondary">{{ prompt.description }}</p>
 <p class="text-secondary small">{{ prompt.text }} Pesos: {% for name, weight in prompt.weights.items() %}{{ {"value": "valor", "country": "país", "network": "rede", "hype": "em alta"}[name] }} {{ weight }}%{% if not loop.last %}, {% endif %}{% endfor %}.</p>
-{% if not overviews %}
+{% if not groups %}
 <div class="empty">
   <p class="empty-title">Nenhuma categoria ainda</p>
   <p class="empty-subtitle text-secondary">As categorias nascem dos estudos de Assuntos. Rode um em Assuntos.</p>
   <div class="empty-action"><a class="btn btn-primary" href="/studies/topics">Ir para Assuntos</a></div>
 </div>
 {% else %}
-<div class="row row-cards">
-  {% for overview in overviews %}
+{% for group in groups %}
+{% set best = group.best %}
+<details class="card mb-4 category-group">
+  <summary class="card-header">
+    <div class="d-flex flex-wrap align-items-center gap-2 w-100">
+      <h3 class="card-title m-0">{{ group.name }}</h3>
+      <span class="badge bg-secondary-lt">{{ group.overviews | length }} subcategoria{{ "s" if group.overviews | length != 1 }}</span>
+      <span class="badge bg-secondary-lt">{{ group.topics }} assunto{{ "s" if group.topics != 1 }}</span>
+      {% if best >= 0 %}<span class="ms-auto text-secondary small">melhor nota <strong>{{ best }}/100</strong></span>{% endif %}
+    </div>
+  </summary>
+  <div class="card-body">
+  {% if group.description %}<p class="text-secondary small mb-3">{{ group.description }}</p>{% endif %}
+  <div class="row row-cards">
+  {% for overview in group.overviews %}
   <div class="col-lg-6">
     <div class="card h-100">
       <div class="card-body">
         <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-          <h3 class="card-title m-0">{{ overview.category.name }}</h3>
+          <h4 class="card-title m-0">{{ overview.category.name }}</h4>
           <span class="badge bg-secondary-lt">{{ overview.topics }} assunto{{ "s" if overview.topics != 1 }}</span>
           <span class="badge bg-secondary-lt">{{ overview.studies }} estudo{{ "s" if overview.studies != 1 }}</span>
         </div>
         {% if overview.category.description %}<p class="text-secondary small mb-3">{{ overview.category.description }}</p>{% endif %}
         {% if overview.value %}
-        {{ thermometer("Valor da categoria (" ~ country_names.get(overview.value_country, overview.value_country) ~ ", estudo #" ~ overview.value_study_id ~ ")", overview.value.level, overview.value.score) }}
+        {{ thermometer("Valor da subcategoria (" ~ country_names.get(overview.value_country, overview.value_country) ~ ", estudo #" ~ overview.value_study_id ~ ")", overview.value.level, overview.value.score) }}
         <p class="small text-secondary mb-3">{{ overview.value.evidence }} {% if overview.value.measured %}<span class="badge bg-green-lt">medido</span>{% else %}<span class="badge bg-secondary-lt">inferido</span>{% endif %}</p>
         {% endif %}
         {% if overview.combinations %}
@@ -61,13 +74,16 @@
           </table>
         </div>
         {% else %}
-        <p class="small text-secondary mb-0">Sem combinações: esta categoria não aparece no estudo atual de nenhum país.</p>
+        <p class="small text-secondary mb-0">Sem combinações: esta subcategoria não aparece no estudo atual de nenhum país.</p>
         {% endif %}
         {% if overview.blocked %}<p class="small text-secondary mt-3 mb-0">Fora do ranking, porque não dá para alcançar ou ganhar postando do país do criador: {{ overview.blocked | join(", ") }}.</p>{% endif %}
       </div>
     </div>
   </div>
   {% endfor %}
-</div>
+  </div>
+  </div>
+</details>
+{% endfor %}
 {% endif %}
 {% endblock %}

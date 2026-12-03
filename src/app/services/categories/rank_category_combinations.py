@@ -10,7 +10,7 @@ from app.services.studies.list_study_countries import ListStudyCountries
 from app.services.studies.study_options import ListStudyOptions
 from app.services.studies.study_prompt import LoadStudyPrompt
 
-PARTS = {"value": "Valor da categoria", "country": "Potencial do país", "network": "Monetização da rede",
+PARTS = {"value": "Valor da subcategoria", "country": "Potencial do país", "network": "Monetização da rede",
          "hype": "Em alta"}
 
 
