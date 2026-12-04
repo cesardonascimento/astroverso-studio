@@ -143,8 +143,10 @@ Nada disto é implementado antes da máquina definitiva. Cada passo é descrito 
    trocável na Central).
 6. **Teto mensal** com aviso e pausa.
 7. **NVENC no render**, com o `libx264` como opção.
-8. **Medir a VRAM livre a cada job pesado** (hoje a escolha fica em `lru_cache`), sem contar a do próprio modelo
-   carregado, para conviver com um jogo aberto.
+8. **Job pesado seguro com a GPU ocupada:** conferir a VRAM livre antes de carregar o modelo (sem contar a do próprio
+   modelo já carregado). Sem espaço, o job espera na fila e tenta de novo; um OOM da CUDA vira nova tentativa. O studio
+   tem prioridade: nunca troca para um modelo pior nem força a carga (decisão do usuário, 03/12/2026: um jogo aberto
+   por acaso não pode travar a máquina; as gerações devem rodar à noite).
 9. **Thumbs, fase 1 e fase 2** (estudo das thumbs), com o NVFP4 na fase 2 e os 96 GB de RAM guardando os modelos para
    trocar rápido na GPU.
 10. **Teste de voz:** Qwen3-TTS local × ElevenLabs Flash, decidido pelo ouvido, antes do primeiro algoritmo narrado.

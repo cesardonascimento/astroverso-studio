@@ -246,36 +246,14 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
 - O BiRefNet na CPU usa muita RAM: o arena de memória do `onnxruntime` dobra o pico (13 GB contra 7 GB), por isso
   fica desligado na CPU. A tabela de memória de cada modelo está em `ai/cutout/resolve_cutout_model.py`; os números
   de VRAM ainda são estimativas até rodar numa GPU.
+- No WSL2 em NAT, uma porta publicada só chega no `localhost` do Windows. Para a rede, o Windows precisa de um
+  `netsh interface portproxy` do IP da rede (nunca `0.0.0.0`, que disputa a porta com o repasse do WSL) para
+  `127.0.0.1`, mais uma regra de entrada no firewall.
 
-## Temporário: passagem para a máquina definitiva (03/12/2026)
+## Temporário: roteiro na máquina definitiva (03/12/2026)
 
-Seção provisória, para continuar o trabalho na máquina definitiva (com GPU NVIDIA). Apagar cada item quando ele for
-resolvido, e a seção inteira quando esvaziar.
-
-### Primeiro passo na máquina nova: restaurar o banco e o acervo
-
-O dump do banco (`studio.dump`, formato custom do `pg_dump`) e a pasta `Acervo/` do S3 foram mandados para
-`~/studio-migracao/` na máquina definitiva. **Restaurar antes de começar qualquer desenvolvimento novo**, logo depois
-do `./studio install`:
-
-1. O `.env` da instalação antiga já está na raiz do repositório na máquina nova: ele traz o **mesmo `SECRET_KEY`**
-   (com outro, os segredos das Configurações são ignorados; ver Armadilhas) e as senhas do banco e do S3. O
-   `./studio install` mantém o `.env` e só regrava o `STUDIO_GPU`. Antes de rodar, conferir `S3_DATA_DIR` e
-   `BACKUP_DIR`, que apontam para pastas da máquina antiga: trocar por pastas do disco Linux da máquina nova ou
-   criá-las com o dono certo.
-2. Parar o app (`docker stop astroverso-studio`) e restaurar por cima do banco vazio:
-   `docker exec -i astroverso-studio-db pg_restore -U "$DATABASE_USER" -d "$DATABASE_NAME" --clean --if-exists --no-owner < ~/studio-migracao/studio.dump`
-   (valores do `.env`).
-3. Copiar o acervo para dentro do S3 **preservando os xattr**, onde o versitygw guarda etag e tipo de cada arquivo:
-   `mkdir -p "$S3_DATA_DIR/$S3_BUCKET" && cp -a ~/studio-migracao/Acervo "$S3_DATA_DIR/$S3_BUCKET/"` (com o Docker
-   rootful, rodar com `sudo`; no Podman rootless, com o próprio usuário). Conferir com
-   `getfattr -d "$S3_DATA_DIR/$S3_BUCKET/Acervo/memes/"*` (pacote `attr`): cada arquivo tem `user.etag`.
-4. Subir o app (`./studio update`), conferir o acervo na tela e só então apagar `~/studio-migracao/`.
-
-Só o acervo foi copiado do S3: os arquivos das gerações, saídas e thumbs antigas não vieram, então essas páginas
-mostram registros sem os vídeos e imagens.
-- Depois do `./studio install`, conferir nas Configurações a GPU detectada e a escolha do Whisper e do recorte (com
-  GPU, o Whisper deve ir para `large-v3` em `float16`).
+Seção provisória. A migração terminou (banco e acervo restaurados, gerações e thumbs antigas apagadas). Apagar cada
+item quando ele for resolvido, e a seção inteira quando esvaziar.
 
 ### Como o trabalho vinha sendo feito
 
@@ -283,7 +261,41 @@ mostram registros sem os vídeos e imagens.
 - Pode haver outra sessão do Claude no mesmo checkout: commitar só os próprios arquivos (`git add <caminhos>`, nunca
   `commit -am` nem `add -A`), e não rodar `./studio update` nem criar migração com mudanças alheias não commitadas.
 
-### Pendente 1: Gerações e Thumbs só com GPU (descrito, aguardando o ok do usuário)
+### Roteiro deste ciclo (aprovado pelo usuário)
+
+Objetivo: arrumar a base para a GPU, gastar menos com APIs e chegar a thumbs no nível dos grandes canais. Cada passo é
+descrito e aprovado antes de implementar. Os detalhes estão em `docs/estudos/hardware-e-custos.md` e
+`docs/estudos/thumbs-dos-grandes-canais.md`.
+
+- **Decisão do usuário:** todo modelo de IA local roda num container próprio (`ai/<ferramenta>/` na raiz, com uma API
+  HTTP pequena); o app fica só com o que é do studio e chama os serviços. O Claude continua no app (é uma API).
+- **Decisão do usuário:** só modelos de licença livre (Apache 2.0 e afins); nada de FLUX nem outros não comerciais.
+- **Decisão do usuário:** o studio tem prioridade sobre um jogo aberto. Sem VRAM livre, o job espera na fila e tenta
+  de novo; nunca troca para um modelo pior nem força a carga. As gerações devem rodar à noite, com o PC ocioso.
+
+2. Container do Whisper (`/transcribe`, `/health`); o app vira cliente HTTP e o fallback na CPU sai.
+3. Container do recorte (sobe sempre, usa a GPU quando há); os pacotes de IA e CUDA saem da imagem do app.
+4. Gerações e Thumbs só com GPU (desenho abaixo).
+5. Central de modelos e parâmetros.
+6. Cache de prompt no Claude.
+7. Modelos por tarefa (Sonnet no corte e no juiz, Haiku nas fichas, Opus no Crescimento).
+8. Batch API nos estudos e revisões de plano (confirmar antes a busca na web na Batch).
+9. Teto mensal de gasto.
+10. NVENC no render, `libx264` como opção.
+11. Job pesado seguro com a GPU ocupada: confere a VRAM antes de carregar; sem espaço, espera e tenta de novo; um
+    OOM da CUDA vira nova tentativa.
+12. Thumbs fase 1: kit de gráficos e 4 estilos novos, com variantes sem texto.
+13. Briefing de cena e resolvedor de materiais (acervo, depois bancos).
+14. Recorte de objetos (Florence-2 + SAM 2), no container do recorte.
+15. Acabamento determinístico e checagens de legibilidade.
+16. Juiz Claude com uma rodada de correção.
+17. Thumbs fase 2: container `imagegen` (Qwen-Image-Edit-2511 em NVFP4, Real-ESRGAN, GFPGAN).
+18. Geração do material que faltar (Z-Image-Turbo), gravado no acervo.
+19. Banco de rostos do canal.
+20. Teste de voz: container `tts` com Qwen3-TTS × ElevenLabs Flash.
+21. Thumbs fase 3: aprender com o teste A/B do YouTube.
+
+### Desenho do passo 4 (adaptar aos serviços de IA dos passos 2 e 3)
 
 Sem GPU compatível, as features de **Gerações** (vídeos) e **Thumbs** ficam desligadas; o que só usa o Claude
 (Estudos, Categorias, nicho, Crescimento, Contas, Acervo, Estratégias, Configurações e a identidade das thumbs do
@@ -299,20 +311,6 @@ canal) fica sempre ativo. Desenho proposto:
   nada. O menu continua com os dois itens.
 - `conftest` diz que há GPU (os testes atuais seguem testando as features); um teste novo confere o aviso e que o
   envio não cria nada sem GPU. README e a regra "Sem GPU, sem fallback" acima atualizados.
-
-### Pendente 2: thumbs no nível dos grandes canais
-
-O estudo e o plano completos estão em `docs/estudos/thumbs-dos-grandes-canais.md`. Próximo passo: Fase 1, passo 1
-(kit de gráficos e 4 modelos de estilo novos, com variantes sem texto). Descrever a arquitetura do passo e esperar o
-ok antes de implementar. Modelos de licença livre (Apache 2.0) por padrão; usar um não comercial (FLUX) é decisão do
-usuário (a análise da licença está no estudo).
-
-### Pendente 3: hardware, custos e a Central de modelos e parâmetros
-
-O estudo e o roteiro estão em `docs/estudos/hardware-e-custos.md`: onde roda cada tarefa (Claude, GPU local, CPU ou API
-barata), cache de prompt, Batch API, teto mensal, NVENC e a Central de modelos e parâmetros (todos os modelos e
-parâmetros de todos os módulos numa tela, com tooltips e valores recomendados). Implementar só na máquina definitiva,
-um micro commit por vez, depois do Pendente 1.
 
 ### A validar com uso real
 

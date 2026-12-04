@@ -175,8 +175,8 @@ que puxam para lados opostos:
 
 Na prática, um uso pessoal assim dificilmente chama atenção, mas a letra da licença é ambígua. Não é parecer jurídico.
 Como o melhor modelo de edição (Qwen-Image-Edit) e os de geração rápida (Z-Image-Turbo, FLUX.2 klein 4B) são Apache
-2.0, a proposta é usar os livres por padrão e deixar o modelo trocável nas Configurações; usar um não comercial é
-decisão do usuário.
+2.0, a proposta era usar os livres por padrão. **Decisão do usuário (03/12/2026):** só modelos de licença livre;
+os não comerciais (FLUX e afins) ficam de fora.
 
 ## Infraestrutura
 
