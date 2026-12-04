@@ -7,3 +7,25 @@ services:
             - driver: nvidia
               count: all
               capabilities: [gpu]
+
+  whisper:
+    container_name: astroverso-studio-whisper
+    image: astroverso-studio-whisper
+    build: ./ai/whisper
+    restart: unless-stopped
+    environment:
+      WHISPER_MODEL: ${WHISPER_MODEL}
+      WHISPER_COMPUTE_TYPE: ${WHISPER_COMPUTE_TYPE}
+      TZ: ${TZ}
+    volumes:
+      - whisper_models:/root/.cache/huggingface
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+volumes:
+  whisper_models:

@@ -9,6 +9,7 @@ from app.config import settings
 from app.services.settings import studio_settings
 from app.dependencies import acervo_storage
 from app.ai.claude import ClaudeUsage, StructuredResult
+from app.ai.whisper import Transcript, WhisperUnavailable
 from app.lib.media import Word
 from app.models import Job, LlmCall, MediaItem
 from app.services.acervo import MediaDescription, MomentsOutput
@@ -81,7 +82,7 @@ class FakeDescriber:
 
 class FakeWhisper:
     def execute(self, audio, language):
-        return [Word("não", 0.1, 0.5), Word("acredito", 0.5, 1.0)]
+        return Transcript("large-v3", [Word("não", 0.1, 0.5), Word("acredito", 0.5, 1.0)])
 
 
 @pytest.fixture
@@ -134,6 +135,24 @@ def test_upload_fills_details_with_frames_and_speech(client, session, database_u
 
     page = client.get("/acervo", params={"path": "memes"}).text
     assert "Homem gritando NÃO" in page and "decepção" in page and "sem ficha" not in page
+
+
+class WhisperOff:
+    def execute(self, audio, language):
+        raise WhisperUnavailable("o Whisper está desligado: nenhuma GPU NVIDIA")
+
+
+def test_details_come_without_speech_when_whisper_is_off(client, session, database_url, acervo, describer, tmp_path,
+                                                         monkeypatch):
+    monkeypatch.setattr("app.services.acervo.describe_media_item.transcribe_audio", lambda: WhisperOff())
+    video = media_file(tmp_path, "grito.mp4", ["-f", "lavfi", "-i", "testsrc=size=320x568:duration=2:rate=10",
+                                               "-f", "lavfi", "-i", "sine=duration=2", "-shortest", "-pix_fmt",
+                                               "yuv420p"])
+    client.post("/acervo/folders", data={"path": "", "name": "memes"})
+    send(client, "memes", video)
+    run_jobs(session, database_url, tmp_path / "work")
+    clip = session.scalars(select(MediaItem)).one()
+    assert clip.state == "DONE" and clip.transcript == ""
 
 
 def test_edit_rename_and_delete_keep_details_in_sync(client, session, acervo, describer, tmp_path):

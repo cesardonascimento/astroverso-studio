@@ -56,11 +56,9 @@ services:
       - work_data:/data/work
       - ${BACKUP_DIR}:/data/backups:ro,z
       - ./src/content:/app/content:z
-      - whisper_models:/root/.cache/huggingface
     ports:
       - "${STUDIO_PORT}:8080"
 
 volumes:
   db_data:
   work_data:
-  whisper_models:

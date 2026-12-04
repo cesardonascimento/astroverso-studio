@@ -28,9 +28,7 @@ class Settings(BaseSettings):
     s3_access_key: str
     s3_secret_key: str
 
-    whisper_model: str = "auto"
-    whisper_device: str = "auto"
-    whisper_compute_type: str = "auto"
+    whisper_url: str = "http://whisper:8000"
 
     cutout_model: str = "auto"
     cutout_device: str = "auto"

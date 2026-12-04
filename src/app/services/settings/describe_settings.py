@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from zoneinfo import ZoneInfo
 
 from app.ai.cutout import CutoutChoice
-from app.ai.whisper import WhisperChoice
+from app.ai.whisper import WhisperStatus
 from app.config import BACKUPS_DIR, settings
 from app.lib.backups import FindLatestBackup
 from app.lib.hardware import DetectCores, DetectGpu, DetectMemory
@@ -15,7 +15,7 @@ class SettingRow:
 
 
 class DescribeSettings:
-    def execute(self, whisper: WhisperChoice, cutout: CutoutChoice) -> list[SettingRow]:
+    def execute(self, whisper: WhisperStatus | None, cutout: CutoutChoice) -> list[SettingRow]:
         config = settings()
         gpu = DetectGpu().execute()
         memory = DetectMemory().execute()
@@ -26,7 +26,7 @@ class DescribeSettings:
             SettingRow("GPU", self._gpu(gpu)),
             SettingRow("Memória livre", f"{memory} MB" if memory is not None else "desconhecida"),
             SettingRow("Núcleos de CPU", str(DetectCores().execute())),
-            SettingRow("Whisper", f"{whisper.model} em {whisper.device.upper()} ({whisper.compute_type}) · {whisper.reason}"),
+            SettingRow("Whisper", self._whisper(whisper)),
             SettingRow("Recorte de pessoas", f"{cutout.model} em {cutout.device.upper()}"),
             SettingRow("Cookies do YouTube", config.youtube_cookies_file or "nenhum"),
             SettingRow("Backups do banco", self._backups(config.backup_dir, config.tz)),
@@ -37,6 +37,13 @@ class DescribeSettings:
             return "nenhuma"
         capability = f" · compute capability {gpu.capability[0]}.{gpu.capability[1]}" if gpu.capability else ""
         return f"{gpu.name} · {gpu.total_mb} MB de VRAM ({gpu.free_mb} MB livres){capability}"
+
+    def _whisper(self, whisper: WhisperStatus | None) -> str:
+        if whisper is None:
+            return f"desligado: o serviço não respondeu em {settings().whisper_url} (precisa de GPU NVIDIA)"
+        if not whisper.ready:
+            return f"desligado: {whisper.reason}"
+        return f"{whisper.model} na GPU ({whisper.compute_type}) · {whisper.reason}"
 
     def _backups(self, folder: str, tz: str) -> str:
         latest = FindLatestBackup().execute(BACKUPS_DIR)

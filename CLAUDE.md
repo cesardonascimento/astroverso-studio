@@ -50,8 +50,12 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
 
 ## Arquitetura decidida
 
-- **Guarda-chuva:** um repositório com três peças num `compose.yaml`: o app (`src/`), o S3 (versitygw gravando numa
-  pasta do disco) e o banco (Postgres). Sobem juntas, numa máquina só.
+- **Guarda-chuva:** um repositório com as peças num `compose.yaml`: o app (`src/`), o S3 (versitygw gravando numa
+  pasta do disco), o banco (Postgres) e os serviços de IA (`ai/<ferramenta>/`). Sobem juntas, numa máquina só.
+- **Serviços de IA:** todo modelo de IA local roda num container próprio, com uma API HTTP pequena na rede interna do
+  compose (sem porta no host), os seus testes e o seu `Containerfile`. O app fica só com o que é do studio e chama os
+  serviços pelo cliente em `src/app/ai/<ferramenta>/`. A escolha do modelo pelo hardware fica dentro do serviço. O
+  Claude não é serviço: é uma API, chamada direto do app.
 - **Monolito:** FastAPI com views Jinja2 renderizadas no servidor, Tabler + htmx + Alpine.js versionados em
   `static/vendor/`. Sem Node e sem build.
 - **Sempre Postgres + S3**, mesmo numa máquina só. Não existe modo SQLite nem armazenamento local.
@@ -76,7 +80,8 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
 - **Docker como comando:** o `./studio` só chama `docker` e `docker compose`; o Podman funciona pelo `podman-docker`.
 - **IA escolhida pelo hardware:** o Whisper (faster-whisper com CUDA) e o recorte ficam em `auto` e escolhem modelo,
   dispositivo e precisão pelo que o container enxerga (`lib/hardware`: VRAM livre, compute capability, RAM livre,
-  núcleos). As tabelas ficam em `ai/whisper/resolve_whisper_model.py` e `ai/cutout/resolve_cutout_model.py`, com a
+  núcleos). As tabelas ficam em `ai/whisper/whisper_service/resolve_model.py` (serviço) e
+  `src/app/ai/cutout/resolve_cutout_model.py`, com a
   fonte de cada número no README (o que não tem fonte fica marcado como inferido). A GPU entra pelo
   `compose.gpu.yaml`.
 - **Sem GPU, sem fallback:** o que roda com modelo local na GPU não ganha um caminho alternativo (CPU ou API) só para
@@ -100,7 +105,7 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
 | `services/<domínio>/` | Só as regras de negócio do studio. Uma classe por feature |
 | `algorithms/<nome>/` | Um algoritmo de geração e suas etapas, uma classe por etapa |
 | `worker/` | Fila: reserva o próximo job, roda a etapa, trata falhas e novas tentativas |
-| `ai/<ferramenta>/` | Tudo que é IA: Claude, Whisper e o que vier |
+| `ai/<ferramenta>/` | Tudo que é IA: o Claude e os clientes dos serviços de IA (Whisper e o que vier) |
 | `lib/<serviço>/` | Integração com tudo que é de fora e não é IA: banco (sessão, engine), S3, YouTube, FFmpeg, WebDAV, TikTok |
 | `content/` | Os `.md` versionados |
 | `dependencies.py` | Monta as peças de `lib/` e `ai/` com as configurações |
@@ -174,8 +179,9 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
 
 - A máquina atual também roda o Astroverso: **nunca mexer em containers, redes, unidades ou pastas
   `astroverso-server*`, `astroverso-dotfiles*` e `astroverso-devenv`, nem em `~/.astroverso`**. O studio é
-  `astroverso-studio*`: os containers `astroverso-studio`, `astroverso-studio-db` e `astroverso-studio-s3`, a imagem
-  de teste `astroverso-studio-test` e a rede e o volume do compose. Testes usam nomes `claude-teste-*`, outra rede e outras
+  `astroverso-studio*`: os containers `astroverso-studio`, `astroverso-studio-db`, `astroverso-studio-s3`,
+  `astroverso-studio-backup` e `astroverso-studio-whisper`, as imagens de teste `astroverso-studio-test` e
+  `astroverso-studio-<serviço>-test` e a rede e os volumes do compose. Testes usam nomes `claude-teste-*`, outra rede e outras
   portas, e removem tudo no fim.
 - `sudo` não funciona na sessão do Claude (sem TTY): comandos com `sudo` o usuário roda num terminal (`! <comando>`).
 - Não pedir nem aceitar segredos (tokens, senhas, chave da API) no chat: eles entram pela tela de Configurações
@@ -203,7 +209,8 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
   `nvidia-cdi-refresh` dependem dele. E o Windows não liga a distro no boot nem a mantém ligada sozinho: sem uma tarefa
   agendada e o `vmIdleTimeout=-1`, o studio fica parado até alguém abrir a distro.
 - As bibliotecas CUDA vêm do pip (`nvidia-cublas-cu12`, `nvidia-cudnn-cu12`) e são achadas pelo `LD_LIBRARY_PATH` do
-  `Containerfile`. Trocar a versão do Python da imagem exige atualizar esse caminho.
+  `Containerfile` (o do app e o de cada serviço de IA). Trocar a versão do Python da imagem exige atualizar esse
+  caminho.
 - SELinux: pastas do repositório montadas em containers usam `:z` (compartilhado). `:Z` dá um rótulo exclusivo e tira
   o acesso dos outros containers que montam a mesma pasta (aconteceu com o banco de teste).
 - Estratégias editadas pelo site gravam em `src/content/`: a mudança só fica salva de verdade depois do commit.
@@ -213,8 +220,8 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
   `PODMAN_COMPOSE_WARNING_LOGS=false`.
 - `podman-compose up --build` não recria um container que já existe com a mesma configuração: use
   `--force-recreate` para pegar a imagem nova.
-- O faster-whisper 1.2.1 quebra com o PyAV 19 (`metadata_errors`): o `av` fica fixado abaixo da 19 até sair uma
-  versão nova do faster-whisper.
+- O faster-whisper 1.2.1 quebra com o PyAV 19 (`metadata_errors`): o `av` fica fixado abaixo da 19 em
+  `ai/whisper/requirements.txt` até sair uma versão nova do faster-whisper.
 - No FastAPI, o código depois do `yield` de uma dependência roda, por padrão, depois que a resposta já saiu. A sessão
   do banco usa `DatabaseSession` (`scope="function"`) para gravar antes do redirecionamento; sem isso, a página
   seguinte não acha o que acabou de ser criado.
@@ -237,10 +244,12 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
   mudar, o que foi cifrado com o antigo é ignorado (com um aviso no log) e precisa ser digitado de novo.
 - Na subida, o app copia do `.env` para o banco as configurações que ainda não estão lá (instalações antigas). Uma
   vez no banco, mudar a linha no `.env` não tem efeito: o valor vale pela tela.
-- A escolha do Whisper e do recorte fica em cache (`lru_cache` em `dependencies`): medida de novo a cada transcrição,
-  a VRAM ocupada pelo próprio modelo carregado faria escolher outro e carregar um segundo modelo.
-- O `faster-whisper` depende do `onnxruntime` de CPU, que ocupa o mesmo módulo do `onnxruntime-gpu` e tira o CUDA do
-  recorte. O `Containerfile` desinstala o de CPU e reinstala o de GPU, e o build confere o `CUDAExecutionProvider`.
+- A escolha do Whisper (`whisper_choice` no serviço) e a do recorte (`dependencies` do app) ficam em cache
+  (`lru_cache`): medida de novo a cada pedido, a VRAM ocupada pelo próprio modelo carregado faria escolher outro e
+  carregar um segundo modelo.
+- Um `onnxruntime` de CPU puxado por alguma dependência ocupa o mesmo módulo do `onnxruntime-gpu` e tira o CUDA do
+  recorte. O `Containerfile` do app desinstala o de CPU e reinstala o de GPU, e o build confere o
+  `CUDAExecutionProvider`. No serviço `whisper`, o de CPU fica (o faster-whisper só usa para o VAD).
 - O `onnxruntime-gpu` fica abaixo da 1.27: as versões novas usam CUDA 13, e as bibliotecas CUDA da imagem (do pip,
   as mesmas do Whisper) são as 12.
 - O BiRefNet na CPU usa muita RAM: o arena de memória do `onnxruntime` dobra o pico (13 GB contra 7 GB), por isso
@@ -273,7 +282,6 @@ descrito e aprovado antes de implementar. Os detalhes estão em `docs/estudos/ha
 - **Decisão do usuário:** o studio tem prioridade sobre um jogo aberto. Sem VRAM livre, o job espera na fila e tenta
   de novo; nunca troca para um modelo pior nem força a carga. As gerações devem rodar à noite, com o PC ocioso.
 
-2. Container do Whisper (`/transcribe`, `/health`); o app vira cliente HTTP e o fallback na CPU sai.
 3. Container do recorte (sobe sempre, usa a GPU quando há); os pacotes de IA e CUDA saem da imagem do app.
 4. Gerações e Thumbs só com GPU (desenho abaixo).
 5. Central de modelos e parâmetros.

@@ -13,18 +13,36 @@ ensure_folders() {
   mkdir -p "$(env_value S3_DATA_DIR)" "$(env_value BACKUP_DIR)"
 }
 
+has_gpu() {
+  [ "$(env_value STUDIO_GPU)" = "nvidia" ]
+}
+
 compose() {
   files="-f compose.yaml"
-  if [ "$(env_value STUDIO_GPU)" = "nvidia" ]; then
+  if has_gpu; then
     files="$files -f compose.gpu.yaml"
   fi
   docker compose $files "$@"
+}
+
+built_services() {
+  services="studio backup"
+  if has_gpu; then
+    services="$services whisper"
+  fi
+  echo "$services"
 }
 
 run_tests() {
   docker build -q --target test -t astroverso-studio-test src >/dev/null
   docker run --rm --network "$NETWORK" --env-file .env \
     -v "$PWD":/repo:z -w /repo/src astroverso-studio-test python -m pytest -q "$@"
+  [ $# -gt 0 ] && return
+  for service in ai/*/; do
+    name=$(basename "$service")
+    docker build -q --target test -t "astroverso-studio-$name-test" "$service" >/dev/null
+    docker run --rm -v "$PWD/$service":/repo:z -w /repo "astroverso-studio-$name-test" python -m pytest -q
+  done
 }
 
 restore_backup() {
@@ -66,7 +84,7 @@ case "$command" in
   start) ensure_folders && compose up -d --build ;;
   stop) compose down ;;
   restart) compose up -d --force-recreate studio ;;
-  update) git pull && ensure_folders && compose up -d --build --force-recreate studio backup ;;
+  update) git pull && ensure_folders && compose up -d --build --force-recreate $(built_services) ;;
   logs) docker logs -f --tail 100 astroverso-studio ;;
   status) show_status ;;
   backup) docker exec astroverso-studio-backup sh /scripts/backup.sh now ;;
@@ -77,7 +95,7 @@ case "$command" in
 Uso: ./studio <comando>
 
   install   instala o que falta, cria o .env, testa a GPU e sobe tudo
-  start     sobe tudo (banco, S3 e app)
+  start     sobe tudo (banco, S3, app e, com GPU, os serviços de IA)
   stop      para tudo (os dados ficam)
   restart   recria o app, relendo o .env
   update    git pull, refaz a imagem e recria o app
@@ -85,7 +103,7 @@ Uso: ./studio <comando>
   status    mostra os containers e o /health
   backup    faz um backup do banco agora
   restore   restaura o banco de um backup (arquivo ou nome em BACKUP_DIR)
-  test      roda os testes (aceita argumentos do pytest)
+  test      roda os testes do app e dos serviços de IA (com argumentos, só os do app)
 HELP
     ;;
 esac

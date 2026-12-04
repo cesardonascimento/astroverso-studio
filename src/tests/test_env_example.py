@@ -4,7 +4,7 @@ from pathlib import Path
 from app.config import Settings
 
 REPO = Path(__file__).resolve().parents[2]
-COMPOSE_ONLY = {"STUDIO_PORT", "STUDIO_GPU", "S3_PORT", "S3_DATA_DIR"}
+COMPOSE_ONLY = {"STUDIO_PORT", "STUDIO_GPU", "S3_PORT", "S3_DATA_DIR", "WHISPER_MODEL", "WHISPER_COMPUTE_TYPE"}
 
 
 def env_example_keys() -> set[str]:
@@ -23,7 +23,8 @@ def test_every_listed_variable_is_used():
 
 
 def test_compose_only_uses_listed_variables():
-    used = set(re.findall(r"\$\{(\w+)", (REPO / "compose.yaml").read_text()))
+    compose = (REPO / "compose.yaml").read_text() + (REPO / "compose.gpu.yaml").read_text()
+    used = set(re.findall(r"\$\{(\w+)", compose))
     assert used - env_example_keys() == set()
 
 

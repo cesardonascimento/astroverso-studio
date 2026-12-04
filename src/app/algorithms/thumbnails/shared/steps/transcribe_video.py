@@ -4,7 +4,7 @@ from pathlib import Path
 from app.algorithms.thumbnails.base import ThumbnailContext, ThumbnailStep
 from app.algorithms.thumbnails.shared.files import thumbnail_dir, thumbnail_key
 from app.algorithms.thumbnails.shared.steps.fetch_source import LocalVideo
-from app.dependencies import download_file, transcribe_audio, upload_file, whisper_choices
+from app.dependencies import download_file, transcribe_audio, upload_file
 from app.lib.ffmpeg import ExtractAudio, ProbeVideo
 from app.lib.media import Word
 from app.lib.youtube import FetchCaptions, VideoInfo
@@ -49,6 +49,6 @@ class TranscribeVideo(ThumbnailStep):
         if not ProbeVideo().execute(video).audio_codec:
             return "sem áudio", []
         audio = ExtractAudio().execute(video, directory / "audio16k.wav")
-        words = transcribe_audio().execute(audio, context.thumbnail.source.get("language"))
+        transcript = transcribe_audio().execute(audio, context.thumbnail.source.get("language"))
         audio.unlink(missing_ok=True)
-        return f"whisper:{whisper_choices()[0].model}", words
+        return f"whisper:{transcript.model}", transcript.words

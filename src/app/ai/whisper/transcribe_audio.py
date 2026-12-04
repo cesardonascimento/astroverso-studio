@@ -1,36 +1,38 @@
-import logging
-from functools import lru_cache
+from dataclasses import dataclass
 from pathlib import Path
 
-from app.ai.whisper.resolve_whisper_model import WhisperChoice
+import httpx
+
 from app.lib.media import Word
 
-log = logging.getLogger(__name__)
+TRANSCRIBE_TIMEOUT = httpx.Timeout(1800, connect=5)
 
 
-@lru_cache
-def _load_model(model: str, device: str, compute_type: str):
-    from faster_whisper import WhisperModel
-    return WhisperModel(model, device=device, compute_type=compute_type)
+class WhisperUnavailable(RuntimeError):
+    pass
+
+
+@dataclass(frozen=True)
+class Transcript:
+    model: str
+    words: list[Word]
 
 
 class TranscribeAudio:
-    def __init__(self, choice: WhisperChoice, fallback: WhisperChoice):
-        self.choice = choice
-        self.fallback = fallback
+    def __init__(self, url: str, transport: httpx.BaseTransport | None = None):
+        self.url = url
+        self.transport = transport
 
-    def execute(self, audio: Path, language: str | None) -> list[Word]:
+    def execute(self, audio: Path, language: str | None) -> Transcript:
         try:
-            return self._transcribe(audio, language, self.choice)
-        except RuntimeError as error:
-            if self.choice.device != "cuda":
-                raise
-            log.warning("whisper na GPU falhou (%s); usando a CPU com %s", error, self.fallback.model)
-            return self._transcribe(audio, language, self.fallback)
-
-    def _transcribe(self, audio: Path, language: str | None, choice: WhisperChoice) -> list[Word]:
-        segments, _ = _load_model(choice.model, choice.device, choice.compute_type).transcribe(
-            str(audio), language=language.split("-")[0] if language else None, word_timestamps=True,
-            vad_filter=True)
-        return [Word(word.word.strip(), round(word.start, 3), round(word.end, 3))
-                for segment in segments for word in (segment.words or []) if word.word.strip()]
+            with httpx.Client(base_url=self.url, timeout=TRANSCRIBE_TIMEOUT, transport=self.transport) as client, \
+                    audio.open("rb") as content:
+                response = client.post("/transcribe", files={"audio": (audio.name, content, "audio/wav")},
+                                       data={"language": language or ""})
+        except httpx.TransportError as error:
+            raise WhisperUnavailable(f"o serviço do Whisper não respondeu ({error})") from error
+        if response.status_code == 503:
+            raise WhisperUnavailable(f"o Whisper está desligado: {response.json().get('detail')}")
+        response.raise_for_status()
+        body = response.json()
+        return Transcript(body["model"], [Word.from_dict(word) for word in body["words"]])

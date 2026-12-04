@@ -8,6 +8,7 @@ from sqlalchemy import select
 
 from app.ai.claude import ClaudeUsage, StructuredResult
 from app.ai.cutout import Cutout
+from app.ai.whisper import Transcript
 from app.algorithms.thumbnails.shared.steps import Picks, VariantPlan, VideoAnalysis
 from app.dependencies import read_object
 from app.lib.media import Word
@@ -215,7 +216,7 @@ def s3_acervo(monkeypatch, test_bucket):
 def test_uploaded_video_goes_to_the_acervo_and_feeds_the_thumbnail(client, session, database_url, claude_calls,
                                                                   s3_acervo, tmp_path, monkeypatch):
     monkeypatch.setattr("app.algorithms.thumbnails.shared.steps.transcribe_video.transcribe_audio",
-                        lambda: type("FakeWhisper", (), {"execute": lambda self, audio, language: []})())
+                        lambda: type("FakeWhisper", (), {"execute": lambda self, audio, language: Transcript("large-v3", [])})())
     video = make_source(tmp_path / "meu video.mp4", seconds=12)
     response = client.post("/thumbnails", data={"source_kind": "upload", "style": "rosto-texto"},
                            files={"video": ("meu video.mp4", video.read_bytes(), "video/mp4")},

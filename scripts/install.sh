@@ -164,11 +164,11 @@ setup_gpu() {
   say "GPU"
   if ! nvidia_smi -L >/dev/null 2>&1; then
     if has_nvidia_card; then
-      note "Placa NVIDIA encontrada, mas sem o driver da NVIDIA. O studio sobe na CPU."
+      note "Placa NVIDIA encontrada, mas sem o driver da NVIDIA. O studio sobe sem GPU (transcrição desligada)."
       note "Instale o driver da sua distribuição (com Secure Boot, ele pede para aprovar uma chave no boot) e rode"
       note "./studio install de novo para ligar a GPU."
     else
-      note "Sem GPU NVIDIA: a transcrição e o recorte rodam na CPU, com modelos escolhidos pela memória."
+      note "Sem GPU NVIDIA: a transcrição fica desligada e o recorte roda na CPU."
     fi
     return
   fi
@@ -178,7 +178,7 @@ setup_gpu() {
     GPU=nvidia
     note "A GPU chega aos containers: o studio usa a GPU."
   else
-    note "A GPU não chegou ao container de teste: o studio sobe na CPU."
+    note "A GPU não chegou ao container de teste: o studio sobe sem GPU (transcrição desligada)."
     if is_wsl; then
       note "Confira o driver da NVIDIA no Windows."
     fi

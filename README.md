@@ -188,7 +188,7 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
   - **Ficha:** cada vídeo, imagem ou áudio tem uma ficha com título, descrição, tags, fala transcrita e os dados
     técnicos (duração, resolução, tamanho), que os algoritmos vão usar para achar o material certo. O Claude preenche
     a ficha na fila: tira 4 quadros dos vídeos (a imagem inteira, nas imagens), transcreve até 60 s de fala com o
-    Whisper e descreve o que aparece, o sentimento e para que serve numa edição. Áudio sem fala ele não escuta: usa o
+    Whisper (sem GPU, a ficha sai sem a fala) e descreve o que aparece, o sentimento e para que serve numa edição. Áudio sem fala ele não escuta: usa o
     nome e a pasta. Arquivos enviados pela página são descritos sozinhos; os que chegam direto na pasta aparecem como
     **sem ficha**, com o botão **Descrever** (nada é gasto sem pedir). A página da ficha mostra o arquivo, deixa
     editar à mão e **Descrever de novo**. Renomear ou apagar pela página leva a ficha junto; um arquivo movido por
@@ -224,7 +224,7 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
 - **Configurações:** chaves de APIs e contas (Anthropic, YouTube, WebDAV), modelos e esforço do Claude, idioma,
   país do criador e acervo, guardados no banco. Os segredos ficam cifrados com o
   `SECRET_KEY` e aparecem mascarados; testa a chave da Anthropic e o WebDAV. Um bloco recolhido mostra o que vem do
-  `.env` desta máquina, inclusive se o Whisper está na GPU ou na CPU.
+  `.env` desta máquina e dos serviços de IA, inclusive a escolha do Whisper ou por que ele está desligado.
 - **Bancos de mídia:** nas Configurações, cadastro de APIs de busca de vídeos, imagens e áudios livres (Pexels,
   Pixabay...) só com dados: nome, chave (cifrada), onde a chave vai (cabeçalho ou URL) e, para cada tipo, a URL de
   busca e onde ficam o id, o link, a prévia (imagem e vídeo ou áudio leve), o título, o autor, o tamanho e a duração
@@ -310,12 +310,13 @@ tarefa agendada do Windows no boot (sem exigir login) com `wsl.exe -d <distro> -
 | `./studio status` | Mostra os containers e o `/health` |
 | `./studio backup` | Faz um backup do banco agora |
 | `./studio restore <arquivo>` | Restaura o banco de um backup (caminho ou nome em `BACKUP_DIR`), com confirmação; o app para enquanto isso |
-| `./studio test` | Roda os testes; aceita argumentos do pytest |
+| `./studio test` | Roda os testes do app e dos serviços de IA; com argumentos do pytest, só os do app |
 
 ### GPU NVIDIA para o Whisper
 
-A transcrição usa a GPU quando ela está disponível para o container; senão, a CPU. O `./studio install` prepara
-tudo, e o CDI se refaz sozinho quando o driver muda. Os comandos que ele usa, para fazer à mão:
+A transcrição roda no serviço `whisper` (`ai/whisper/`), que só existe com GPU: sem ela, a transcrição fica
+desligada (sem caminho pela CPU) e as Configurações dizem por quê. O `./studio install` prepara tudo, e o CDI se
+refaz sozinho quando o driver muda. Os comandos que ele usa, para fazer à mão:
 
 ```bash
 sudo dnf install nvidia-container-toolkit                   # ou o pacote da sua distribuição
@@ -324,23 +325,23 @@ sudo systemctl enable --now nvidia-cdi-refresh.path nvidia-cdi-refresh.service  
 docker run --rm --gpus all docker.io/library/ubuntu nvidia-smi   # deve listar a GPU
 ```
 
-Depois, `STUDIO_GPU=nvidia` no `.env` e `./studio start` sobe o app com a GPU.
+Depois, `STUDIO_GPU=nvidia` no `.env` e `./studio start` sobe o app e o serviço `whisper` com a GPU.
 
-Com `WHISPER_MODEL=auto` (o padrão), o app escolhe o modelo, o dispositivo e a precisão pelo hardware que o
-container enxerga, na primeira transcrição, e mantém a escolha até reiniciar:
+Com `WHISPER_MODEL=auto` (o padrão), o serviço escolhe o modelo e a precisão pela VRAM livre que enxerga, no primeiro
+pedido, e mantém a escolha até reiniciar:
 
 | Hardware | Escolha | Base |
 |---|---|---|
 | GPU com compute capability ≥ 7.0 e ≥ 5500 MB de VRAM livres | `large-v3` em `float16` | 4525 MB no benchmark do faster-whisper (large-v2, mesmo tamanho, RTX 3070 Ti), mais folga |
 | GPU com ≥ 3500 MB livres | `large-v3` em `int8_float16` | 2926 MB no mesmo benchmark em `int8` |
 | GPU com ≥ 2000 MB livres | `medium` em `int8_float16` | inferido (sem número publicado) |
-| GPU com menos VRAM, compute capability abaixo de 7.0 ou sem GPU | CPU: `medium` em `int8` com ≥ 4000 MB de RAM livres e ≥ 8 núcleos; senão `small` em `int8` | `small` `int8` usa 1477 MB no benchmark de CPU do faster-whisper (i7-12700K, 8 threads); o `medium` é inferido |
+| Menos de 2000 MB livres ou compute capability abaixo de 7.0 | desligado | — |
 
 O `float16` e o `int8_float16` pedem compute capability ≥ 7.0 (documentação de quantização do CTranslate2). Fontes:
 [README do faster-whisper](https://github.com/SYSTRAN/faster-whisper) e
-[quantização do CTranslate2](https://opennmt.net/CTranslate2/quantization.html), lidas em 2026-12-02. A página
-**Configurações** mostra a GPU (com a compute capability), a RAM livre, os núcleos e a escolha do Whisper com o
-motivo. Se a GPU falhar no meio, a transcrição continua na CPU, com o modelo escolhido para a CPU.
+[quantização do CTranslate2](https://opennmt.net/CTranslate2/quantization.html), lidas em 2026-12-02. O modelo fica
+na VRAM entre os pedidos e é solto depois de 10 minutos parado. A página **Configurações** mostra a GPU e a escolha
+do Whisper com o motivo.
 
 O recorte de pessoas também usa a GPU quando ela existe e escolhe o modelo pela VRAM livre; sem GPU, pela RAM livre
 (o BiRefNet na CPU chega a cerca de 7 GB de pico e 20 s por quadro; com pouca RAM, entram modelos menores).
@@ -358,7 +359,7 @@ Para mudar o S3 de pasta, pare tudo, copie a pasta inteira (`cp -a`), troque o `
 
 ### `.env`
 
-Só o que a máquina precisa para subir: login, banco, S3, pastas e o Whisper (que depende do hardware).
+Só o que a máquina precisa para subir: login, banco, S3, pastas e os modelos de IA (que dependem do hardware).
 Chaves de APIs e preferências ficam nas Configurações. Numa instalação que ainda tem essas chaves no `.env`, o app
 copia para o banco na subida o que ainda não estiver lá; depois disso, as linhas podem sair do `.env`.
 
@@ -372,8 +373,8 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
 | `DATABASE_*` | Endereço, porta, nome, usuário e senha do Postgres |
 | `S3_*` | Endereço, porta, bucket, chaves e pasta de dados do S3. A porta de `S3_ENDPOINT` é a mesma de `S3_PORT` |
 | `BACKUP_DIR` | Pasta dos backups diários do banco |
-| `WHISPER_MODEL` | Modelo de transcrição: `auto` (pelo hardware) ou um modelo fixo (`small`, `medium`, `large-v3`...) |
-| `WHISPER_DEVICE` | `auto` (GPU se houver), `cuda` ou `cpu` |
+| `WHISPER_URL` | Endereço do serviço `whisper` (padrão `http://whisper:8000`, na rede do compose) |
+| `WHISPER_MODEL` | Modelo de transcrição do serviço: `auto` (pela VRAM) ou um modelo fixo (`small`, `medium`, `large-v3`...) |
 | `CUTOUT_MODEL` | Modelo de recorte de pessoas: `auto` (pelo hardware) ou um modelo do `rembg` (`birefnet-portrait`, `birefnet-general-lite`, `isnet-general-use`, `u2net_human_seg`...) |
 | `CUTOUT_DEVICE` | `auto` (GPU se houver), `cuda` ou `cpu` |
 | `WHISPER_COMPUTE_TYPE` | `auto` (pela tabela acima) ou um tipo do faster-whisper |
@@ -384,8 +385,15 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
 ### Peças
 
 - **`compose.yaml`:** `db` (Postgres), `s3` (versitygw no modo `posix`) e o app (`studio`).
-- **`compose.gpu.yaml`:** acrescenta a GPU ao serviço `studio` no formato do Docker (`deploy.resources`, driver
-  `nvidia`). O `podman-compose` converte para CDI (`nvidia.com/gpu=all`).
+- **`compose.gpu.yaml`:** acrescenta a GPU ao serviço `studio` (para o recorte) e sobe os serviços de IA que só
+  existem com GPU (hoje o `whisper`), no formato do Docker (`deploy.resources`, driver `nvidia`). O
+  `podman-compose` converte para CDI (`nvidia.com/gpu=all`).
+- **`ai/<ferramenta>/`:** os serviços de IA, um container por modelo local, cada um com o seu `Containerfile`, os
+  seus testes e uma API HTTP pequena na rede interna do compose (sem porta no host). O app só chama a API; a escolha
+  do modelo pelo hardware fica dentro do serviço, que é quem enxerga a GPU.
+  - **`ai/whisper/`:** faster-whisper com as bibliotecas CUDA do pip. `GET /health` devolve a GPU e a escolha (ou por
+    que está desligado); `POST /transcribe` recebe o áudio e o idioma e devolve o modelo e as palavras com os tempos.
+    Atende um pedido por vez e solta a VRAM depois de 10 minutos parado.
 - **`docs/estudos/`:** os estudos que embasam os planos de features (`thumbs-dos-grandes-canais.md`: o que as
   thumbs de canais grandes têm em comum e o plano de thumbs automáticas com IA local).
 - **`db/backup.sh`:** o serviço `backup` (mesma imagem do Postgres, então o `pg_dump` tem a versão do servidor). Sem
@@ -396,7 +404,7 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
 - **`studio`:** os comandos do projeto, como os scripts do `package.json`. Um comando novo é um caso a mais no
   `case` e uma linha na ajuda e na tabela de **Comandos do dia a dia**.
 - **`src/`:** o app (FastAPI). `Containerfile` com Python, FFmpeg, a fonte das legendas, o Deno que o yt-dlp usa e
-  as bibliotecas CUDA (cuBLAS e cuDNN) do faster-whisper.
+  as bibliotecas CUDA (cuBLAS e cuDNN) do recorte.
 - **`src/content/`:** o conteúdo editável, versionado no git:
   - `algorithms/<algoritmo>/*.md`: os prompts de cada algoritmo;
   - `networks/<rede>/network.md`: formato, duração, legenda, hashtags e preset de legenda da rede, mais a orientação
@@ -507,9 +515,9 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
     tokens por página). A chamada continua sozinha quando a API pausa a resposta e devolve as páginas vistas. Aceita
     imagens (`ImageInput`), enviadas antes do texto. O desvio para outro modelo numa recusa (`fallbacks`) só vai
     nos modelos que o aceitam (Fable, Opus 5 e 5.5, Sonnet 5.5); o Haiku não tem.
-  - **`ai/whisper`:** transcrição com tempo por palavra (faster-whisper). `ResolveWhisperModel` escolhe modelo,
-    dispositivo e precisão pelo hardware (tabela em **GPU NVIDIA para o Whisper**); `TranscribeAudio` recebe a
-    escolha e a da CPU, usada se a GPU falhar.
+  - **`ai/whisper`:** cliente do serviço `whisper`. `TranscribeAudio` manda o áudio e devolve o modelo usado e as
+    palavras com os tempos; com o serviço fora do ar ou sem GPU, lança `WhisperUnavailable`. `CheckWhisper` lê o
+    `/health` para as Configurações.
   - **`ai/cutout`:** recorte de pessoas com o `rembg`. `ResolveCutoutModel` escolhe o modelo pela VRAM livre (GPU) ou
     pela RAM livre (CPU), numa tabela com o pico de memória de cada modelo; `RemoveBackground` carrega a sessão uma
     vez, recorta, devolve a pessoa cortada nas bordas com a fração da imagem que ela ocupa e, se a GPU falhar, refaz
@@ -648,6 +656,9 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
 ./studio test              # usa o .env; precisa do banco e do S3 rodando (entra na rede do compose)
 ./studio test tests/test_s3.py
 ```
+
+Cada serviço de `ai/` tem os seus testes, que rodam numa imagem própria (`astroverso-studio-<serviço>-test`), sem
+GPU nem banco.
 
 Os testes usam um banco separado (`<DATABASE_NAME>_test`), recriado a cada rodada. As configurações vêm das salvas
 no banco principal, sempre com uma chave falsa da Anthropic: nenhum teste chama o Claude de verdade. Os testes do

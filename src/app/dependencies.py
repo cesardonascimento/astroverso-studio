@@ -5,14 +5,14 @@ from botocore.client import BaseClient
 
 from app.ai.claude import GenerateStructured
 from app.ai.cutout import CutoutChoice, RemoveBackground, ResolveCutoutModel
-from app.ai.whisper import ResolveWhisperModel, TranscribeAudio, WhisperChoice, WhisperHardware
+from app.ai.whisper import CheckWhisper, TranscribeAudio
 from app.config import settings
 from app.services.settings import studio_settings
 from app.lib.media_providers import DownloadMedia, FetchProviderSample, SearchProvider
 from app.lib.web_media import FindPageMedia
 from app.lib.s3 import (CopyObject, CreateFolder, DeleteObject, DeleteTree, DownloadFile, ListFolder, ListObjects,
                         MoveTree, ReadObject, UploadFile, s3_client)
-from app.lib.hardware import DetectCores, DetectGpu, DetectMemory
+from app.lib.hardware import DetectGpu, DetectMemory
 from app.lib.trends import FetchNewsHeadlines, FetchNewsSearch, FetchSearchTrends, FetchWikipediaTop
 from app.lib.webdav import WebdavConnection
 from app.lib.youtube import DownloadVideo, FetchPopularVideos, SearchVideos
@@ -51,20 +51,12 @@ def download_video() -> DownloadVideo:
     return DownloadVideo(settings().youtube_cookies_file)
 
 
-@lru_cache
-def whisper_choices() -> tuple[WhisperChoice, WhisperChoice]:
-    config = settings()
-    gpu = DetectGpu().execute()
-    hardware = WhisperHardware(gpu.free_mb if gpu else None, gpu.capability if gpu else None,
-                               DetectMemory().execute(), DetectCores().execute())
-    resolver = ResolveWhisperModel()
-    return (resolver.execute(config.whisper_model, config.whisper_device, config.whisper_compute_type, hardware),
-            resolver.execute(config.whisper_model, "cpu", config.whisper_compute_type, hardware))
-
-
 def transcribe_audio() -> TranscribeAudio:
-    choice, fallback = whisper_choices()
-    return TranscribeAudio(choice, fallback)
+    return TranscribeAudio(settings().whisper_url)
+
+
+def check_whisper() -> CheckWhisper:
+    return CheckWhisper(settings().whisper_url)
 
 
 @lru_cache
