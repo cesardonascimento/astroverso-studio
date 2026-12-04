@@ -425,7 +425,8 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
     (`CUDA_CACHE_PATH`) ficam num volume, para não refazer a cada atualização.
   - **`tools/transcribe/`:** faster-whisper com as bibliotecas CUDA do pip. `POST /transcribe` recebe o áudio e o
     idioma e devolve o modelo e as palavras com os tempos; sem GPU usável, responde 503.
-  - **`tools/video/`:** FFmpeg estático (build GPL do BtbN, com libass e NVENC) e as fontes das legendas (Montserrat
+  - **`tools/video/`:** FFmpeg estático (build GPL do BtbN, com libass e NVENC; com GPU, o render usa o
+    `h264_nvenc`) e as fontes das legendas (Montserrat
     e DejaVu). `POST /run` recebe `ffmpeg` ou `ffprobe` com os argumentos e a pasta, e devolve o código de saída, o
     stdout e o stderr; recusa outros programas e caminhos fora de `/data/work`, o volume de trabalho que ela divide
     com o app (os vídeos nunca trafegam pela rede).
@@ -530,7 +531,8 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   - **`lib/ffmpeg`:** mede vídeos, extrai o áudio, monta o corte vertical 1080x1920 (layouts `crop`, `fit_blur`,
     `split` ou `auto`), queima as legendas ASS palavra por palavra, normaliza o volume e confere a qualidade; tira
     quadros em tempos escolhidos (`ExtractFrames`), monta folhas de contato 4x3 com o tempo em cada quadro
-    (`BuildContactSheets`) e extrai o áudio com limite de duração. Os comandos passam por `run_command` e `run_tool`,
+    (`BuildContactSheets`) e extrai o áudio com limite de duração. O render comprime com o codificador escolhido na
+    Central (`encoders.py`: `h264_nvenc` ou `libx264`, os dois em H.264 yuv420p com teto de 10 Mb/s). Os comandos passam por `run_command` e `run_tool`,
     que usam o executor da vez (`runner.py`): o da ferramenta `video` no app (`VideoToolRunner`) ou o local nos testes
     (`LocalRunner`).
   - **`lib/webdav`:** cria pastas, envia, lista uma pasta (`PROPFIND`), move (com ou sem sobrescrever), apaga e testa

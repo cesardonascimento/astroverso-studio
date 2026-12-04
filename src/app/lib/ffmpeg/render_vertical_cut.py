@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 from pathlib import Path
 
+from app.lib.ffmpeg.encoders import FINAL_ARGS, PART_ARGS
 from app.lib.ffmpeg.frame_layout import FPS, BuildFrameLayout
 from app.lib.ffmpeg.probe_video import ProbeVideo
 from app.lib.ffmpeg.run_command import run_command
@@ -17,8 +18,9 @@ class RenderedCut:
 
 
 class RenderVerticalCut:
-    def __init__(self, style: SubtitleStyle):
+    def __init__(self, style: SubtitleStyle, encoder: str = "libx264"):
         self.style = style
+        self.encoder = encoder
 
     def execute(self, source: Path, segments: list[Segment], words: list[Word], directory: Path, hook_text: str,
                 layout: str, layout_options: dict, speed: float = 1.0) -> RenderedCut:
@@ -50,7 +52,7 @@ class RenderVerticalCut:
         run_command(["ffmpeg", "-y", "-ss", f"{segment.start:.3f}", "-t", f"{segment.duration:.3f}", "-i", str(source),
                      "-filter_complex", f"{video_filter};[v]{tempo}[out]", "-map", "[out]", "-map", "0:a:0",
                      "-af", f"afade=t=in:d=0.03,afade=t=out:st={fade_out:.3f}:d=0.06{audio_tempo},aresample=48000",
-                     "-c:v", "libx264", "-preset", "veryfast", "-crf", "17", "-c:a", "aac", "-b:a", "256k",
+                     *PART_ARGS[self.encoder], "-c:a", "aac", "-b:a", "256k",
                      "-ac", "2", str(part)])
 
     def _shift_words(self, words: list[Word], segment: Segment, offset: float, speed: float) -> list[Word]:
@@ -69,7 +71,6 @@ class RenderVerticalCut:
     def _finish(self, directory: Path) -> None:
         run_command(["ffmpeg", "-y", "-i", "joined.mp4", "-vf", "ass=subs.ass,scale=out_range=tv,format=yuv420p",
                      "-color_range", "tv", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11",
-                     "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-maxrate", "10M", "-bufsize", "20M",
-                     "-profile:v", "high", "-pix_fmt", "yuv420p", "-r", str(FPS), "-g", str(FPS * 2),
+                     *FINAL_ARGS[self.encoder], "-pix_fmt", "yuv420p", "-r", str(FPS), "-g", str(FPS * 2),
                      "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2", "-movflags", "+faststart",
                      "final.mp4"], cwd=directory)

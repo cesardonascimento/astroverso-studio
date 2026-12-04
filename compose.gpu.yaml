@@ -8,6 +8,17 @@ services:
               count: all
               capabilities: [gpu]
 
+  video:
+    environment:
+      NVIDIA_DRIVER_CAPABILITIES: compute,video,utility
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
   transcribe:
     container_name: astroverso-studio-transcribe
     image: astroverso-studio-transcribe

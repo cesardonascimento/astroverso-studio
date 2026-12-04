@@ -34,10 +34,23 @@ def describe_gpu() -> dict | None:
     return {"name": gpu.name, "total_mb": gpu.total_mb, "free_mb": gpu.free_mb, "capability": capability}
 
 
+@lru_cache
+def nvenc_problem() -> str | None:
+    probe = subprocess.run(["ffmpeg", "-hide_banner", "-v", "error", "-f", "lavfi", "-i",
+                            "testsrc2=size=256x256:rate=30:duration=0.2", "-c:v", "h264_nvenc", "-f", "null", "-"],
+                           capture_output=True, text=True)
+    if probe.returncode == 0:
+        return None
+    return (probe.stderr.strip().splitlines() or ["h264_nvenc falhou"])[-1][:300]
+
+
 @app.get("/health")
 def health() -> dict:
-    return {"ready": True, "tool": TOOL, "model": ffmpeg_version(), "device": "cpu", "precision": None,
-            "reason": "render no libx264", "gpu": describe_gpu()}
+    problem = nvenc_problem()
+    device, reason = ("nvenc", "NVENC disponível; libx264 como opção") if problem is None else \
+        ("cpu", f"só libx264: sem NVENC ({problem})")
+    return {"ready": True, "tool": TOOL, "model": ffmpeg_version(), "device": device, "precision": None,
+            "reason": reason, "gpu": describe_gpu()}
 
 
 @app.post("/run")

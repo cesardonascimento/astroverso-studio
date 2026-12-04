@@ -115,7 +115,14 @@ CATALOG = (
                                        "pela VRAM e pela RAM. Para fixar, use CUTOUT_MODEL e CUTOUT_DEVICE no .env e "
                                        "rode ./studio restart.", (), central=True, tool="cutout"),
     SettingGroup("Vídeo (render)", "FFmpeg da ferramenta video: monta os cortes, queima as legendas e confere a "
-                                   "qualidade.", (), central=True, tool="video"),
+                                   "qualidade.", (
+        SettingField("render_encoder", "Codificador do render", "select", choices=(
+            Choice("h264_nvenc", "NVENC na GPU: rápido e libera a CPU. Gasta uns 15 a 25% mais bits que o x264 para a "
+                                 "mesma qualidade, o que não pesa no upload (as redes recodificam). Sem NVENC na "
+                                 "máquina, o render usa o libx264."),
+            Choice("libx264", "x264 na CPU: arquivo um pouco menor, mas ocupa todos os núcleos durante o render."),
+        ), help="Quem comprime o vídeo final. Os dois geram H.264 em yuv420p, o que as redes pedem."),
+    ), central=True, tool="video"),
     SettingGroup("Download", "yt-dlp da ferramenta download, atualizado a cada ./studio update.", (),
                  central=True, tool="download"),
 )

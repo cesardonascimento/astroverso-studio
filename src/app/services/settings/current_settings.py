@@ -28,6 +28,7 @@ class StudioSettings(BaseModel):
     acervo_dir: str = "Acervo"
     acervo_model: str = "claude-haiku-5-5"
     research_batch: str = "studies"
+    render_encoder: str = "h264_nvenc"
     monthly_budget_usd: float = Field(30, ge=0, le=100000)
 
 

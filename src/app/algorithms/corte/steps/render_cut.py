@@ -9,6 +9,8 @@ from app.dependencies import upload_file
 from app.lib.ffmpeg import RenderVerticalCut
 from app.lib.media import Segment
 from app.services.catalog import GetNetwork, GetSubtitlePreset
+from app.services.settings import studio_settings
+from app.services.tools import TOOLS_STATE, ResolveEncoder
 
 
 class RenderCut(Step):
@@ -25,7 +27,8 @@ class RenderCut(Step):
         planned = [Segment(item["start"], item["end"]) for item in version.plan["segments"]]
         segments = RemoveSilences().execute(planned, words, parameters["remove_silences"])
         removed = sum(item.duration for item in planned) - sum(item.duration for item in segments)
-        cut = RenderVerticalCut(preset.style).execute(
+        encoder = ResolveEncoder(TOOLS_STATE).execute(studio_settings().render_encoder)
+        cut = RenderVerticalCut(preset.style, encoder).execute(
             EnsureLocalOriginal().execute(generation, context.workspace), segments, words,
             render_dir(context.workspace, output.id, version.version),
             version.plan.get("hook_text", ""), settings["layout"], settings, parameters["speed"])
@@ -33,7 +36,7 @@ class RenderCut(Step):
         version.duration_s = round(cut.duration, 2)
         version.render_report = {"layout": cut.layout, "subtitle_preset": preset.name,
                                  "subtitle_events": cut.subtitle_events, "parameters": parameters,
-                                 "silence_removed_s": round(removed, 2)}
+                                 "silence_removed_s": round(removed, 2), "encoder": encoder}
         speed = f", {parameters['speed']:g}x" if parameters["speed"] != 1 else ""
         silence = f", {removed:.1f} s de silêncio cortados" if removed > 0 else ""
-        return f"{cut.duration:.0f} s, layout {cut.layout}, legenda {preset.name}{speed}{silence}"
+        return f"{cut.duration:.0f} s, layout {cut.layout}, legenda {preset.name}, {encoder}{speed}{silence}"

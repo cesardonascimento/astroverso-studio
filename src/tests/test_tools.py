@@ -145,3 +145,15 @@ def test_download_client_returns_the_video_info(tmp_path):
         client.execute("https://youtu.be/sumiu", Path("/data/work/1/download"))
     with pytest.raises(DownloadFailed, match="não respondeu"):
         DownloadVideo("http://download:8000", "", httpx.MockTransport(refuse)).execute("u", Path("/data/work/x"))
+
+
+def test_nvenc_is_used_only_when_the_video_tool_has_it():
+    from app.services.tools import ResolveEncoder
+
+    video = Tool("video", "Vídeo (FFmpeg)", "http://video:8000", False)
+    with_nvenc = ToolsState(checking=False, statuses={"video": ToolStatus(video, online=True, ready=True,
+                                                                           device="nvenc")})
+    without = ToolsState(checking=False, statuses={"video": ToolStatus(video, online=True, ready=True, device="cpu")})
+    assert ResolveEncoder(with_nvenc).execute("h264_nvenc") == "h264_nvenc"
+    assert ResolveEncoder(without).execute("h264_nvenc") == "libx264"
+    assert ResolveEncoder(with_nvenc).execute("libx264") == "libx264"
