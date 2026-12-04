@@ -23,8 +23,10 @@ class ComposeVariants(ThumbnailStep):
             label = plan.get("label", "")
             material, background = BuildQuadrosMaterial(context).execute(index, plan["text"], takes,
                                                                           plan.get("background_query", ""), fallback,
-                                                                          label, plan.get("object_en", ""))
-            variant = {"text": plan["text"], "label": label, "object_en": plan.get("object_en", ""), "takes": takes,
+                                                                          label, plan.get("object_en", ""),
+                                                                          plan.get("image_prompt", ""))
+            variant = {"text": plan["text"], "label": label, "object_en": plan.get("object_en", ""),
+                       "image_prompt": plan.get("image_prompt", ""), "takes": takes,
                        "background": background}
             variants.append(RenderVariant().execute(thumbnail, number, index, look, QuadrosLayout(), material,
                                                     variant))

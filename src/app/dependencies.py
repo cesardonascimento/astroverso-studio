@@ -4,7 +4,7 @@ from botocore.client import BaseClient
 
 from app.ai.claude import GenerateStructured
 from app.ai.cutout import RemoveBackground
-from app.ai.imagegen import EditImage, UpscaleImage
+from app.ai.imagegen import EditImage, GenerateImage, UpscaleImage
 from app.ai.segment import SegmentObjects
 from app.ai.transcribe import TranscribeAudio
 from app.config import settings
@@ -91,6 +91,10 @@ def segment_objects() -> SegmentObjects:
 
 def image_editor() -> EditImage:
     return EditImage(settings().imagegen_url, take_gpu_for("imagegen"))
+
+
+def image_generator() -> GenerateImage:
+    return GenerateImage(settings().imagegen_url, take_gpu_for("imagegen"))
 
 
 def image_upscaler() -> UpscaleImage:

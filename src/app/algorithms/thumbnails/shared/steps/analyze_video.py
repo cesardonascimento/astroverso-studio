@@ -20,6 +20,7 @@ class VariantPlan(BaseModel):
     label: str = ""
     scene: str = ""
     object_en: str = ""
+    image_prompt: str = ""
 
 
 class VideoAnalysis(BaseModel):

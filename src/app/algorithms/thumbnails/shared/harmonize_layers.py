@@ -18,6 +18,10 @@ def harmonizing() -> bool:
     return studio_settings().thumbnail_harmonize == "on" and tool_ready("imagegen")
 
 
+def generating() -> bool:
+    return studio_settings().thumbnail_generate == "on" and tool_ready("imagegen")
+
+
 class HarmonizeLayers:
     def execute(self, canvas: Canvas, layers: list) -> tuple[list, bool]:
         if not harmonizing():

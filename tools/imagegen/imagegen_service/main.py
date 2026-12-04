@@ -8,15 +8,17 @@ from PIL import Image
 from imagegen_service.config import service_config
 from imagegen_service.detect_gpu import DetectGpu
 from imagegen_service.edit_image import EditImage, load_editor
+from imagegen_service.generate_image import GenerateImage, load_generator
 from imagegen_service.keep_model import FreeModel, GpuBusy, KeepModel, ModelSlot
-from imagegen_service.resolve_model import (EDIT_NEEDED_MB, UPSCALE_NEEDED_MB, ImagegenChoice,
+from imagegen_service.resolve_model import (EDIT_NEEDED_MB, GENERATE_NEEDED_MB, UPSCALE_NEEDED_MB, ImagegenChoice,
                                             ResolveImagegenModel)
 from imagegen_service.upscale_image import UpscaleImage, load_upscaler
 
 app = FastAPI(title="imagegen")
 TOOL = "diffusers+nunchaku"
 SLOT = ModelSlot()
-NEEDED = {"edit": EDIT_NEEDED_MB, "upscale": UPSCALE_NEEDED_MB}
+NEEDED = {"edit": EDIT_NEEDED_MB, "upscale": UPSCALE_NEEDED_MB, "generate": GENERATE_NEEDED_MB}
+LOADERS = {"edit": load_editor, "upscale": load_upscaler, "generate": load_generator}
 
 
 @lru_cache
@@ -33,7 +35,7 @@ def ensure_room(key: tuple) -> None:
 
 
 def load(key: tuple):
-    return load_editor(key) if key[0] == "edit" else load_upscaler(key)
+    return LOADERS[key[0]](key)
 
 
 @lru_cache
@@ -43,6 +45,10 @@ def keeper() -> KeepModel:
 
 def editor() -> EditImage:
     return EditImage(keeper())
+
+
+def generator() -> GenerateImage:
+    return GenerateImage(keeper())
 
 
 def upscaler() -> UpscaleImage:
@@ -60,7 +66,8 @@ def describe_gpu() -> dict | None:
 @app.get("/health")
 def health() -> dict:
     choice = imagegen_choice()
-    return {"ready": choice.ready, "tool": TOOL, "model": "qwen-image-edit-2509" if choice.ready else None,
+    return {"ready": choice.ready, "tool": TOOL,
+            "model": "qwen-image-edit-2509 + z-image-turbo" if choice.ready else None,
             "device": "cuda" if choice.ready else None, "precision": choice.precision or None,
             "reason": choice.reason, "gpu": describe_gpu()}
 
@@ -86,6 +93,17 @@ def edit(images: list[UploadFile] = File(...), prompt: str = Form(...), seed: in
     pictures = [Image.open(io.BytesIO(upload.file.read())) for upload in images]
     try:
         return png(editor().execute(pictures, prompt.strip(), choice, seed))
+    except GpuBusy as error:
+        raise HTTPException(409, str(error)) from error
+
+
+@app.post("/generate")
+def generate(prompt: str = Form(...), width: int = Form(1344), height: int = Form(768), seed: int = Form(0)) -> Response:
+    choice = ready_choice()
+    if not prompt.strip():
+        raise HTTPException(422, "diga o que gerar")
+    try:
+        return png(generator().execute(prompt.strip(), width, height, seed, choice))
     except GpuBusy as error:
         raise HTTPException(409, str(error)) from error
 

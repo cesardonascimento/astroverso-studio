@@ -24,5 +24,6 @@ class ApplyRevision:
                    for moment, take in zip(moments, takes)]
         RebuildVariant(self.context).execute(index, plan.text, changes, kind, summary, plan.background_query,
                                              {"reason": plan.reason, "label": plan.label, "object_en": plan.object_en,
+                                              "image_prompt": plan.image_prompt,
                                               **(extra or {})})
         return plan

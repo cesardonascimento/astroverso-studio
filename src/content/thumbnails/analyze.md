@@ -30,6 +30,10 @@ referência que mostra o visual que o canal quer (a última imagem).
    - **scene:** o briefing de cena, como um diretor de arte: em uma ou duas frases, a cena ideal da thumb (cenário,
      objeto herói, acessórios, luz e cor), que o studio monta com o acervo, os bancos de imagens ou, no futuro, gera.
      A pessoa vem do vídeo e não entra na descrição. Só o que o vídeo mostra ou promete de verdade.
+   - **image_prompt:** quando o pedido diz BUSCA NO ACERVO: sim, um prompt em inglês para gerar a imagem do
+     `background_query` se ela não existir no acervo nem nos bancos: uma foto realista do objeto ou cenário, com a
+     luz e as cores do briefing de cena (ex.: `Professional photo of a Brazilian 100 reais banknote on a dark wooden
+     table, dramatic studio light`). Nunca descreva pessoas, rostos, texto nem logos. Senão, deixe vazio.
    - **object_en:** quando o pedido diz RECORTE DO OBJETO: sim, o nome do objeto herói em inglês, de 1 a 3 palavras
      (ex.: `smartphone`, `burger`, `red sports car`), para o detector achar e recortar o objeto na imagem do acervo.
      Senão, deixe vazio.

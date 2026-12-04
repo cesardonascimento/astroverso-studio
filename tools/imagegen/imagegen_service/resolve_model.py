@@ -3,6 +3,10 @@ from dataclasses import dataclass
 MIN_VRAM_MB = 11000
 EDIT_NEEDED_MB = 10000
 UPSCALE_NEEDED_MB = 1500
+GENERATE_NEEDED_MB = 9000
+GENERATE_REPO = "Tongyi-MAI/Z-Image-Turbo"
+GENERATE_STEPS = 8
+GENERATE_RANK = 128
 WHOLE_PIPELINE_VRAM_MB = 24000
 FP4_CAPABILITY = (12, 0)
 EDIT_REPO = "Qwen/Qwen-Image-Edit-2509"
@@ -22,6 +26,11 @@ class ImagegenChoice:
     def edit_model(self) -> str:
         return (f"nunchaku-tech/nunchaku-qwen-image-edit-2509/lightning-251115/svdq-{self.precision}_r{EDIT_RANK}"
                 f"-qwen-image-edit-2509-lightning-{EDIT_STEPS}steps-251115.safetensors")
+
+
+    @property
+    def generate_model(self) -> str:
+        return f"nunchaku-tech/nunchaku-z-image-turbo/svdq-{self.precision}_r{GENERATE_RANK}-z-image-turbo.safetensors"
 
 
 class ResolveImagegenModel:

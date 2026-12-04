@@ -32,6 +32,7 @@ class StudioSettings(BaseModel):
     creation_window: str = "on"
     thumbnail_judge: str = "on"
     thumbnail_harmonize: str = "on"
+    thumbnail_generate: str = "on"
     creation_window_start: int = Field(1, ge=0, le=23)
     creation_window_end: int = Field(7, ge=0, le=23)
     monthly_budget_usd: float = Field(30, ge=0, le=100000)

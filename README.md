@@ -387,8 +387,9 @@ sem harmonização). A edição usa o Qwen-Image-Edit-2509 (Apache 2.0) quantiza
 placas Blackwell, INT4 nas anteriores), na versão Lightning de 8 passos: com o transformer em offload por camada e o
 resto em offload sequencial, mediu 20 s por edição e 9,4 GB de pico numa RTX 5070. O 2511 do estudo ainda não tem
 suporte no Nunchaku oficial (só em plugins do ComfyUI), por isso a 2509. O upscale usa o Real-ESRGAN x4plus (BSD),
-carregado pelo `spandrel`. Os modelos (cerca de 30 GB, com o codificador de texto Qwen2.5-VL) ficam no volume
-`imagegen_models`.
+carregado pelo `spandrel`. A geração usa o Z-Image-Turbo (Apache 2.0), também em 4 bits pelo Nunchaku, com 8 passos
+e offload do modelo: mediu 13 s por imagem de 1344 x 768 e 7,9 GB de pico na mesma placa. Os modelos (cerca de 45 GB,
+com os codificadores de texto Qwen2.5-VL e Qwen3) ficam no volume `imagegen_models`.
 
 **Um modelo por vez na GPU:** a fila do app roda um job por vez e, antes de chamar uma ferramenta de GPU, pede às
 outras que soltem o modelo (`POST /release`). Assim cada modelo tem a VRAM inteira, e só o que está trabalhando ocupa a
@@ -470,7 +471,8 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
     objeto (com a caixa em `X-Box`). Responde 422 quando o objeto ocupa 80% da imagem ou mais (a imagem inteira já é
     o objeto) e 404 quando a máscara sai minúscula ou em pedaços (menos de 35% da caixa).
   - **`tools/imagegen/`:** torch (CUDA 13), diffusers 0.36 e Nunchaku 1.2.0. `POST /edit` recebe uma ou mais imagens
-    e o pedido e devolve a imagem editada no tamanho da primeira; `POST /upscale` amplia 4x (com a transparência,
+    e o pedido e devolve a imagem editada no tamanho da primeira; `POST /generate` gera uma imagem pelo prompt
+    (largura e altura em múltiplos de 16, até 1536); `POST /upscale` amplia 4x (com a transparência,
     se houver). Um modelo por vez no `ModelSlot`.
   - **Uma ferramenta nova:** uma pasta copiada do esqueleto de outra, o serviço no `compose.yaml` (ou no
     `compose.gpu.yaml`, se só existir com GPU), uma linha em `tools()` no `dependencies.py` e o cliente em
@@ -617,7 +619,7 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
     `TranscriptionUnavailable`.
   - **`ai/cutout`:** cliente da ferramenta `cutout`. `RemoveBackground` pede a vez da GPU, manda a imagem e devolve a
     pessoa cortada nas bordas com a fração da imagem que ela ocupa.
-  - **`ai/imagegen`:** clientes da ferramenta `imagegen`: `EditImage` e `UpscaleImage`, que pedem a vez da GPU.
+  - **`ai/imagegen`:** clientes da ferramenta `imagegen`: `EditImage`, `GenerateImage` e `UpscaleImage`, que pedem a vez da GPU.
     Com a ferramenta desligada ou fora do ar, lançam `ImagegenUnavailable`.
   - **`ai/segment`:** cliente da ferramenta `segment`. `SegmentObjects` pede a vez da GPU e devolve o objeto
     recortado, ou `None` quando a ferramenta não conseguiu recortar.
@@ -726,7 +728,10 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   `lib/thumbnail/draw_label.py` (`LabelLayer`, inclusive o VS do confronto). Cada variante traz um briefing de cena
   (`scene`: cenário, objeto, luz e cor), e o `ResolveMaterial` (`services/acervo/`) busca a imagem pedida em degraus:
   o acervo e, sem nada lá, os bancos de mídia ativos, trazendo a imagem escolhida para o acervo (horizontais
-  primeiro), para a próxima thumb já achar. Nos estilos com `object_cutout: true` (objeto herói), o Claude dá o nome
+  primeiro), para a próxima thumb já achar. Sem nada nos dois, e com **Gerar o material que faltar** ligado na
+  Central, o `GenerateMaterial` gera a imagem com o Z-Image-Turbo pelo `image_prompt` que o Claude escreveu junto
+  com o briefing (em inglês, sempre sem pessoas, texto nem logos) e grava no acervo em `gerado/<busca>/`, com o
+  prompt na descrição e a etiqueta "gerado por IA"; a próxima thumb com a mesma busca já acha. Nos estilos com `object_cutout: true` (objeto herói), o Claude dá o nome
   do objeto em inglês (`object_en`) e o `CutOutObject` recorta com a ferramenta `segment`, gravando o PNG no acervo
   ao lado do original (`<nome>-recorte-<objeto>.png`) para não recortar de novo. Com a ferramenta fora do ar, a thumb
   usa a imagem inteira.

@@ -20,6 +20,11 @@ class FakeEditor:
         return Image.new("RGB", images[0].size, "#FF0000")
 
 
+class FakeGenerator:
+    def execute(self, prompt, width, height, seed, choice):
+        return Image.new("RGB", (width // 8, height // 8))
+
+
 class FakeUpscaler:
     def execute(self, image):
         return Image.new(image.mode, (image.width * 4, image.height * 4))
@@ -35,6 +40,7 @@ def client_with(monkeypatch, gpu, editor=None) -> TestClient:
     monkeypatch.setattr(main.DetectGpu, "execute", lambda self: gpu)
     monkeypatch.setattr(main, "editor", lambda: editor or FakeEditor())
     monkeypatch.setattr(main, "upscaler", lambda: FakeUpscaler())
+    monkeypatch.setattr(main, "generator", lambda: FakeGenerator())
     main.imagegen_choice.cache_clear()
     return TestClient(main.app)
 
@@ -48,6 +54,9 @@ def test_health_edit_and_upscale(monkeypatch):
     response = client.post("/edit", files=files, data={"prompt": " luz ", "seed": "7"})
     assert response.status_code == 200 and fake.calls == [(2, "luz", 7)]
     assert Image.open(io.BytesIO(response.content)).size == (32, 18)
+    made = client.post("/generate", data={"prompt": "a red chair", "width": "1344", "height": "768"})
+    assert Image.open(io.BytesIO(made.content)).size == (168, 96)
+    assert client.post("/generate", data={"prompt": " "}).status_code == 422
     bigger = client.post("/upscale", files={"image": ("a.png", png("RGBA"))})
     assert Image.open(io.BytesIO(bigger.content)).size == (128, 72)
 
