@@ -10,9 +10,15 @@ TASK = "<CAPTION_TO_PHRASE_GROUNDING>"
 MAX_NEW_TOKENS = 256
 BEAMS = 3
 MIN_AREA = 0.002
+WHOLE_IMAGE = 0.8
+MIN_FILL = 0.35
 
 
 class NothingFound(LookupError):
+    pass
+
+
+class FillsTheImage(LookupError):
     pass
 
 
@@ -71,9 +77,16 @@ def segment(models: Models, image: Image.Image, query: str) -> Segment:
     box = find_box(models, picture, query)
     if box is None:
         raise NothingFound(f"nada encontrado para \"{query}\"")
+    box_area = (box[2] - box[0]) * (box[3] - box[1]) / (picture.width * picture.height)
+    if box_area >= WHOLE_IMAGE:
+        raise FillsTheImage(f"\"{query}\" ocupa {box_area:.0%} da imagem: use a imagem inteira")
     mask, score = cut_box(models, picture, box)
     if mask.mean() < MIN_AREA:
         raise NothingFound(f"\"{query}\" ficou pequeno demais para recortar")
+    left, top, right, bottom = (round(value) for value in box)
+    fill = float(mask[top:bottom, left:right].mean()) if right > left and bottom > top else 0.0
+    if fill < MIN_FILL:
+        raise NothingFound(f"o recorte de \"{query}\" saiu em pedaços ({fill:.0%} da caixa)")
     cutout = picture.convert("RGBA")
     cutout.putalpha(Image.fromarray((mask * 255).astype("uint8")))
     bounds = cutout.getchannel("A").getbbox()

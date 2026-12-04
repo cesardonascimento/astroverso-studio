@@ -33,7 +33,7 @@ class SegmentObjects:
             raise SegmentUnavailable(f"a ferramenta de recorte de objetos não respondeu ({error})") from error
         if response.status_code == 409:
             raise GpuBusy(response.json().get("detail", "GPU ocupada"))
-        if response.status_code == 404:
+        if response.status_code in (404, 422):
             return None
         response.raise_for_status()
         return Image.open(io.BytesIO(response.content)).convert("RGBA")

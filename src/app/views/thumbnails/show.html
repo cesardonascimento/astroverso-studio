@@ -32,7 +32,7 @@
       <div class="card-body">
         <div class="d-flex align-items-center mb-2">
           <strong class="flex-fill">Variante {{ number }}</strong>
-          {% if variant.get("judge") %}<span class="badge bg-secondary-lt me-2" title="{{ variant.judge.verdict }}">nota {{ variant.judge.score }}{% if variant.judge.corrected %} · corrigida{% endif %}</span>{% endif %}
+          {% if variant.get("judge") %}<span class="badge bg-secondary-lt me-2" title="{{ variant.judge.verdict }}">nota {{ variant.judge.score }}{% if variant.judge.kept_original %} · original mantida{% elif variant.judge.corrected %} · corrigida{% endif %}</span>{% endif %}
           {% if thumbnail.analysis.get("judge", {}).get("best") == number %}<span class="badge bg-green-lt me-2">recomendada</span>{% endif %}
           {% if version.chosen == number %}<span class="badge bg-primary-lt">{{ icon("check", "icon me-1") }}Escolhida</span>{% endif %}
         </div>

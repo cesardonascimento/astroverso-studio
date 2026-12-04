@@ -9,7 +9,7 @@ from sqlalchemy import select
 from app.ai.claude import ClaudeUsage, StructuredResult
 from app.ai.cutout import Cutout
 from app.ai.transcribe import Transcript
-from app.algorithms.thumbnails.quadros.steps.judge_variants import Judgement
+from app.algorithms.thumbnails.quadros.steps.judge_variants import Comparison, Judgement
 from app.algorithms.thumbnails.shared.steps import Picks, VariantPlan, VideoAnalysis
 from app.dependencies import read_object
 from app.lib.media import Word
@@ -339,11 +339,17 @@ def test_the_judge_corrects_a_weak_variant_once(client, session, database_url, t
 
     class WeakJudge(FakeClaude):
         def execute(self, system, user, output, images=None):
+            if output is Comparison:
+                self.calls.append((output, user, len(images or [])))
+                keep = Comparison.model_validate({"choices": [{"variant": 1, "keep": keep_choice["value"],
+                                                               "reason": "teste"}]})
+                return StructuredResult(keep, ClaudeUsage("claude-sonnet-5-5", 2000, 300, 10))
             if output is Judgement:
                 self.calls.append((output, user, len(images or [])))
                 return StructuredResult(weak, ClaudeUsage("claude-sonnet-5-5", 2000, 300, 10))
             return super().execute(system, user, output, images)
 
+    keep_choice = {"value": "after"}
     monkeypatch.setattr(judge_variants, "thumbnail_generator", lambda: WeakJudge(claude_calls, ANALYSIS))
     thumbnail = CreateThumbnail(session).execute(youtube_request())
     session.commit()
@@ -355,5 +361,16 @@ def test_the_judge_corrects_a_weak_variant_once(client, session, database_url, t
     first, second = thumbnail.version.variants[:2]
     assert first["text"] == "revisado *agora*" and first["judge"]["corrected"] and first["judge"]["score"] < 7
     assert second["judge"]["score"] > 8 and thumbnail.analysis["judge"]["best"] == 3
+    compare_call = next(call for call in claude_calls if call[0] is Comparison)
+    assert compare_call[2] == 4 and "texto mais curto" in compare_call[1]
     page = client.get(f"/thumbnails/{thumbnail.id}").text
     assert "recomendada" in page and "corrigida" in page
+
+    keep_choice["value"] = "before"
+    again = CreateThumbnail(session).execute(youtube_request())
+    session.commit()
+    run_thumbnail_jobs(session, database_url, tmp_path / "work2", again.id)
+    again = session.get(Thumbnail, again.id)
+    assert again.current_version == 3 and "manteve a original" in again.version.request
+    restored = again.version.variants[0]
+    assert restored["text"] == "olha *isso* 0" and restored["judge"]["kept_original"]

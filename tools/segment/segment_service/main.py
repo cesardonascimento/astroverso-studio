@@ -10,7 +10,7 @@ from segment_service.detect_gpu import DetectGpu
 from segment_service.detect_memory import DetectMemory
 from segment_service.keep_model import FreeModel, GpuBusy, KeepModel, ModelSlot
 from segment_service.resolve_model import ResolveSegmentModel, SegmentChoice
-from segment_service.segment_objects import NothingFound, SegmentObjects, load_models
+from segment_service.segment_objects import FillsTheImage, NothingFound, SegmentObjects, load_models
 
 app = FastAPI(title="segment")
 TOOL = "florence2+sam2"
@@ -66,6 +66,8 @@ def segment(image: UploadFile = File(...), query: str = Form(...)) -> Response:
         raise HTTPException(409, str(error)) from error
     except NothingFound as error:
         raise HTTPException(404, str(error)) from error
+    except FillsTheImage as error:
+        raise HTTPException(422, str(error)) from error
     buffer = io.BytesIO()
     found.image.save(buffer, "PNG")
     return Response(buffer.getvalue(), media_type="image/png",

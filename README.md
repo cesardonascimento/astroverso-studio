@@ -457,7 +457,8 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
     na GPU e na CPU.
   - **`tools/segment/`:** torch e transformers, com o Florence-2 e o SAM 2.1 carregados juntos. `POST /segment`
     recebe uma imagem e o nome do objeto (`query`, em inglês) e devolve o PNG transparente cortado nas bordas do
-    objeto (com a caixa em `X-Box`), ou 404 quando a máscara sai pequena demais.
+    objeto (com a caixa em `X-Box`). Responde 422 quando o objeto ocupa 80% da imagem ou mais (a imagem inteira já é
+    o objeto) e 404 quando a máscara sai minúscula ou em pedaços (menos de 35% da caixa).
   - **Uma ferramenta nova:** uma pasta copiada do esqueleto de outra, o serviço no `compose.yaml` (ou no
     `compose.gpu.yaml`, se só existir com GPU), uma linha em `tools()` no `dependencies.py` e o cliente em
     `app/ai/` ou `app/lib/`.
@@ -725,7 +726,9 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   no tamanho do celular (168 x 94) e grande, com os alertas das checagens, dá de 0 a 10 para legibilidade, ponto
   focal, contraste, emoção, curiosidade e honestidade da promessa, e recomenda a melhor. Uma variante com média abaixo
   de 7 e um pedido de correção passa uma vez pela mesma revisão do **Alterar com IA** (`ApplyRevision`), numa
-  versão nova. A nota, o comentário e a recomendação aparecem nos cards. Desliga na Central (**Juiz das thumbs**). As etapas de
+  versão nova. Depois, o Claude compara cada variante corrigida com a de antes (`judge_compare.md`) e, quando a
+  correção piorou (recorte quebrado, pessoa sumida, objeto errado), volta a original numa versão a mais. A nota, o
+  comentário e a recomendação aparecem nos cards. Desliga na Central (**Juiz das thumbs**). As etapas de
   revisão ficam em `revisions`, fora da sequência, e usam o `RebuildVariant` para montar só uma variante numa versão
   nova: a `edit` (`EditVariant`) aplica o texto e os quadros escolhidos à mão; a `revise` (`ReviseVariant`) pede o
   novo plano ao Claude.

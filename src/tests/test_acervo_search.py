@@ -214,6 +214,6 @@ def test_segment_client_maps_the_tool_answers():
 
     picture = Image.new("RGB", (8, 8))
     assert tool(200).execute(picture, "red ball").size == (4, 3)
-    assert tool(404).execute(picture, "red ball") is None
+    assert tool(404).execute(picture, "red ball") is None and tool(422).execute(picture, "red ball") is None
     with pytest.raises(GpuBusy):
         tool(409).execute(picture, "red ball")

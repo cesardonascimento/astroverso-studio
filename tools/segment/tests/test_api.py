@@ -6,7 +6,7 @@ from PIL import Image
 from segment_service import main
 from segment_service.detect_gpu import GpuInfo
 from segment_service.keep_model import GpuBusy
-from segment_service.segment_objects import NothingFound, Segment
+from segment_service.segment_objects import FillsTheImage, NothingFound, Segment
 
 
 class FakeSegmenter:
@@ -50,6 +50,32 @@ def test_errors_become_status_codes(monkeypatch):
         "/segment", files={"image": ("a.png", png())}, data={"query": " "}).status_code == 422
     missing = client_with(monkeypatch, FakeSegmenter(NothingFound("nada encontrado")))
     assert missing.post("/segment", files={"image": ("a.png", png())}, data={"query": "x"}).status_code == 404
+    whole = client_with(monkeypatch, FakeSegmenter(FillsTheImage("ocupa a imagem")))
+    assert whole.post("/segment", files={"image": ("a.png", png())}, data={"query": "x"}).status_code == 422
     busy = client_with(monkeypatch, FakeSegmenter(GpuBusy("GPU ocupada")))
     assert busy.post("/segment", files={"image": ("a.png", png())}, data={"query": "x"}).status_code == 409
     assert busy.post("/release").json() == {"released": False}
+
+
+def test_segment_refuses_whole_image_boxes_and_fragmented_masks(monkeypatch):
+    import numpy
+    import pytest
+
+    from segment_service import segment_objects
+
+    picture = Image.new("RGB", (100, 100))
+    monkeypatch.setattr(segment_objects, "find_box", lambda models, image, query: [0, 0, 95, 95])
+    with pytest.raises(FillsTheImage):
+        segment_objects.segment(None, picture, "note")
+    monkeypatch.setattr(segment_objects, "find_box", lambda models, image, query: [10, 10, 60, 60])
+    sparse = numpy.zeros((100, 100), dtype=bool)
+    sparse[10:60:5, 10:60:5] = True
+    sparse[20:30, 20:30] = True
+    monkeypatch.setattr(segment_objects, "cut_box", lambda models, image, box: (sparse, 0.9))
+    with pytest.raises(NothingFound):
+        segment_objects.segment(None, picture, "note")
+    solid = numpy.zeros((100, 100), dtype=bool)
+    solid[10:60, 15:55] = True
+    monkeypatch.setattr(segment_objects, "cut_box", lambda models, image, box: (solid, 0.9))
+    found = segment_objects.segment(None, picture, "note")
+    assert found.box == (15, 10, 55, 60) and found.image.size == (40, 50)
