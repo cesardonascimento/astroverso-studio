@@ -6,6 +6,7 @@ from app.services.acervo.acervo_path import clean_path, file_kind
 from app.services.jobs import EnqueueJob
 
 DESCRIBE_STEP = "acervo.describe"
+DESCRIBE_TOOL = "transcribe"
 DESCRIBABLE = ("video", "image", "audio")
 WAITING = (MediaState.PENDING, MediaState.DESCRIBING)
 

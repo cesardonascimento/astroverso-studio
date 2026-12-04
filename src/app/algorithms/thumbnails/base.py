@@ -35,6 +35,7 @@ class ThumbnailContext:
 class ThumbnailStep:
     name: str = ""
     label: str = ""
+    tool: str | None = None
 
     def execute(self, context: ThumbnailContext) -> str:
         raise NotImplementedError

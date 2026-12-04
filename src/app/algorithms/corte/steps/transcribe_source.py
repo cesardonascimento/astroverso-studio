@@ -13,6 +13,7 @@ MINIMUM_WORDS = 20
 
 class TranscribeSource(Step):
     name = "transcribe"
+    tool = "transcribe"
     label = "Transcrição"
 
     def execute(self, context: StepContext) -> str:

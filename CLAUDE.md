@@ -305,6 +305,9 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
   (`ensure_room`); sem espaço, ou num OOM da CUDA, a ferramenta responde 409 e solta o modelo. O app transforma o 409
   em `GpuBusy`, e o job volta para a fila em 5 minutos sem gastar tentativa (`HoldWaitingJob`). Nunca troca de
   modelo nem força a carga (decisão do usuário).
+- Uma etapa que usa uma ferramenta de GPU declara `tool = "<capacidade>"` na classe (`Step`, `ThumbnailStep`); um
+  passo fora dos algoritmos declara a sua ao lado da constante do passo e entra no `worker/gpu_steps.py`. Sem a
+  declaração, o worker não agrupa a etapa com as outras da mesma ferramenta.
 - Os testes do app rodam na rede do compose e alcançariam as ferramentas de verdade: o `conftest` troca a lista de
   estados das Configurações por uma vazia, e os testes das ferramentas usam transportes HTTP falsos.
 - Placas novas (Blackwell, compute capability 12.0) não têm código pronto em parte das bibliotecas CUDA: a CUDA
@@ -339,8 +342,6 @@ descrito e aprovado antes de implementar. Os detalhes estão em `docs/estudos/ha
 - **Decisão do usuário:** o studio tem prioridade sobre um jogo aberto. Sem VRAM livre, o job espera na fila e tenta
   de novo; nunca troca para um modelo pior nem força a carga. As gerações devem rodar à noite, com o PC ocioso.
 
-14. Fila que agrupa pela ferramenta da GPU: cada etapa declara a ferramenta; o worker prefere os jobs da ferramenta já
-    carregada (todas as transcrições, depois todos os recortes...), sem deixar um job esperando demais.
 15. Fila de criação: pedidos (à mão ou de automações) entram "na fila" sem gastar nada, com estimativa de custo;
     começam por "Processar agora", por uma janela automática (sem horário fixo: confere ao ligar e a cada rodada) ou
     por "Urgente"; botão de pausar e retomar; a aprovação de roteiro em lote no meio.

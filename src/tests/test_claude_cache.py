@@ -127,3 +127,22 @@ def test_the_monthly_cap_pauses_paid_calls_and_the_job_waits_without_losing_an_a
     session.flush()
     assert HoldWaitingJob().execute(job, SpendingPaused("teto")) and job.attempts == 0
     assert job.state == JobState.QUEUED and not HoldWaitingJob().execute(job, RuntimeError("outro"))
+
+
+def test_the_worker_prefers_jobs_of_the_loaded_gpu_tool_without_starving_old_ones(session):
+    from datetime import UTC, datetime, timedelta
+
+    from app.models import Job
+    from app.worker import ClaimJob
+    from app.worker.gpu_steps import gpu_steps
+
+    assert gpu_steps()["transcribe"] == "transcribe" and gpu_steps()["cutout"] == "cutout"
+    assert gpu_steps()["acervo.describe"] == "transcribe" and "plan" not in gpu_steps()
+    session.add_all([Job(step="plan"), Job(step="cutout"), Job(step="transcribe")])
+    session.flush()
+    assert ClaimJob(session, "main", "transcribe").execute().step == "transcribe"
+    assert ClaimJob(session, "main", "cutout").execute().step == "cutout"
+    old = Job(step="render", created_at=datetime.now(UTC) - timedelta(hours=1))
+    session.add_all([old, Job(step="transcribe")])
+    session.flush()
+    assert ClaimJob(session, "main", "transcribe").execute().id == old.id

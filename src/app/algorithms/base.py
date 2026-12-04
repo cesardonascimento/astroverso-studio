@@ -55,6 +55,7 @@ class StepContext:
 class Step:
     name: str = ""
     label: str = ""
+    tool: str | None = None
 
     def execute(self, context: StepContext) -> str:
         raise NotImplementedError

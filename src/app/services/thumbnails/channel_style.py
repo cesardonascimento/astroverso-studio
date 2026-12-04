@@ -52,6 +52,7 @@ def channel_image_key(account_id: int, kind: str, extension: str) -> str:
 
 
 CUTOUT_REFERENCE_STEP = "cutout_reference"
+CUTOUT_REFERENCE_TOOL = "cutout"
 
 
 class CutoutState:

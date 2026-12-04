@@ -6,6 +6,7 @@ from app.dependencies import remove_background
 
 class CutoutTakes(ThumbnailStep):
     name = "cutout"
+    tool = "cutout"
     label = "Recorte"
 
     def execute(self, context: ThumbnailContext) -> str:

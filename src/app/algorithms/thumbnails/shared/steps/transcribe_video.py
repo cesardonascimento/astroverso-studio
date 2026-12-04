@@ -21,6 +21,7 @@ def load_transcript(context: ThumbnailContext) -> list[Word]:
 
 class TranscribeVideo(ThumbnailStep):
     name = "transcribe"
+    tool = "transcribe"
     label = "Transcrição"
 
     def execute(self, context: ThumbnailContext) -> str:

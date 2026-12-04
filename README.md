@@ -697,7 +697,10 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   thread à parte (`worker/mirror_loop.py`), fora da fila de jobs, para uma cópia longa não segurar as gerações: a
   cada 30 s, confere se há rodada pedida ou vencida. Duas threads pegam jobs: a fila `main` (tudo que usa
   ferramenta) e a `research` (estudos, Crescimento e planos, que só falam com o Claude e podem esperar a Batch API);
-  na subida, `ReleaseInterruptedJobs` devolve à fila o que ficou RUNNING.
+  na subida, `ReleaseInterruptedJobs` devolve à fila o que ficou RUNNING. A fila `main` lembra a ferramenta de GPU
+  do último job e prefere os jobs da mesma ferramenta (todas as transcrições, depois todos os recortes), para não
+  trocar de modelo na placa a cada vídeo; um job criado há mais de 30 minutos passa na frente. As etapas declaram a
+  ferramenta (`tool` na classe da etapa, `worker/gpu_steps.py` monta o mapa).
 
 ### Como criar um algoritmo
 
