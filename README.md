@@ -234,6 +234,10 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
 - **Batch API:** estudos e revisões de plano vão pela Batch API, pela metade do preço dos tokens (costuma levar
   menos de 1 hora, até 24). Na Central dá para desligar ou mandar toda pesquisa (análises e planos novos do
   Crescimento) pela Batch. Esses jobs rodam numa fila própria do worker, sem travar as gerações.
+- **Teto mensal:** um limite de gasto do mês na Central (recomendado US$ 30). O selo de custo no topo mostra o
+  gasto contra o teto, amarelo a partir de 80% e vermelho em 100%. No teto, as chamadas pagas param e os jobs
+  esperam na fila, tentando de novo a cada 30 minutos, até subir o teto ou virar o mês; download, transcrição e
+  render continuam.
 - **Central de modelos e parâmetros:** nas Configurações, um bloco recolhido por módulo (Claude, transcrição,
   recorte, vídeo, download). Cada campo tem um tooltip, cada opção um texto que aparece ao escolher (preço e para que
   serve) e o valor recomendado vem marcado. Os módulos de ferramenta mostram o que o Auto escolheu e por quê, e como

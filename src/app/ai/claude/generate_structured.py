@@ -2,7 +2,7 @@ import base64
 import json
 import time
 from dataclasses import dataclass, field
-from typing import Generic, TypeVar
+from typing import Callable, Generic, TypeVar
 
 import anthropic
 from pydantic import BaseModel
@@ -74,6 +74,10 @@ PERMANENT_ERRORS = (anthropic.AuthenticationError, anthropic.PermissionDeniedErr
                     anthropic.NotFoundError, ClaudeRefusal)
 
 
+class SpendingPaused(RuntimeError):
+    pass
+
+
 class BatchFailed(RuntimeError):
     pass
 
@@ -87,7 +91,8 @@ class ClaudeCallFailed(RuntimeError):
 
 class GenerateStructured(Generic[T]):
     def __init__(self, api_key: str, model: str, effort: str = "high", max_tokens: int = 32000, batch: bool = False,
-                 poll_seconds: float = 30, max_wait_seconds: float = 25 * 3600):
+                 poll_seconds: float = 30, max_wait_seconds: float = 25 * 3600,
+                 guard: Callable[[], None] | None = None):
         self.client = anthropic.Anthropic(api_key=api_key, max_retries=4)
         self.model = model
         self.effort = effort
@@ -95,9 +100,12 @@ class GenerateStructured(Generic[T]):
         self.batch = batch
         self.poll_seconds = poll_seconds
         self.max_wait_seconds = max_wait_seconds
+        self.guard = guard
 
     def execute(self, system: str, user: str, output: type[T], web_search: WebSearch | None = None,
                 images: list[ImageInput] | None = None) -> StructuredResult[T]:
+        if self.guard:
+            self.guard()
         usage = ClaudeUsage(model=self.model, batch=self.batch)
         sources: dict[str, WebSource] = {}
         started = time.monotonic()

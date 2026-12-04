@@ -28,6 +28,7 @@ class StudioSettings(BaseModel):
     acervo_dir: str = "Acervo"
     acervo_model: str = "claude-haiku-5-5"
     research_batch: str = "studies"
+    monthly_budget_usd: float = Field(30, ge=0, le=100000)
 
 
 _cache: dict[str, tuple[float, StudioSettings]] = {}

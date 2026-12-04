@@ -7,7 +7,8 @@ from fastapi.responses import HTMLResponse
 from app.config import settings
 from app.controllers.database import DatabaseSession
 from app.controllers.templates import templates
-from app.services.costs import MonthSpend
+from app.services.costs import DescribeBudget, MonthSpend
+from app.services.settings import studio_settings
 
 router = APIRouter()
 MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro",
@@ -17,5 +18,6 @@ MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "
 @router.get("/costs/month", response_class=HTMLResponse)
 def month(request: Request, session: DatabaseSession):
     now = datetime.now(ZoneInfo(settings().tz))
+    spent = MonthSpend(session).execute(now)
     return templates.TemplateResponse(request, "costs/_month.html", {
-        "claude": MonthSpend(session).execute(now), "month": MONTHS[now.month - 1]})
+        "budget": DescribeBudget().execute(spent, studio_settings().monthly_budget_usd), "month": MONTHS[now.month - 1]})

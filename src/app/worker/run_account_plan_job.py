@@ -5,6 +5,7 @@ from sqlalchemy import func
 
 from app.ai.claude import ClaudeCallFailed
 from app.lib.database import open_session
+from app.worker.hold_for_budget import HoldForBudget
 from app.models import AccountPlan, Job, JobState, PlanState
 from app.services.costs import RecordLlmCall
 from app.services.growth import DraftAccountPlan
@@ -31,6 +32,8 @@ class RunAccountPlanJob:
     def _register_failure(self, job_id: int, error: Exception) -> None:
         with open_session(self.database_url) as session:
             job = session.get(Job, job_id)
+            if HoldForBudget().execute(job, error):
+                return
             plan = session.get(AccountPlan, job.account_plan_id)
             if isinstance(error, ClaudeCallFailed):
                 RecordLlmCall(session).execute(None, job.step, error.usage, account_plan=plan)

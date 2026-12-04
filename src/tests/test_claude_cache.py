@@ -99,3 +99,31 @@ def test_research_jobs_run_in_their_own_lane(session):
     assert ClaimJob(session, "research").execute() is None
     assert ReleaseInterruptedJobs(session).execute() == 2
     assert {job.state for job in session.query(Job)} == {JobState.QUEUED}
+
+
+def test_the_monthly_cap_pauses_paid_calls_and_the_job_waits_without_losing_an_attempt(session):
+    import pytest
+
+    from app.ai.claude import ClaudeUsage, SpendingPaused
+    from app.models import Job, JobState
+    from app.services.costs import CheckSpending, DescribeBudget, RecordLlmCall
+    from app.worker.hold_for_budget import HoldForBudget
+
+    RecordLlmCall(session).execute(None, "teste", ClaudeUsage(model="claude-opus-5-5", input_tokens=2_000_000))
+    session.commit()
+    CheckSpending(session, 0).execute()
+    CheckSpending(session, 100).execute()
+    with pytest.raises(SpendingPaused, match="teto mensal"):
+        CheckSpending(session, 8).execute()
+    generator = GenerateStructured("chave-falsa", "claude-opus-5-5", guard=CheckSpending(session, 8).execute)
+    with pytest.raises(SpendingPaused):
+        generator.execute("sistema", "pergunta", Answer)
+    from decimal import Decimal
+    assert DescribeBudget().execute(Decimal("8.5"), 10).level == "warning"
+    assert DescribeBudget().execute(Decimal("10"), 10).level == "paused"
+    assert DescribeBudget().execute(Decimal("10"), 0).level == "none"
+    job = Job(step="plan", attempts=1)
+    session.add(job)
+    session.flush()
+    assert HoldForBudget().execute(job, SpendingPaused("teto")) and job.attempts == 0
+    assert job.state == JobState.QUEUED and not HoldForBudget().execute(job, RuntimeError("outro"))

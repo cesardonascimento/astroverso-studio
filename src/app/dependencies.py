@@ -6,6 +6,7 @@ from app.ai.claude import GenerateStructured
 from app.ai.cutout import RemoveBackground
 from app.ai.transcribe import TranscribeAudio
 from app.config import settings
+from app.lib.database import open_session
 from app.services.settings import studio_settings
 from app.lib.media_providers import DownloadMedia, FetchProviderSample, SearchProvider
 from app.lib.web_media import FindPageMedia
@@ -13,6 +14,7 @@ from app.lib.s3 import (CopyObject, CreateFolder, DeleteObject, DeleteTree, Down
                         MoveTree, ReadObject, UploadFile, s3_client)
 from app.lib.tools import CheckTool, TakeGpu, Tool, ToolStatus
 from app.lib.ffmpeg import VideoToolRunner, use_runner
+from app.services.costs import CheckSpending
 from app.lib.trends import FetchNewsHeadlines, FetchNewsSearch, FetchSearchTrends, FetchWikipediaTop
 from app.lib.webdav import WebdavConnection
 from app.lib.youtube import DownloadVideo, FetchPopularVideos, SearchVideos
@@ -79,18 +81,23 @@ def remove_background() -> RemoveBackground:
     return RemoveBackground(settings().cutout_url, take_gpu_for("cutout"))
 
 
+def spending_guard() -> None:
+    with open_session(settings().database_url) as session:
+        CheckSpending(session, studio_settings().monthly_budget_usd).execute()
+
+
 def generate_structured() -> GenerateStructured:
     config = studio_settings()
-    return GenerateStructured(config.anthropic_api_key, config.cut_model)
+    return GenerateStructured(config.anthropic_api_key, config.cut_model, guard=spending_guard)
 
 
 def thumbnail_generator() -> GenerateStructured:
     config = studio_settings()
-    return GenerateStructured(config.anthropic_api_key, config.thumbnail_model)
+    return GenerateStructured(config.anthropic_api_key, config.thumbnail_model, guard=spending_guard)
 
 
 def study_generator(model: str, effort: str, batch: bool = False) -> GenerateStructured:
-    return GenerateStructured(studio_settings().anthropic_api_key, model, effort, batch=batch)
+    return GenerateStructured(studio_settings().anthropic_api_key, model, effort, batch=batch, guard=spending_guard)
 
 
 def webdav_connection() -> WebdavConnection | None:
@@ -122,7 +129,7 @@ def acervo_storage() -> AcervoStorage:
 
 def acervo_describer() -> GenerateStructured:
     config = studio_settings()
-    return GenerateStructured(config.anthropic_api_key, config.acervo_model, "low", 8000)
+    return GenerateStructured(config.anthropic_api_key, config.acervo_model, "low", 8000, guard=spending_guard)
 
 
 def search_trends() -> FetchSearchTrends:
@@ -161,7 +168,7 @@ def provider_sample() -> FetchProviderSample:
 
 def provider_assistant() -> GenerateStructured:
     config = studio_settings()
-    return GenerateStructured(config.anthropic_api_key, config.study_model, "medium", 16000)
+    return GenerateStructured(config.anthropic_api_key, config.study_model, "medium", 16000, guard=spending_guard)
 
 
 def download_media() -> DownloadMedia:

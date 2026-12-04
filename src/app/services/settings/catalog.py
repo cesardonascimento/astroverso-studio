@@ -100,6 +100,14 @@ CATALOG = (
         ), help="A Batch API processa os pedidos sem pressa pela metade do preço dos tokens (as buscas na web "
                 "custam o mesmo). Os jobs da Batch rodam numa fila própria, sem travar a GPU."),
     ), central=True),
+    SettingGroup("Teto mensal", "Limite de gasto do mês com o Claude e as APIs pagas. A 80% o selo de custo no topo "
+                                "fica amarelo; a 100% as chamadas pagas param e os jobs esperam na fila (tentam de "
+                                "novo a cada 30 minutos) até você subir o teto ou o mês virar. O resto (download, "
+                                "transcrição, render) continua.", (
+        SettingField("monthly_budget_usd", "Teto do mês (US$)", "money",
+                     help="0 desliga o teto. O estudo de custos estima uns US$ 13 a 14 por mês com 3 contas e um "
+                          "vídeo por dia em cada uma; o recomendado deixa folga para estudos e testes."),
+    ), central=True),
     SettingGroup("Transcrição", "Whisper na GPU, com o tempo de cada palavra. No Auto, a ferramenta escolhe o modelo e "
                                 "a precisão pela VRAM livre. Para fixar, use WHISPER_MODEL e WHISPER_COMPUTE_TYPE no "
                                 ".env e rode ./studio restart.", (), central=True, tool="transcribe"),
