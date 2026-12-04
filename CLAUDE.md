@@ -274,6 +274,10 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
   RTX 5070 (com um teto de 4 GB, falha), e nem a estratégia de arena nem o espaço do cuDNN mudam isso. Por isso os
   ferramentas não dividem a placa: antes de chamar uma, o app pede às outras de GPU que soltem o modelo (`TakeGpu`,
   com o `/release` de cada uma). Uma ferramenta nova de GPU só precisa entrar em `tools()`, com `uses_gpu=True`.
+- O FFmpeg do app roda na ferramenta `video` (`lib/ffmpeg/runner.py`): o `main.py` troca o executor local pelo da
+  ferramenta na subida. Os testes não passam pela subida e usam o FFmpeg local da imagem de teste. A ferramenta só
+  enxerga `/data/work`: um arquivo fora do volume de trabalho é recusado. As legendas (ASS) usam as fontes instaladas
+  na ferramenta: uma fonte nova num preset de legenda precisa entrar no `Containerfile` dela.
 - Os testes do app rodam na rede do compose e alcançariam as ferramentas de verdade: o `conftest` troca a lista de
   estados das Configurações por uma vazia, e os testes das ferramentas usam transportes HTTP falsos.
 - Placas novas (Blackwell, compute capability 12.0) não têm código pronto em parte das bibliotecas CUDA: a CUDA
@@ -308,7 +312,6 @@ descrito e aprovado antes de implementar. Os detalhes estão em `docs/estudos/ha
 - **Decisão do usuário:** o studio tem prioridade sobre um jogo aberto. Sem VRAM livre, o job espera na fila e tenta
   de novo; nunca troca para um modelo pior nem força a carga. As gerações devem rodar à noite, com o PC ocioso.
 
-5. Ferramenta `video` (FFmpeg estático com NVENC; a GPU sai do app de vez). O app perde cerca de 450 MB.
 6. Ferramenta `download` (yt-dlp + Deno, com um FFmpeg estático próprio para juntar vídeo e áudio).
 7. Central de modelos e parâmetros (lê o catálogo de ferramentas).
 8. Cache de prompt no Claude.

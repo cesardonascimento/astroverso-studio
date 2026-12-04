@@ -71,6 +71,16 @@ services:
     volumes:
       - cutout_models:/models
 
+  video:
+    container_name: astroverso-studio-video
+    image: astroverso-studio-video
+    build: ./tools/video
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ}
+    volumes:
+      - work_data:/data/work
+
 volumes:
   db_data:
   work_data:

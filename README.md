@@ -7,7 +7,8 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
 
 - **Guarda-chuva:** num repositório, o app (`studio`), o banco (Postgres), o armazenamento de vídeos (S3), o backup e
   as ferramentas (transcrição, recorte...), cada uma no seu container. Sobem juntas, numa máquina só.
-- **Features que dependem de ferramentas:** Gerações precisam da transcrição, e Thumbs, da transcrição e do recorte.
+- **Features que dependem de ferramentas:** Gerações precisam da transcrição e do vídeo (FFmpeg), e Thumbs, também
+  do recorte.
   Na subida, o app confere as ferramentas; se falta alguma (sem GPU, a transcrição não existe), a página da feature
   diz o que falta, por quê e como ligar, e nada é criado. O resto do studio funciona sempre.
 - **Algoritmos, redes e estratégias:** cada pedido usa um algoritmo de geração e uma ou mais redes de destino (TikTok,
@@ -384,6 +385,7 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
 | `BACKUP_DIR` | Pasta dos backups diários do banco |
 | `TRANSCRIBE_URL` | Endereço da ferramenta `transcribe` (padrão `http://transcribe:8000`, na rede do compose) |
 | `WHISPER_MODEL` | Modelo de transcrição do serviço: `auto` (pela VRAM) ou um modelo fixo (`small`, `medium`, `large-v3`...) |
+| `VIDEO_URL` | Endereço da ferramenta `video` (padrão `http://video:8000`, na rede do compose) |
 | `CUTOUT_URL` | Endereço da ferramenta `cutout` (padrão `http://cutout:8000`, na rede do compose) |
 | `CUTOUT_MODEL` | Modelo de recorte de pessoas do serviço: `auto` (pelo hardware) ou um modelo do `rembg` (`birefnet-portrait`, `birefnet-general-lite`, `isnet-general-use`, `u2net_human_seg`...) |
 | `CUTOUT_DEVICE` | `auto` (GPU se houver), `cuda` ou `cpu` |
@@ -395,7 +397,7 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
 ### Peças
 
 - **`compose.yaml`:** `db` (Postgres), `s3` (versitygw no modo `posix`), o app (`studio`), o `backup` e as
-  ferramentas que rodam também sem GPU (hoje o `cutout`).
+  ferramentas que rodam também sem GPU (`cutout` e `video`).
 - **`compose.gpu.yaml`:** dá a GPU às ferramentas e sobe as que só existem com GPU (hoje a `transcribe`), no
   formato do Docker (`deploy.resources`, driver `nvidia`). O `podman-compose` converte para CDI
   (`nvidia.com/gpu=all`). O app não usa a GPU.
@@ -409,6 +411,10 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
     (`CUDA_CACHE_PATH`) ficam num volume, para não refazer a cada atualização.
   - **`tools/transcribe/`:** faster-whisper com as bibliotecas CUDA do pip. `POST /transcribe` recebe o áudio e o
     idioma e devolve o modelo e as palavras com os tempos; sem GPU usável, responde 503.
+  - **`tools/video/`:** FFmpeg estático (build GPL do BtbN, com libass e NVENC) e as fontes das legendas (Montserrat
+    e DejaVu). `POST /run` recebe `ffmpeg` ou `ffprobe` com os argumentos e a pasta, e devolve o código de saída, o
+    stdout e o stderr; recusa outros programas e caminhos fora de `/data/work`, o volume de trabalho que ela divide
+    com o app (os vídeos nunca trafegam pela rede).
   - **`tools/cutout/`:** `rembg` com o `onnxruntime-gpu`. `POST /cutout` recebe uma imagem e devolve o PNG com fundo
     transparente, no tamanho original. A tabela de escolha (`resolve_model.py`) tem o pico de memória de cada modelo
     na GPU e na CPU.
@@ -501,7 +507,9 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   - **`lib/ffmpeg`:** mede vídeos, extrai o áudio, monta o corte vertical 1080x1920 (layouts `crop`, `fit_blur`,
     `split` ou `auto`), queima as legendas ASS palavra por palavra, normaliza o volume e confere a qualidade; tira
     quadros em tempos escolhidos (`ExtractFrames`), monta folhas de contato 4x3 com o tempo em cada quadro
-    (`BuildContactSheets`) e extrai o áudio com limite de duração.
+    (`BuildContactSheets`) e extrai o áudio com limite de duração. Os comandos passam por `run_command` e `run_tool`,
+    que usam o executor da vez (`runner.py`): o da ferramenta `video` no app (`VideoToolRunner`) ou o local nos testes
+    (`LocalRunner`).
   - **`lib/webdav`:** cria pastas, envia, lista uma pasta (`PROPFIND`), move (com ou sem sobrescrever), apaga e testa
     a conexão. Usado só pela cópia do S3.
   - **`lib/media_providers`:** busca genérica numa API de mídia a partir de um `ProviderSpec` (URL com `{query}`,

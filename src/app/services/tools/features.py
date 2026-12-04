@@ -13,8 +13,8 @@ class Feature:
 FEATURES = {
     "generations": Feature("generations", "Gerações", "/generations",
                            "Gera vídeos curtos a partir de um vídeo-fonte: transcreve, escolhe os trechos com o Claude "
-                           "e renderiza com legenda.", ("transcribe",)),
+                           "e renderiza com legenda.", ("transcribe", "video")),
     "thumbnails": Feature("thumbnails", "Thumbs", "/thumbnails",
                           "Cria thumbs a partir do vídeo: transcreve, escolhe os quadros com o Claude e recorta a "
-                          "pessoa.", ("transcribe", "cutout")),
+                          "pessoa.", ("transcribe", "cutout", "video")),
 }

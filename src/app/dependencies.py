@@ -12,6 +12,7 @@ from app.lib.web_media import FindPageMedia
 from app.lib.s3 import (CopyObject, CreateFolder, DeleteObject, DeleteTree, DownloadFile, ListFolder, ListObjects,
                         MoveTree, ReadObject, UploadFile, s3_client)
 from app.lib.tools import CheckTool, TakeGpu, Tool, ToolStatus
+from app.lib.ffmpeg import VideoToolRunner, use_runner
 from app.lib.trends import FetchNewsHeadlines, FetchNewsSearch, FetchSearchTrends, FetchWikipediaTop
 from app.lib.webdav import WebdavConnection
 from app.lib.youtube import DownloadVideo, FetchPopularVideos, SearchVideos
@@ -53,7 +54,8 @@ def download_video() -> DownloadVideo:
 def tools() -> list[Tool]:
     config = settings()
     return [Tool("transcribe", "Transcrição", config.transcribe_url, uses_gpu=True),
-            Tool("cutout", "Recorte de pessoas", config.cutout_url, uses_gpu=True)]
+            Tool("cutout", "Recorte de pessoas", config.cutout_url, uses_gpu=True),
+            Tool("video", "Vídeo (FFmpeg)", config.video_url, uses_gpu=False)]
 
 
 def tool_statuses() -> list[ToolStatus]:
@@ -62,6 +64,10 @@ def tool_statuses() -> list[ToolStatus]:
 
 def take_gpu_for(name: str):
     return lambda: TakeGpu(tools()).execute(name)
+
+
+def use_video_tool() -> None:
+    use_runner(VideoToolRunner(settings().video_url))
 
 
 def transcribe_audio() -> TranscribeAudio:

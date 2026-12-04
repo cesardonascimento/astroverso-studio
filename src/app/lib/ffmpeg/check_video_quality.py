@@ -1,9 +1,9 @@
-import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from app.lib.ffmpeg.frame_layout import HEIGHT, WIDTH
 from app.lib.ffmpeg.probe_video import ProbeVideo
+from app.lib.ffmpeg.run_command import run_tool
 
 
 @dataclass
@@ -43,9 +43,9 @@ class CheckVideoQuality:
         ])
 
     def _black_and_silence(self, path: Path) -> tuple[float, float]:
-        stderr = subprocess.run(["ffmpeg", "-hide_banner", "-nostats", "-i", str(path),
-                                 "-vf", "blackdetect=d=0.5:pix_th=0.10", "-af", "silencedetect=noise=-45dB:d=2",
-                                 "-f", "null", "-"], capture_output=True, text=True).stderr.splitlines()
+        stderr = run_tool(["ffmpeg", "-hide_banner", "-nostats", "-i", str(path),
+                           "-vf", "blackdetect=d=0.5:pix_th=0.10", "-af", "silencedetect=noise=-45dB:d=2",
+                           "-f", "null", "-"]).stderr.splitlines()
         black = sum(float(line.split("black_duration:")[1].split()[0]) for line in stderr if "black_duration:" in line)
         silence = sum(float(line.split("silence_duration:")[1].split()[0])
                       for line in stderr if "silence_duration:" in line)

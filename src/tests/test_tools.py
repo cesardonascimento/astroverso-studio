@@ -97,3 +97,19 @@ def test_identity_of_the_channel_thumbnails_stays_on(client, tools_ready):
                            follow_redirects=False)
     account_id = int(response.headers["location"].rsplit("/", 1)[1])
     assert client.get(f"/accounts/{account_id}/thumbnails").status_code == 200
+
+
+def test_video_runner_sends_the_command_to_the_tool(tmp_path):
+    from app.lib.ffmpeg import VideoToolRunner, VideoToolUnavailable
+
+    def answer(request):
+        import json
+        body = json.loads(request.content)
+        assert request.url.path == "/run" and body == {"tool": "ffprobe", "args": ["-version"], "cwd": str(tmp_path)}
+        return httpx.Response(200, json={"returncode": 0, "stdout": "ffprobe version 8.1", "stderr": ""})
+
+    result = VideoToolRunner("http://video:8000", httpx.MockTransport(answer)).execute("ffprobe", ["-version"], tmp_path)
+    assert result.returncode == 0 and result.stdout.startswith("ffprobe")
+    import pytest
+    with pytest.raises(VideoToolUnavailable):
+        VideoToolRunner("http://video:8000", httpx.MockTransport(refuse)).execute("ffmpeg", [], None)

@@ -1,7 +1,8 @@
 import json
-import subprocess
 from dataclasses import dataclass
 from pathlib import Path
+
+from app.lib.ffmpeg.run_command import FFmpegError, run_tool
 
 
 @dataclass
@@ -16,9 +17,10 @@ class VideoProbe:
 
 class ProbeVideo:
     def execute(self, path: Path) -> VideoProbe:
-        output = subprocess.run(["ffprobe", "-v", "error", "-print_format", "json", "-show_format", "-show_streams",
-                                 str(path)], capture_output=True, text=True, check=True).stdout
-        data = json.loads(output)
+        result = run_tool(["ffprobe", "-v", "error", "-print_format", "json", "-show_format", "-show_streams", str(path)])
+        if result.returncode != 0:
+            raise FFmpegError(f"ffprobe falhou ({result.returncode}): {result.stderr[-3000:]}")
+        data = json.loads(result.stdout)
         video = next((stream for stream in data["streams"] if stream["codec_type"] == "video"), {})
         audio = next((stream for stream in data["streams"] if stream["codec_type"] == "audio"), {})
         return VideoProbe(width=int(video.get("width", 0)), height=int(video.get("height", 0)),

@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     transcribe_url: str = "http://transcribe:8000"
 
     cutout_url: str = "http://cutout:8000"
+    video_url: str = "http://video:8000"
 
     youtube_cookies_file: str = ""
 

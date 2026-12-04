@@ -14,7 +14,7 @@ from app.controllers import (acervo, accounts, auth, categories, costs, dashboar
 from app.controllers.require_login import RequireLogin
 from app.controllers.require_tools import ToolsRequired
 from app.controllers.templates import templates
-from app.dependencies import storage_client, tool_statuses
+from app.dependencies import storage_client, tool_statuses, use_video_tool
 from app.lib.database import open_session
 from app.lib.database.migrate import MigrateDatabase
 from app.lib.s3 import EnsureBucket
@@ -34,6 +34,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     if imported:
         logging.info("Configurações copiadas do .env para o banco: %s", ", ".join(imported))
     EnsureBucket(storage_client()).execute(config.s3_bucket)
+    use_video_tool()
     tools_check = CheckToolsOnStartup(TOOLS_STATE, tool_statuses)
     threading.Thread(target=tools_check.execute, daemon=True, name="tools").start()
     stop = threading.Event()

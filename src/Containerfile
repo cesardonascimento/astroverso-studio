@@ -5,13 +5,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1
 
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ffmpeg fontconfig curl unzip ca-certificates \
+ && apt-get install -y --no-install-recommends ffmpeg curl unzip ca-certificates \
  && rm -rf /var/lib/apt/lists/*
-
-RUN mkdir -p /usr/share/fonts/truetype/montserrat \
- && curl -fsSL -o /usr/share/fonts/truetype/montserrat/Montserrat.ttf \
-      "https://github.com/google/fonts/raw/main/ofl/montserrat/Montserrat%5Bwght%5D.ttf" \
- && fc-cache -f
 
 RUN curl -fsSL https://deno.land/install.sh | DENO_INSTALL=/usr/local sh -s -- -y \
  && deno --version
