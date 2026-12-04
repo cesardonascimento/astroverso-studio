@@ -349,7 +349,6 @@ descrito e aprovado antes de implementar. Os detalhes estão em `docs/estudos/ha
 - **Decisão do usuário:** o studio tem prioridade sobre um jogo aberto. Sem VRAM livre, o job espera na fila e tenta
   de novo; nunca troca para um modelo pior nem força a carga. As gerações devem rodar à noite, com o PC ocioso.
 
-20. Juiz Claude com uma rodada de correção.
 21. Thumbs fase 2: ferramenta `imagegen` (Qwen-Image-Edit-2511 em NVFP4, Real-ESRGAN, GFPGAN).
 22. Geração do material que faltar (Z-Image-Turbo), gravado no acervo.
 23. Banco de rostos do canal.

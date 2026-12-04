@@ -83,6 +83,10 @@ CATALOG = (
         model_field("cut_model", "Cortes (trechos e roteiro)", "Escolhe os trechos e escreve o roteiro de cada vídeo."),
         model_field("thumbnail_model", "Thumbs (análise, escolha e revisão)",
                     "Lê os quadros do vídeo, escolhe os melhores e revisa as variantes. Vê imagens."),
+        SettingField("thumbnail_judge", "Juiz das thumbs", "select", choices=(
+            Choice("on", "O Claude vê as variantes no tamanho do celular, dá notas e corrige uma vez as fracas."),
+            Choice("off", "Sem juiz: as variantes saem como a composição montou."),
+        ), help="Uma chamada a mais por thumb (com as imagens), mais uma por variante corrigida."),
         model_field("acervo_model", "Fichas do acervo", "Descreve cada item do acervo para as buscas."),
         model_field("study_model", "Estudos", "Pesquisa tendências, países, nichos e redes com busca na web."),
         effort_field("study_effort", "Esforço dos estudos"),

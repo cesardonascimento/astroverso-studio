@@ -10,9 +10,8 @@ class SaveVersion:
     def execute(self, thumbnail: Thumbnail, variants: list[dict], kind: str, request: str | None = None,
                 chosen: int | None = None) -> ThumbnailVersion:
         number = thumbnail.current_version + 1
-        version = ThumbnailVersion(thumbnail_id=thumbnail.id, version=number, kind=kind, request=request,
-                                   variants=variants, chosen=chosen)
-        self.session.add(version)
+        version = ThumbnailVersion(version=number, kind=kind, request=request, variants=variants, chosen=chosen)
+        thumbnail.versions.append(version)
         thumbnail.current_version = number
         thumbnail.state = ThumbnailState.READY
         return version

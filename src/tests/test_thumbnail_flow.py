@@ -9,6 +9,7 @@ from sqlalchemy import select
 from app.ai.claude import ClaudeUsage, StructuredResult
 from app.ai.cutout import Cutout
 from app.ai.transcribe import Transcript
+from app.algorithms.thumbnails.quadros.steps.judge_variants import Judgement
 from app.algorithms.thumbnails.shared.steps import Picks, VariantPlan, VideoAnalysis
 from app.dependencies import read_object
 from app.lib.media import Word
@@ -33,6 +34,10 @@ class FakeClaude:
         self.calls.append((output, user, len(images or [])))
         if output is VideoAnalysis:
             value = VideoAnalysis.model_validate(self.analysis)
+        elif output is Judgement:
+            value = Judgement.model_validate({"best": 2, "verdicts": [
+                {"variant": number, "legibility": 9, "focus": 8, "contrast": 8, "emotion": 8, "curiosity": 8,
+                 "honesty": 9, "verdict": "boa", "fix": ""} for number in (1, 2, 3)]})
         elif output is VariantPlan:
             value = VariantPlan(text="revisado *agora*", moments=[7.0], reason="mais emoção", background_query="")
         else:
@@ -78,6 +83,7 @@ def claude_calls(monkeypatch, tmp_path, test_bucket):
     monkeypatch.setattr("app.algorithms.thumbnails.shared.steps.analyze_video.thumbnail_generator", fake)
     monkeypatch.setattr("app.algorithms.thumbnails.shared.steps.pick_takes.thumbnail_generator", fake)
     monkeypatch.setattr("app.algorithms.thumbnails.shared.plan_revision.thumbnail_generator", fake)
+    monkeypatch.setattr("app.algorithms.thumbnails.quadros.steps.judge_variants.thumbnail_generator", fake)
     monkeypatch.setattr("app.algorithms.thumbnails.shared.steps.cutout_takes.remove_background", FakeRemover)
     monkeypatch.setattr("app.algorithms.thumbnails.quadros.rebuild_variant.remove_background", FakeRemover)
     calls.analysis = analysis
@@ -114,7 +120,7 @@ def test_youtube_link_becomes_three_variants(session, database_url, claude_calls
     assert thumbnail.state == ThumbnailState.READY, thumbnail.last_error
     assert thumbnail.title == "Vídeo de teste" and thumbnail.source["transcript_source"] == "youtube_auto:pt"
     assert [event["label"] for event in thumbnail.history] == [
-        "Vídeo", "Transcrição", "Análise", "Escolha dos quadros", "Recorte", "Composição"]
+        "Vídeo", "Transcrição", "Análise", "Escolha dos quadros", "Recorte", "Composição", "Juiz"]
     variants = thumbnail.version.variants
     assert len(variants) == 3 and variants[0]["text"] == "olha *isso* 0"
     assert image_size(variants[0]["image_key"]) == (3840, 2160)
@@ -122,7 +128,7 @@ def test_youtube_link_becomes_three_variants(session, database_url, claude_calls
     assert variants[0]["takes"][0]["person_key"] and variants[0]["takes"][0]["reason"] == "olhos abertos"
     analysis_call = next(call for call in claude_calls if call[0] is VideoAnalysis)
     assert "foco na reação" in analysis_call[1] and "[0:00] palavra0" in analysis_call[1] and analysis_call[2] >= 1
-    assert session.query(LlmCall).filter_by(thumbnail_id=thumbnail.id).count() == 2
+    assert session.query(LlmCall).filter_by(thumbnail_id=thumbnail.id).count() == 3
     assert float(thumbnail.cost_usd) > 0
 
 
@@ -266,7 +272,7 @@ def test_editing_a_variant_swaps_text_and_frame_without_claude(client, session, 
     assert edited.variants[1]["takes"][0]["frame_key"] == take["options"][other_option]["frame_key"]
     assert edited.variants[1]["image_key"].endswith("v2/variante-2.jpg")
     assert edited.variants[0]["image_key"] == first.variants[0]["image_key"]
-    assert session.query(LlmCall).filter_by(thumbnail_id=thumbnail.id).count() == 2
+    assert session.query(LlmCall).filter_by(thumbnail_id=thumbnail.id).count() == 3
     assert "Versão 2" in client.get(f"/thumbnails/{thumbnail.id}").text
 
 
@@ -320,4 +326,34 @@ def test_asking_claude_to_revise_a_variant(client, session, database_url, claude
     assert revised.variants[2]["image_key"] == first.variants[2]["image_key"]
     call = next(call for call in claude_calls if call[0] is VariantPlan)
     assert "use o momento da risada" in call[1] and "olha *isso* 0" in call[1] and call[2] >= 2
-    assert session.query(LlmCall).filter_by(thumbnail_id=thumbnail.id).count() == 3
+    assert session.query(LlmCall).filter_by(thumbnail_id=thumbnail.id).count() == 4
+
+
+def test_the_judge_corrects_a_weak_variant_once(client, session, database_url, tmp_path, claude_calls, monkeypatch):
+    from app.algorithms.thumbnails.quadros.steps import judge_variants
+
+    weak = Judgement.model_validate({"best": 3, "verdicts": [
+        {"variant": number, "legibility": 3 if number == 1 else 9, "focus": 4 if number == 1 else 8, "contrast": 8,
+         "emotion": 8, "curiosity": 8, "honesty": 9, "verdict": "texto ilegível" if number == 1 else "boa",
+         "fix": "texto mais curto" if number == 1 else ""} for number in (1, 2, 3)]})
+
+    class WeakJudge(FakeClaude):
+        def execute(self, system, user, output, images=None):
+            if output is Judgement:
+                self.calls.append((output, user, len(images or [])))
+                return StructuredResult(weak, ClaudeUsage("claude-sonnet-5-5", 2000, 300, 10))
+            return super().execute(system, user, output, images)
+
+    monkeypatch.setattr(judge_variants, "thumbnail_generator", lambda: WeakJudge(claude_calls, ANALYSIS))
+    thumbnail = CreateThumbnail(session).execute(youtube_request())
+    session.commit()
+    run_thumbnail_jobs(session, database_url, tmp_path / "work", thumbnail.id)
+    thumbnail = session.get(Thumbnail, thumbnail.id)
+    assert thumbnail.state == ThumbnailState.READY and thumbnail.current_version == 2
+    judge_call = next(call for call in claude_calls if call[0] is Judgement)
+    assert judge_call[2] == 6 and "VARIANTE 3" in judge_call[1]
+    first, second = thumbnail.version.variants[:2]
+    assert first["text"] == "revisado *agora*" and first["judge"]["corrected"] and first["judge"]["score"] < 7
+    assert second["judge"]["score"] > 8 and thumbnail.analysis["judge"]["best"] == 3
+    page = client.get(f"/thumbnails/{thumbnail.id}").text
+    assert "recomendada" in page and "corrigida" in page

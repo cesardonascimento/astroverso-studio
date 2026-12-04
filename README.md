@@ -720,7 +720,12 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   `CheckLegibility` (`lib/thumbnail/`) mede, sem custo: o tamanho da letra a 168 px de largura (o celular), o
   contraste do texto com o fundo, a área ocupada pelo texto, o tamanho da pessoa e o quanto o fundo é poluído. Os
   alertas aparecem no card de cada variante. Os limites (9 px, 3:1, 45%, 12% e as bordas) são inferidos: o 3:1 vem do
-  contraste mínimo de texto grande do WCAG, e os outros são pontos de partida a ajustar com o uso. As etapas de
+  contraste mínimo de texto grande do WCAG, e os outros são pontos de partida a ajustar com o uso.
+  Por fim, o juiz (`JudgeVariants`, etapa `judge`, prompt `content/thumbnails/judge.md`): o Claude vê cada variante
+  no tamanho do celular (168 x 94) e grande, com os alertas das checagens, dá de 0 a 10 para legibilidade, ponto
+  focal, contraste, emoção, curiosidade e honestidade da promessa, e recomenda a melhor. Uma variante com média abaixo
+  de 7 e um pedido de correção passa uma vez pela mesma revisão do **Alterar com IA** (`ApplyRevision`), numa
+  versão nova. A nota, o comentário e a recomendação aparecem nos cards. Desliga na Central (**Juiz das thumbs**). As etapas de
   revisão ficam em `revisions`, fora da sequência, e usam o `RebuildVariant` para montar só uma variante numa versão
   nova: a `edit` (`EditVariant`) aplica o texto e os quadros escolhidos à mão; a `revise` (`ReviseVariant`) pede o
   novo plano ao Claude.

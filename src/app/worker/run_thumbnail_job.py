@@ -44,6 +44,7 @@ class RunThumbnailJob:
                 following = algorithm.step_after(job.step)
                 if following is None:
                     thumbnail.current_step = None
+                    thumbnail.state = ThumbnailState.READY
                 else:
                     EnqueueJob(session).execute(None, following.name, thumbnail_id=thumbnail.id, urgent=job.urgent)
         except Exception as error:
