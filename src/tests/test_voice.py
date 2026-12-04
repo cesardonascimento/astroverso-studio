@@ -79,6 +79,7 @@ def test_voice_test_runs_both_engines_and_shows_the_players(client, session, dat
 
     page = client.get("/voice")
     assert page.status_code == 200 and "Gerar as vozes" in page.text
+    assert "Para a clonagem sair boa" in page.text and "Gravar agora" in page.text and "MediaRecorder" in page.text
     refused = client.post("/voice", data={"text": "Oi", "engines": ["local"]})
     assert refused.status_code == 422 and "descreva a voz" in refused.text
     response = client.post("/voice", data={"text": "Você sabia?", "language": "pt-BR", "engines": ["local", "elevenlabs"],
@@ -126,3 +127,12 @@ def test_unreadable_reference_becomes_a_clear_error(client, session, database_ur
     session.expire_all()
     job = session.get(Job, job.id)
     assert job.state == JobState.DONE and "referência" in job.payload["results"]["local"]["error"]
+
+
+def test_a_browser_recording_is_accepted(client, session, test_bucket):
+    response = client.post("/voice", data={"text": "Oi", "engines": ["local"], "reference_text": "oi"},
+                           files={"reference": ("gravacao.webm", b"webm", "audio/webm;codecs=opus")},
+                           follow_redirects=False)
+    assert response.status_code == 303
+    job = session.query(Job).filter(Job.step == VOICE_TEST_STEP).one()
+    assert job.payload["reference_key"].endswith("referencia.webm")

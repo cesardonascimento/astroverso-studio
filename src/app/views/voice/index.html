@@ -39,21 +39,70 @@
         {% endfor %}
       </div>
     </div>
-    <div class="mb-4">
-      <label class="form-label" for="voice">Descrição da voz local</label>
-      <input class="form-control" id="voice" name="voice" value="{{ form.voice }}" placeholder="ex.: narrador brasileiro, voz grave e calorosa, ritmo animado de vídeo curto">
-      <div class="form-hint">O Qwen3-TTS cria a voz pela descrição (em português ou inglês). Com um áudio de referência, ela é ignorada e a voz do áudio é clonada.</div>
-    </div>
-    <div class="row g-4">
-      <div class="col-md-6">
-        <label class="form-label" for="reference">Áudio de referência (opcional)</label>
-        <input class="form-control" type="file" id="reference" name="reference" accept="audio/*">
-        <div class="form-hint">De 5 a 15 segundos de fala limpa, sem música, para a voz local clonar. Use só a sua voz ou a de quem autorizou.</div>
+    <div x-data="voiceSource('{{ 'file' if form.reference_text else 'description' }}')">
+      <label class="form-label">Como criar a voz local</label>
+      <div class="btn-group w-100 mb-4" role="group">
+        <input type="radio" class="btn-check" id="mode-description" value="description" x-model="mode">
+        <label class="btn" for="mode-description">Por uma descrição</label>
+        <input type="radio" class="btn-check" id="mode-file" value="file" x-model="mode">
+        <label class="btn" for="mode-file">Clonar de um arquivo</label>
+        <input type="radio" class="btn-check" id="mode-record" value="record" x-model="mode">
+        <label class="btn" for="mode-record">Gravar agora</label>
       </div>
-      <div class="col-md-6">
-        <label class="form-label" for="reference_text">O que é dito no áudio</label>
-        <input class="form-control" id="reference_text" name="reference_text" value="{{ form.reference_text }}">
-        <div class="form-hint">A transcrição exata melhora a clonagem. Vazio, a voz é copiada só pelo timbre.</div>
+
+      <div class="mb-4" x-show="mode === 'description'">
+        <label class="form-label" for="voice">Descrição da voz local</label>
+        <input class="form-control" id="voice" name="voice" value="{{ form.voice }}" placeholder="ex.: narrador brasileiro, voz grave e calorosa, ritmo animado de vídeo curto">
+        <div class="form-hint">O Qwen3-TTS cria a voz pela descrição (em português ou inglês).</div>
+      </div>
+
+      <div x-show="mode !== 'description'" x-cloak>
+        <div class="alert alert-info mb-4">
+          <h4 class="alert-title">Para a clonagem sair boa</h4>
+          <ul class="mb-0">
+            <li><strong>De 10 a 20 segundos</strong> de fala. Com 3 já funciona; acima de 20 o studio corta, porque quase não melhora.</li>
+            <li><strong>Áudio limpo:</strong> uma pessoa só, sem música, eco ou barulho, com o microfone perto da boca.</li>
+            <li><strong>No tom que você quer ouvir:</strong> a voz clonada copia o jeito de falar. Para narração, grave narrando.</li>
+            <li><strong>Escreva exatamente o que é dito</strong> no campo da transcrição: sem ela, só o timbre é copiado e o resultado piora.</li>
+            <li>Use só a sua voz ou a de quem autorizou.</li>
+          </ul>
+        </div>
+
+        <div class="mb-4" x-show="mode === 'file'">
+          <label class="form-label" for="reference">Arquivo de áudio</label>
+          <input class="form-control" type="file" id="reference" name="reference" accept="audio/*" x-ref="file" :disabled="mode === 'description'">
+          <div class="form-hint">WAV, MP3, OGG, FLAC, M4A ou WebM.</div>
+        </div>
+
+        <div class="mb-4" x-show="mode === 'record'">
+          <template x-if="!supported">
+            <div class="alert alert-warning">O navegador só libera o microfone numa página segura (endereço com https ou localhost). Abra o studio pelo endereço com cadeado ou envie um arquivo.</div>
+          </template>
+          <template x-if="supported">
+            <div>
+              <div class="card card-sm mb-3">
+                <div class="card-body">
+                  <div class="text-secondary small mb-2">Leia em voz alta, no ritmo de narração:</div>
+                  <p class="mb-0 fs-3" x-text="script"></p>
+                </div>
+              </div>
+              <div class="d-flex align-items-center gap-3 flex-wrap">
+                <button type="button" class="btn" :class="recording ? 'btn-danger' : 'btn-outline-danger'" @click="recording ? stop() : start()">
+                  {{ icon("microphone", "icon me-1") }}<span x-text="recording ? 'Parar' : (audio ? 'Gravar de novo' : 'Gravar')"></span>
+                </button>
+                <span class="text-secondary" x-show="recording" x-text="seconds + ' s de 20'"></span>
+                <audio controls x-show="audio && !recording" :src="audio"></audio>
+              </div>
+              <div class="form-hint mt-2" x-show="problem" x-text="problem"></div>
+            </div>
+          </template>
+        </div>
+
+        <div class="mb-4">
+          <label class="form-label" for="reference_text">O que é dito no áudio</label>
+          <input class="form-control" id="reference_text" name="reference_text" value="{{ form.reference_text }}" x-ref="transcript">
+          <div class="form-hint">A transcrição exata, com a pontuação. Na gravação, já vem preenchida com o texto lido.</div>
+        </div>
       </div>
     </div>
   </div>
@@ -61,4 +110,46 @@
     <button class="btn btn-primary">{{ icon("microphone", "icon me-1") }}Gerar as vozes</button>
   </div>
 </form>
+<script>
+function voiceSource(initial) {
+  return {
+    mode: initial, recording: false, seconds: 0, audio: null, problem: "",
+    supported: !!(navigator.mediaDevices && window.MediaRecorder),
+    script: "Oi! Este é um teste da minha voz para o studio. Hoje eu vou contar uma história curta, com calma e sem pressa: tudo começou numa manhã de sol, quando ninguém esperava nada de diferente.",
+    async start() {
+      this.problem = "";
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({audio: true});
+      } catch (error) {
+        this.problem = "O microfone não foi liberado: confira a permissão do navegador.";
+        return;
+      }
+      const chunks = [];
+      this.recorder = new MediaRecorder(stream);
+      this.recorder.ondataavailable = (event) => chunks.push(event.data);
+      this.recorder.onstop = () => {
+        stream.getTracks().forEach((track) => track.stop());
+        clearInterval(this.timer);
+        const type = (this.recorder.mimeType || "audio/webm").split(";")[0];
+        const blob = new Blob(chunks, {type});
+        const file = new File([blob], "gravacao." + (type.includes("ogg") ? "ogg" : type.includes("mp4") ? "m4a" : "webm"), {type});
+        const files = new DataTransfer();
+        files.items.add(file);
+        this.$refs.file.files = files.files;
+        this.$refs.transcript.value = this.script;
+        this.audio = URL.createObjectURL(blob);
+        this.recording = false;
+      };
+      this.seconds = 0;
+      this.recording = true;
+      this.recorder.start();
+      this.timer = setInterval(() => { this.seconds += 1; if (this.seconds >= 20) this.stop(); }, 1000);
+    },
+    stop() {
+      if (this.recorder && this.recorder.state === "recording") this.recorder.stop();
+    },
+  };
+}
+</script>
 {% endblock %}

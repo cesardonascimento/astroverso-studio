@@ -18,9 +18,10 @@ class RequestVoiceTest:
         engines = [engine for engine in form.engines if engine in ENGINES]
         if not engines:
             raise InvalidVoiceTest("escolha ao menos uma voz para testar")
-        extension = AUDIO_TYPES.get(form.reference_type) if form.reference is not None else None
+        extension = (AUDIO_TYPES.get(form.reference_type.split(";")[0].strip().lower())
+                     if form.reference is not None else None)
         if form.reference is not None and extension is None:
-            raise InvalidVoiceTest("o áudio de referência precisa ser WAV, MP3, OGG ou FLAC")
+            raise InvalidVoiceTest("o áudio de referência precisa ser WAV, MP3, OGG, FLAC, M4A ou WebM")
         if "local" in engines and form.reference is None and not form.voice.strip():
             raise InvalidVoiceTest("para a voz local, descreva a voz ou mande um áudio de referência")
         payload = {"text": text, "language": form.language.strip() or "pt-BR", "voice": form.voice.strip(),
