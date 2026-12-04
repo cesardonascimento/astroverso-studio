@@ -62,3 +62,15 @@ def test_a_cuda_out_of_memory_frees_the_model_and_becomes_busy():
     with pytest.raises(GpuBusy, match="sem memória"):
         KeepModel(slot, lambda key: object(), 60).execute(("m",), explode)
     assert slot.model is None
+
+
+def test_emptying_the_slot_returns_the_cuda_cache(monkeypatch):
+    import sys
+    import types
+
+    emptied = []
+    cuda = types.SimpleNamespace(is_available=lambda: True, empty_cache=lambda: emptied.append(True))
+    monkeypatch.setitem(sys.modules, "torch", types.SimpleNamespace(cuda=cuda))
+    slot = ModelSlot(model=object(), key=("a",))
+    slot.empty()
+    assert slot.model is None and emptied == [True]

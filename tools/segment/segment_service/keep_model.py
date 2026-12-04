@@ -1,10 +1,17 @@
 import gc
+import sys
 import threading
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
 
 OUT_OF_MEMORY = ("out of memory", "failed to allocate memory", "cudaerrormemoryallocation", "cuda_error_out_of_memory")
+
+
+def empty_cuda_cache() -> None:
+    torch = sys.modules.get("torch")
+    if torch is not None and torch.cuda.is_available():
+        torch.cuda.empty_cache()
 
 
 class GpuBusy(RuntimeError):
@@ -30,6 +37,7 @@ class ModelSlot:
         self.model = None
         self.key = None
         gc.collect()
+        empty_cuda_cache()
 
 
 class KeepModel:

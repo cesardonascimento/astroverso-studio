@@ -312,6 +312,9 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
   seguintes nascem `QUEUED`. Um pedido criado por código (automação, testes) usa `hold=False` por padrão e já sai
   urgente; os formulários pedem `hold=True`, a menos que o usuário clique em Urgente. O `urgent` passa de um job para
   o seguinte (`AdvanceFlow`, `RunThumbnailJob`). A pausa vale para as duas filas do worker.
+- Numa ferramenta com torch, soltar o modelo não devolve a VRAM: o alocador da CUDA guarda o espaço em cache (o
+  `segment` segurava 3,5 GB sem modelo nenhum, e o recorte de pessoas ficava sem espaço). O `ModelSlot.empty` chama
+  `torch.cuda.empty_cache()` depois do `gc.collect()`; uma ferramenta nova com torch copia isso.
 - O Florence-2 (ferramenta `segment`) sempre aponta uma caixa, mesmo para um objeto que não está na imagem: pedir
   "elephant" numa foto de celular devolve o celular. O 404 só sai quando a máscara fica minúscula. Por isso o recorte
   só roda na imagem que o acervo achou pela busca do mesmo objeto, e quem confere o resultado é o juiz da thumb.
