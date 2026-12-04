@@ -33,5 +33,6 @@ class LocalVoice:
             raise GpuBusy(response.json().get("detail", "GPU ocupada"))
         if response.status_code in (422, 503):
             raise VoiceUnavailable(response.json().get("detail", "voz local desligada"))
-        response.raise_for_status()
+        if response.status_code >= 400:
+            raise VoiceUnavailable(f"a ferramenta de voz falhou ({response.status_code}): {response.text[:300]}")
         return response.content

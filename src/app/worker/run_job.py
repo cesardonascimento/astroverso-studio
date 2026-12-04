@@ -40,7 +40,7 @@ class RunJob:
             RunThumbnailJob(self.database_url, self.workspace).execute(job_id)
             return
         if step == VOICE_TEST_STEP:
-            RunVoiceJob(self.database_url).execute(job_id)
+            RunVoiceJob(self.database_url, self.workspace).execute(job_id)
             return
         if step in CHANNEL_STEPS:
             RunChannelJob(self.database_url).execute(job_id)

@@ -5,6 +5,10 @@ from tts_service.keep_model import KeepModel
 from tts_service.resolve_model import CLONE_MODEL, DESIGN_MODEL
 
 
+class ReferenceUnreadable(ValueError):
+    pass
+
+
 @dataclass(frozen=True)
 class Reference:
     audio: bytes
@@ -19,7 +23,10 @@ def load_speaker(key: tuple):
 
 def read_reference(reference: Reference):
     import soundfile
-    samples, rate = soundfile.read(io.BytesIO(reference.audio), dtype="float32", always_2d=False)
+    try:
+        samples, rate = soundfile.read(io.BytesIO(reference.audio), dtype="float32", always_2d=False)
+    except (RuntimeError, ValueError) as error:
+        raise ReferenceUnreadable(f"o áudio de referência não pôde ser lido ({error})") from error
     if samples.ndim > 1:
         samples = samples.mean(axis=1)
     return samples, rate

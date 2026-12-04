@@ -185,7 +185,8 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
 - **Teste de voz:** no menu **Voz**, o mesmo texto narrado pelo Qwen3-TTS local (Apache 2.0, na GPU, sem custo) e
   pela ElevenLabs Flash v2.5 (API, US$ 0,05 por mil caracteres, somado aos custos do mês), lado a lado, para escolher
   pelo ouvido a voz dos algoritmos narrados. A voz local é criada por uma descrição ("narrador grave e caloroso") ou
-  clonada de um áudio de referência de 5 a 15 s; a da ElevenLabs usa a chave e o ID de voz das Configurações. O
+  clonada de um áudio de referência de 5 a 15 s (WAV, MP3, OGG ou FLAC, convertido pelo FFmpeg para WAV mono e
+  cortado em 20 s antes de ir para a ferramenta); a da ElevenLabs usa a chave e o ID de voz das Configurações. O
   pedido vai para a fila (urgente) e a página atualiza sozinha.
 - **Gasto do mês:** o menu do usuário (o avatar no canto do menu do topo) mostra o ícone do Claude e quanto o studio
   gastou com ele desde o dia 1 do mês (no fuso de `TZ`), somando o custo de cada chamada registrada (tokens e buscas).

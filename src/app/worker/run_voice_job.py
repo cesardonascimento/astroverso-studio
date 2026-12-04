@@ -1,5 +1,6 @@
 import logging
 from datetime import timedelta
+from pathlib import Path
 
 from sqlalchemy import func
 
@@ -12,14 +13,15 @@ log = logging.getLogger(__name__)
 
 
 class RunVoiceJob:
-    def __init__(self, database_url: str):
+    def __init__(self, database_url: str, workspace: Path):
         self.database_url = database_url
+        self.workspace = workspace
 
     def execute(self, job_id: int) -> None:
         try:
             with open_session(self.database_url) as session:
                 job = session.get(Job, job_id)
-                RunVoiceTest(session).execute(job)
+                RunVoiceTest(session, self.workspace).execute(job)
                 job.state = JobState.DONE
                 job.locked_until = None
                 job.last_error = None

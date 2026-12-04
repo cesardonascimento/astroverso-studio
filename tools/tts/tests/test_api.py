@@ -4,6 +4,7 @@ from tts_service import main
 from tts_service.detect_gpu import GpuInfo
 from tts_service.keep_model import GpuBusy
 from tts_service.resolve_model import ResolveTtsModel
+from tts_service.speak import Reference, ReferenceUnreadable, read_reference
 
 
 class FakeSpeaker:
@@ -46,3 +47,15 @@ def test_without_gpu_it_is_off_and_busy_is_409(monkeypatch):
     busy = client_with(monkeypatch, GpuInfo("RTX", 12227, 1000, (12, 0)), FakeSpeaker(GpuBusy("GPU ocupada")))
     assert busy.post("/speak", data={"text": "Oi", "voice": "x"}).status_code == 409
     assert not ResolveTtsModel().execute(4096).ready and ResolveTtsModel().execute(6144).ready
+
+
+def test_unreadable_reference_is_422(monkeypatch):
+    client = client_with(monkeypatch, GpuInfo("RTX", 12227, 11000, (12, 0)),
+                         FakeSpeaker(ReferenceUnreadable("o áudio de referência não pôde ser lido")))
+    answer = client.post("/speak", data={"text": "Oi"}, files={"reference": ("ref.flac", b"lixo")})
+    assert answer.status_code == 422 and "referência" in answer.json()["detail"]
+    try:
+        read_reference(Reference(b"lixo", ""))
+    except ReferenceUnreadable:
+        return
+    raise AssertionError("o áudio ilegível deveria ser recusado")

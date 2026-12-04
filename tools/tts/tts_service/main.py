@@ -7,7 +7,7 @@ from tts_service.config import service_config
 from tts_service.detect_gpu import DetectGpu
 from tts_service.keep_model import FreeModel, GpuBusy, KeepModel, ModelSlot
 from tts_service.resolve_model import NEEDED_MB, ResolveTtsModel, TtsChoice, language_name
-from tts_service.speak import Reference, Speak, load_speaker
+from tts_service.speak import Reference, ReferenceUnreadable, Speak, load_speaker
 
 app = FastAPI(title="tts")
 TOOL = "qwen-tts"
@@ -67,6 +67,8 @@ def speak(text: str = Form(...), language: str = Form("pt"), voice: str = Form("
         audio = speaker().execute(text.strip(), language, voice.strip(), sample)
     except GpuBusy as error:
         raise HTTPException(409, str(error)) from error
+    except ReferenceUnreadable as error:
+        raise HTTPException(422, str(error)) from error
     return Response(audio, media_type="audio/wav")
 
 
