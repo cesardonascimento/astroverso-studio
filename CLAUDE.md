@@ -110,6 +110,9 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
   como no Whisper e no recorte.
 - **Estudos de desenvolvimento** (pesquisas que embasam um plano de features) ficam em `docs/estudos/`, versionados.
 - **Só a API da Anthropic** para o Claude.
+- **Todo serviço pago entra nas despesas:** cada chamada grava o custo em `llm_calls` (com o modelo), e o serviço
+  ganha uma linha em `PAID_SERVICES` (`services/costs/paid_services.py`), que o card de despesas do Dashboard e o
+  teto usam. Na interface, o nome é "despesas".
 
 ## Camadas do app
 

@@ -195,9 +195,11 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
   transcrição. A tela explica como gravar uma boa referência (10 a 20 s, áudio limpo, no tom desejado, com a
   transcrição exata). O áudio é convertido pelo FFmpeg para WAV mono e cortado em 20 s antes de ir para a ferramenta; a da ElevenLabs usa a chave e o ID de voz das Configurações. O
   pedido vai para a fila (urgente) e a página atualiza sozinha.
-- **Gasto do mês:** o menu do usuário (o avatar no canto do menu do topo) mostra o ícone do Claude e quanto o studio
-  gastou com ele desde o dia 1 do mês (no fuso de `TZ`), somando o custo de cada chamada registrada (tokens e buscas).
-  Atualiza sozinho a cada minuto. Gastos feitos com a mesma chave fora do studio não entram.
+- **Despesas do mês:** o card **Despesas** do Dashboard mostra o total desde o dia 1 do mês (no fuso de `TZ`) contra
+  o teto, uma linha por serviço pago (Claude, Google Gemini, ElevenLabs), com valor, chamadas e fatia do mês, o total
+  do mês anterior e, recolhido, o valor por área (thumbs, estudos, Crescimento, teste de voz...). O menu do usuário
+  mostra só o total, com a cor do teto e o link para o card. Atualiza sozinho a cada minuto. Despesas feitas com as
+  mesmas chaves fora do studio não entram.
 - **Acervo:** pastas de material reutilizável nas criações (memes, imagens, músicas, vídeos), para não buscar o
   mesmo arquivo de novo. Fica no S3, dentro da pasta do acervo no bucket. A página navega pelas
   pastas, cria pastas, envia vários arquivos de uma vez (um nome repetido ganha ` (2)`), renomeia, apaga e mostra a
@@ -208,9 +210,9 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
     a ficha na fila: tira 4 quadros dos vídeos (a imagem inteira, nas imagens), transcreve até 60 s de fala com o
     Whisper (sem GPU, a ficha sai sem a fala) e descreve o que aparece, o sentimento e para que serve numa edição. Áudio sem fala ele não escuta: usa o
     nome e a pasta. Arquivos enviados pela página são descritos sozinhos; os que chegam direto na pasta aparecem como
-    **sem ficha**, com o botão **Descrever** (nada é gasto sem pedir). A página da ficha mostra o arquivo, deixa
+    **sem ficha**, com o botão **Descrever** (nada é cobrado sem pedir). A página da ficha mostra o arquivo, deixa
     editar à mão e **Descrever de novo**. Renomear ou apagar pela página leva a ficha junto; um arquivo movido por
-    fora aparece como novo. O custo entra no gasto do mês.
+    fora aparece como novo. O custo entra nas despesas do mês.
   - **Momentos:** um vídeo com mais de 1 minuto ganha uma lista de trechos (início, fim, título, descrição e tags),
     para um algoritmo usar só a parte certa. O Claude vê folhas de contato: 12 quadros por folha, com o tempo escrito
     em cada um, um a cada 5 s (o intervalo cresce em vídeos longos, até 30 folhas). Vídeos de até 10 minutos ganham
@@ -253,8 +255,8 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
 - **Batch API:** estudos e revisões de plano vão pela Batch API, pela metade do preço dos tokens (costuma levar
   menos de 1 hora, até 24). Na Central dá para desligar ou mandar toda pesquisa (análises e planos novos do
   Crescimento) pela Batch. Esses jobs rodam numa fila própria do worker, sem travar as gerações.
-- **Teto mensal:** um limite de gasto do mês na Central (recomendado US$ 30). O selo de custo no topo mostra o
-  gasto contra o teto, amarelo a partir de 80% e vermelho em 100%. No teto, as chamadas pagas param e os jobs
+- **Teto mensal:** um limite das despesas do mês na Central (recomendado US$ 30). O menu do usuário e o Dashboard
+  mostram as despesas contra o teto, amarelo a partir de 80% e vermelho em 100%. No teto, as chamadas pagas param e os jobs
   esperam na fila, tentando de novo a cada 30 minutos, até subir o teto ou virar o mês; download, transcrição e
   render continuam.
 - **GPU ocupada (um jogo aberto, por exemplo):** antes de carregar um modelo, a ferramenta confere a VRAM livre;
@@ -733,7 +735,9 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
     `websearch_to_tsquery` e `unaccent`) e devolve os momentos que bateram; `SearchMediaProviders` busca nos bancos
     ligados e marca o que já está no acervo; `ImportFromProvider` cria a ficha pendente e um job `acervo.import`, e
     `ImportMediaFile` baixa, guarda no acervo e pede a ficha. Os algoritmos usam os mesmos services.
-  - **`jobs`**, **`events`**, **`costs`:** fila, histórico e custo das chamadas à IA (`MonthSpend` soma o mês).
+  - **`jobs`**, **`events`**, **`costs`:** fila, histórico e custo das chamadas pagas (`MonthSpend` soma o mês para
+    o teto; `MonthExpenses` separa por serviço e por área para o Dashboard). Toda chamada paga grava uma linha em
+    `llm_calls` com o modelo e o custo; o serviço sai do modelo pelo `PAID_SERVICES` (`paid_services.py`).
 - **`app/algorithms/`:** os algoritmos de geração. `base.py` define o contrato: campos do formulário, etapas de
   preparação (uma vez por geração), a etapa de roteiro, as etapas de render (uma vez por rede), o template que mostra
   o roteiro (`views/algorithms/<nome>/plan.html`), o editor que aplica as edições da página e os parâmetros

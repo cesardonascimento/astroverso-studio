@@ -1,0 +1,47 @@
+{% from "macros.html" import icon %}
+{% set bars = {"ok": "bg-primary", "none": "bg-primary", "warning": "bg-warning", "paused": "bg-danger"} %}
+<div class="card-header">
+  <h3 class="card-title">Despesas de {{ month }}</h3>
+  <div class="card-actions text-secondary small">{{ previous_month | capitalize }}: US$ {{ "%.2f" | format(expenses.previous_total) }}</div>
+</div>
+<div class="card-body">
+  <div class="d-flex align-items-baseline gap-2 mb-2">
+    <span class="h1 mb-0">US$ {{ "%.2f" | format(expenses.total) }}</span>
+    {% if budget.level != "none" %}<span class="text-secondary">de um teto de US$ {{ "%.0f" | format(budget.budget) }}</span>{% endif %}
+  </div>
+  {% if budget.level != "none" %}
+  <div class="progress progress-sm mb-2">
+    <div class="progress-bar {{ bars[budget.level] }}" style="width: {{ [100, (budget.spent / budget.budget * 100) | float] | min }}%"></div>
+  </div>
+  {% if budget.level == "warning" %}<div class="text-warning small mb-2">Passou de 80% do teto.</div>{% endif %}
+  {% if budget.level == "paused" %}<div class="text-danger small mb-2">Teto atingido: as chamadas pagas estão paradas até você subir o teto ou o mês virar.</div>{% endif %}
+  {% endif %}
+
+  <div class="list-group list-group-flush mt-4">
+    {% for line in expenses.services %}
+    <div class="list-group-item px-0 py-3">
+      <div class="d-flex align-items-center gap-3">
+        <span class="avatar avatar-sm bg-transparent {{ line.service.color }}">{{ icon(line.service.icon, "icon") }}</span>
+        <div class="flex-fill">
+          <div class="fw-medium">{{ line.label }}</div>
+          <div class="text-secondary small">{{ line.calls }} chamada{{ "s" if line.calls != 1 }} · {{ "%.0f" | format(line.share * 100) }}% do mês</div>
+        </div>
+        <div class="fw-medium">US$ {{ "%.2f" | format(line.cost) }}</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% if expenses.areas %}
+  <details class="mt-3">
+    <summary class="text-secondary">Por área</summary>
+    <table class="table table-sm mt-2 mb-0">
+      <tbody>
+        {% for line in expenses.areas %}
+        <tr><td>{{ line.label }}</td><td class="text-secondary">{{ line.calls }} chamada{{ "s" if line.calls != 1 }}</td><td class="text-end">US$ {{ "%.2f" | format(line.cost) }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </details>
+  {% endif %}
+</div>

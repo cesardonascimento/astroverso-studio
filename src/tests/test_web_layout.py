@@ -45,7 +45,7 @@ def test_every_page_has_a_subtitle(client):
 
 def test_dashboard_is_the_home_page(client):
     page = client.get("/").text
-    assert "Dashboard" in page and "Em construção" in page
+    assert "Dashboard" in page and "/costs/summary" in page
     assert re.search(r'<li class="nav-item active">\s*<a class="nav-link" href="/">', page)
 
 

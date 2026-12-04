@@ -5,8 +5,11 @@
 {% block heading %}Dashboard{% endblock %}
 {% block subtitle %}O resumo do studio num só lugar.{% endblock %}
 {% block content %}
-<div class="empty">
-  <p class="empty-title">Em construção</p>
-  <p class="empty-subtitle text-secondary">Os indicadores do studio vão aparecer aqui.</p>
+<div class="row row-cards">
+  <div class="col-lg-5">
+    <div class="card" id="despesas" hx-get="/costs/summary" hx-trigger="load, every 60s" hx-swap="innerHTML">
+      <div class="card-body text-secondary">Carregando as despesas…</div>
+    </div>
+  </div>
 </div>
 {% endblock %}

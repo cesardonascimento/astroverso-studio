@@ -1,7 +1,7 @@
 {% from "macros.html" import icon %}
 {% set colors = {"ok": "", "none": "", "warning": "text-warning", "paused": "text-danger fw-bold"} %}
 {% set notes = {"ok": "", "none": "", "warning": " · passou de 80% do teto", "paused": " · teto atingido: as chamadas pagas estão paradas"} %}
-<span class="d-inline-flex align-items-center gap-1 {{ colors[budget.level] }}"
-      title="Gasto com o Claude em {{ month }}, calculado pelo studio{% if budget.level != 'none' %}, de um teto de US$ {{ '%.2f' | format(budget.budget) }}{% endif %}{{ notes[budget.level] }}">
-  {{ icon("claude", "icon text-orange") }}US$ {{ "%.2f" | format(budget.spent) }}{% if budget.level != "none" %}<span class="text-secondary"> / {{ "%.0f" | format(budget.budget) }}</span>{% endif %}
-</span>
+<a href="/#despesas" class="d-inline-flex align-items-center gap-1 text-reset {{ colors[budget.level] }}"
+   title="Despesas com APIs pagas em {{ month }}, calculadas pelo studio{% if budget.level != 'none' %}, de um teto de US$ {{ '%.2f' | format(budget.budget) }}{% endif %}{{ notes[budget.level] }}. O detalhe por serviço fica no Dashboard.">
+  US$ {{ "%.2f" | format(budget.spent) }}{% if budget.level != "none" %}<span class="text-secondary"> / {{ "%.0f" | format(budget.budget) }}</span>{% endif %}
+</a>

@@ -127,8 +127,8 @@ CATALOG = (
         SettingField("creation_window_end", "Termina às (hora)", "hour",
                      help="Hora local em que a janela fecha. Um job já começado termina mesmo depois dela."),
     ), central=True),
-    SettingGroup("Teto mensal", "Limite de gasto do mês com o Claude e as APIs pagas. A 80% o selo de custo no topo "
-                                "fica amarelo; a 100% as chamadas pagas param e os jobs esperam na fila (tentam de "
+    SettingGroup("Teto mensal", "Limite das despesas do mês com o Claude e as APIs pagas. A 80% o valor no menu do "
+                                "usuário e no Dashboard fica amarelo; a 100% as chamadas pagas param e os jobs esperam na fila (tentam de "
                                 "novo a cada 30 minutos) até você subir o teto ou o mês virar. O resto (download, "
                                 "transcrição, render) continua.", (
         SettingField("monthly_budget_usd", "Teto do mês (US$)", "money",
