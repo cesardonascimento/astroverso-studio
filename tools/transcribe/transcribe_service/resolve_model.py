@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 
-from whisper_service.detect_gpu import GpuInfo
+from transcribe_service.detect_gpu import GpuInfo
 
 GPU_PLANS = (("large-v3", "float16", 5500), ("large-v3", "int8_float16", 3500), ("medium", "int8_float16", 2000))
 HALF_PRECISION_CAPABILITY = (7, 0)

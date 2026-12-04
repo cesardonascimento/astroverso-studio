@@ -6,7 +6,7 @@ from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.ai.claude import ImageInput
-from app.ai.whisper import WhisperUnavailable
+from app.ai.transcribe import TranscriptionUnavailable
 from app.config import CONTENT_DIR
 from app.services.settings import studio_settings
 from app.dependencies import acervo_describer, transcribe_audio
@@ -80,7 +80,7 @@ class DescribeMediaItem:
         audio = ExtractAudio().execute(source, folder / "audio.wav", MAX_TRANSCRIPT_SECONDS)
         try:
             transcript = transcribe_audio().execute(audio, None)
-        except WhisperUnavailable:
+        except TranscriptionUnavailable:
             return ""
         return " ".join(word.text for word in transcript.words).strip()
 

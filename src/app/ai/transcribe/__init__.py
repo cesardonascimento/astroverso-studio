@@ -1,4 +1,3 @@
-from app.ai.whisper.check_whisper import CheckWhisper, WhisperStatus
-from app.ai.whisper.transcribe_audio import TranscribeAudio, Transcript, WhisperUnavailable
+from app.ai.transcribe.transcribe_audio import TranscribeAudio, Transcript, TranscriptionUnavailable
 
-__all__ = ["CheckWhisper", "TranscribeAudio", "Transcript", "WhisperStatus", "WhisperUnavailable"]
+__all__ = ["TranscribeAudio", "Transcript", "TranscriptionUnavailable"]

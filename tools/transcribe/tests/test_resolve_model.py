@@ -1,7 +1,7 @@
 import pytest
 
-from whisper_service.detect_gpu import GpuInfo
-from whisper_service.resolve_model import NoUsableGpu, ResolveWhisperModel
+from transcribe_service.detect_gpu import GpuInfo
+from transcribe_service.resolve_model import NoUsableGpu, ResolveWhisperModel
 
 
 def choose(free_mb, model="auto", compute="auto", capability=(8, 9)):

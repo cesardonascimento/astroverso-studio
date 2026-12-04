@@ -1,10 +1,9 @@
 import io
 from dataclasses import dataclass
+from typing import Callable
 
 import httpx
 from PIL import Image
-
-from app.ai.gpu import FreeGpu
 
 CUTOUT_TIMEOUT = httpx.Timeout(600, connect=5)
 MARGIN = 0.02
@@ -21,14 +20,14 @@ class Cutout:
 
 
 class RemoveBackground:
-    def __init__(self, url: str, free_gpu: FreeGpu | None = None, transport: httpx.BaseTransport | None = None):
+    def __init__(self, url: str, take_gpu: Callable[[], None] | None = None, transport: httpx.BaseTransport | None = None):
         self.url = url
-        self.free_gpu = free_gpu
+        self.take_gpu = take_gpu
         self.transport = transport
 
     def execute(self, image: Image.Image) -> Cutout:
-        if self.free_gpu is not None:
-            self.free_gpu.execute()
+        if self.take_gpu is not None:
+            self.take_gpu()
         cut = self._remove(image)
         alpha = cut.getchannel("A")
         coverage = sum(alpha.histogram()[128:]) / (alpha.width * alpha.height)
@@ -41,7 +40,7 @@ class RemoveBackground:
             with httpx.Client(base_url=self.url, timeout=CUTOUT_TIMEOUT, transport=self.transport) as client:
                 response = client.post("/cutout", files={"image": ("frame.png", buffer.getvalue(), "image/png")})
         except httpx.TransportError as error:
-            raise CutoutUnavailable(f"o serviço de recorte não respondeu ({error})") from error
+            raise CutoutUnavailable(f"a ferramenta de recorte não respondeu ({error})") from error
         response.raise_for_status()
         return Image.open(io.BytesIO(response.content)).convert("RGBA")
 

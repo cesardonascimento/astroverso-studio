@@ -3,15 +3,15 @@ from dataclasses import dataclass
 from botocore.client import BaseClient
 
 from app.ai.claude import GenerateStructured
-from app.ai.cutout import CheckCutout, RemoveBackground
-from app.ai.gpu import FreeGpu
-from app.ai.whisper import CheckWhisper, TranscribeAudio
+from app.ai.cutout import RemoveBackground
+from app.ai.transcribe import TranscribeAudio
 from app.config import settings
 from app.services.settings import studio_settings
 from app.lib.media_providers import DownloadMedia, FetchProviderSample, SearchProvider
 from app.lib.web_media import FindPageMedia
 from app.lib.s3 import (CopyObject, CreateFolder, DeleteObject, DeleteTree, DownloadFile, ListFolder, ListObjects,
                         MoveTree, ReadObject, UploadFile, s3_client)
+from app.lib.tools import CheckTool, TakeGpu, Tool, ToolStatus
 from app.lib.trends import FetchNewsHeadlines, FetchNewsSearch, FetchSearchTrends, FetchWikipediaTop
 from app.lib.webdav import WebdavConnection
 from app.lib.youtube import DownloadVideo, FetchPopularVideos, SearchVideos
@@ -50,20 +50,26 @@ def download_video() -> DownloadVideo:
     return DownloadVideo(settings().youtube_cookies_file)
 
 
+def tools() -> list[Tool]:
+    config = settings()
+    return [Tool("transcribe", "Transcrição", config.transcribe_url, uses_gpu=True),
+            Tool("cutout", "Recorte de pessoas", config.cutout_url, uses_gpu=True)]
+
+
+def tool_statuses() -> list[ToolStatus]:
+    return [CheckTool().execute(tool) for tool in tools()]
+
+
+def take_gpu_for(name: str):
+    return lambda: TakeGpu(tools()).execute(name)
+
+
 def transcribe_audio() -> TranscribeAudio:
-    return TranscribeAudio(settings().whisper_url, FreeGpu([settings().cutout_url]))
-
-
-def check_whisper() -> CheckWhisper:
-    return CheckWhisper(settings().whisper_url)
+    return TranscribeAudio(settings().transcribe_url, take_gpu_for("transcribe"))
 
 
 def remove_background() -> RemoveBackground:
-    return RemoveBackground(settings().cutout_url, FreeGpu([settings().whisper_url]))
-
-
-def check_cutout() -> CheckCutout:
-    return CheckCutout(settings().cutout_url)
+    return RemoveBackground(settings().cutout_url, take_gpu_for("cutout"))
 
 
 def generate_structured() -> GenerateStructured:

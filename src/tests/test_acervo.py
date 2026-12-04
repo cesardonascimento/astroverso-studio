@@ -9,7 +9,7 @@ from app.config import settings
 from app.services.settings import studio_settings
 from app.dependencies import acervo_storage
 from app.ai.claude import ClaudeUsage, StructuredResult
-from app.ai.whisper import Transcript, WhisperUnavailable
+from app.ai.transcribe import Transcript, TranscriptionUnavailable
 from app.lib.media import Word
 from app.models import Job, LlmCall, MediaItem
 from app.services.acervo import MediaDescription, MomentsOutput
@@ -139,7 +139,7 @@ def test_upload_fills_details_with_frames_and_speech(client, session, database_u
 
 class WhisperOff:
     def execute(self, audio, language):
-        raise WhisperUnavailable("o Whisper está desligado: nenhuma GPU NVIDIA")
+        raise TranscriptionUnavailable("o Whisper está desligado: nenhuma GPU NVIDIA")
 
 
 def test_details_come_without_speech_when_whisper_is_off(client, session, database_url, acervo, describer, tmp_path,

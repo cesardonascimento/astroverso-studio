@@ -51,11 +51,26 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
 ## Arquitetura decidida
 
 - **Guarda-chuva:** um repositório com as peças num `compose.yaml`: o app (`src/`), o S3 (versitygw gravando numa
-  pasta do disco), o banco (Postgres) e os serviços de IA (`ai/<ferramenta>/`). Sobem juntas, numa máquina só.
-- **Serviços de IA:** todo modelo de IA local roda num container próprio, com uma API HTTP pequena na rede interna do
-  compose (sem porta no host), os seus testes e o seu `Containerfile`. O app fica só com o que é do studio e chama os
-  serviços pelo cliente em `src/app/ai/<ferramenta>/`. A escolha do modelo pelo hardware fica dentro do serviço. O
-  Claude não é serviço: é uma API, chamada direto do app.
+  pasta do disco), o banco (Postgres), o backup e as ferramentas (`tools/<capacidade>/`). Sobem juntas, numa máquina
+  só.
+- **App = monolito modular; ferramentas = containers.** O app tem as regras do studio, as telas, a fila, o banco, o
+  S3 e o Claude, e decide o que fazer e em que ordem. Nada de quebrar o app em containers por feature ou por rede
+  social: as APIs oficiais das redes (YouTube Data API e, depois, postar e ler métricas) ficam no app, em `lib/`.
+- **Quando algo vira ferramenta (container):** só com dependências pesadas ou conflitantes (CUDA, torch,
+  onnxruntime), uso da GPU, ritmo próprio de atualização (yt-dlp) ou risco de travar ou vazar memória. O resto é um
+  cliente em `lib/`.
+- **Ferramenta é uma capacidade, sem lógica do studio:** leva o nome da capacidade (`transcribe`, `cutout`, `video`,
+  `download`, `imagegen`), não da biblioteca, e pode hospedar vários modelos da mesma pilha. Não acessa o banco nem o
+  S3, só o volume de trabalho. A lógica de uso (que quadros recortar, que máscara descartar) fica no app. Cada uma
+  tem o seu `Containerfile` e os seus testes; uma nova parte de uma cópia do esqueleto de outra (`KeepModel`,
+  `/health`, `/release`), sem código compartilhado entre elas.
+- **Contrato único:** toda ferramenta responde `GET /health` (`ready`, `tool`, `model`, `device`, `precision`,
+  `reason`, `gpu`) e `POST /release` (solta a memória), na rede interna do compose, sem porta no host. Vídeo vai
+  pelo caminho no volume de trabalho; o que é pequeno (imagem, áudio) vai no pedido.
+- **Catálogo e vez da GPU:** o app enxerga as ferramentas pela lista `tools()` em `dependencies.py` (nome, rótulo,
+  endereço, se usa GPU). Os clientes ficam em `src/app/ai/` (IA) ou `src/app/lib/` (o resto), e nenhum módulo chama
+  HTTP direto. Antes de usar uma ferramenta de GPU, o cliente pede a vez (`TakeGpu`), que manda as outras de GPU
+  soltarem o modelo: só um modelo por vez na placa. As Configurações mostram uma linha por ferramenta do catálogo.
 - **Monolito:** FastAPI com views Jinja2 renderizadas no servidor, Tabler + htmx + Alpine.js versionados em
   `static/vendor/`. Sem Node e sem build.
 - **Sempre Postgres + S3**, mesmo numa máquina só. Não existe modo SQLite nem armazenamento local.
@@ -80,8 +95,8 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
 - **Docker como comando:** o `./studio` só chama `docker` e `docker compose`; o Podman funciona pelo `podman-docker`.
 - **IA escolhida pelo hardware:** o Whisper (faster-whisper com CUDA) e o recorte ficam em `auto` e escolhem modelo,
   dispositivo e precisão pelo que o container enxerga (`lib/hardware`: VRAM livre, compute capability, RAM livre,
-  núcleos). As tabelas ficam nos serviços, em `ai/whisper/whisper_service/resolve_model.py` e
-  `ai/cutout/cutout_service/resolve_model.py`, com a
+  núcleos). As tabelas ficam nas ferramentas, em `tools/transcribe/transcribe_service/resolve_model.py` e
+  `tools/cutout/cutout_service/resolve_model.py`, com a
   fonte de cada número no README (o que não tem fonte fica marcado como inferido). A GPU entra pelo
   `compose.gpu.yaml`.
 - **Sem GPU, sem fallback:** o que roda com modelo local na GPU não ganha um caminho alternativo (CPU ou API) só para
@@ -105,8 +120,8 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
 | `services/<domínio>/` | Só as regras de negócio do studio. Uma classe por feature |
 | `algorithms/<nome>/` | Um algoritmo de geração e suas etapas, uma classe por etapa |
 | `worker/` | Fila: reserva o próximo job, roda a etapa, trata falhas e novas tentativas |
-| `ai/<ferramenta>/` | Tudo que é IA: o Claude e os clientes dos serviços de IA (Whisper e o que vier) |
-| `lib/<serviço>/` | Integração com tudo que é de fora e não é IA: banco (sessão, engine), S3, YouTube, FFmpeg, WebDAV, TikTok |
+| `ai/<capacidade>/` | Tudo que é IA: o Claude e os clientes das ferramentas de IA (transcrição, recorte...) |
+| `lib/<serviço>/` | Integração com tudo que é de fora e não é IA: banco (sessão, engine), S3, YouTube, FFmpeg, WebDAV, TikTok, o catálogo de ferramentas (`lib/tools`) |
 | `content/` | Os `.md` versionados |
 | `dependencies.py` | Monta as peças de `lib/` e `ai/` com as configurações |
 
@@ -180,8 +195,8 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
 - A máquina atual também roda o Astroverso: **nunca mexer em containers, redes, unidades ou pastas
   `astroverso-server*`, `astroverso-dotfiles*` e `astroverso-devenv`, nem em `~/.astroverso`**. O studio é
   `astroverso-studio*`: os containers `astroverso-studio`, `astroverso-studio-db`, `astroverso-studio-s3`,
-  `astroverso-studio-backup`, `astroverso-studio-whisper` e `astroverso-studio-cutout`, as imagens de teste `astroverso-studio-test` e
-  `astroverso-studio-<serviço>-test` e a rede e os volumes do compose. Testes usam nomes `claude-teste-*`, outra rede e outras
+  `astroverso-studio-backup` e um por ferramenta (`astroverso-studio-<capacidade>`), as imagens de teste
+  `astroverso-studio-test` e `astroverso-studio-<capacidade>-test` e a rede e os volumes do compose. Testes usam nomes `claude-teste-*`, outra rede e outras
   portas, e removem tudo no fim.
 - `sudo` não funciona na sessão do Claude (sem TTY): comandos com `sudo` o usuário roda num terminal (`! <comando>`).
 - Não pedir nem aceitar segredos (tokens, senhas, chave da API) no chat: eles entram pela tela de Configurações
@@ -209,7 +224,7 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
   `nvidia-cdi-refresh` dependem dele. E o Windows não liga a distro no boot nem a mantém ligada sozinho: sem uma tarefa
   agendada e o `vmIdleTimeout=-1`, o studio fica parado até alguém abrir a distro.
 - As bibliotecas CUDA vêm do pip (`nvidia-cublas-cu12`, `nvidia-cudnn-cu12`) e são achadas pelo `LD_LIBRARY_PATH` do
-  `Containerfile` (o do app e o de cada serviço de IA). Trocar a versão do Python da imagem exige atualizar esse
+  `Containerfile` de cada ferramenta. Trocar a versão do Python da imagem exige atualizar esse
   caminho.
 - SELinux: pastas do repositório montadas em containers usam `:z` (compartilhado). `:Z` dá um rótulo exclusivo e tira
   o acesso dos outros containers que montam a mesma pasta (aconteceu com o banco de teste).
@@ -221,7 +236,7 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
 - `podman-compose up --build` não recria um container que já existe com a mesma configuração: use
   `--force-recreate` para pegar a imagem nova.
 - O faster-whisper 1.2.1 quebra com o PyAV 19 (`metadata_errors`): o `av` fica fixado abaixo da 19 em
-  `ai/whisper/requirements.txt` até sair uma versão nova do faster-whisper.
+  `tools/transcribe/requirements.txt` até sair uma versão nova do faster-whisper.
 - No FastAPI, o código depois do `yield` de uma dependência roda, por padrão, depois que a resposta já saiu. A sessão
   do banco usa `DatabaseSession` (`scope="function"`) para gravar antes do redirecionamento; sem isso, a página
   seguinte não acha o que acabou de ser criado.
@@ -244,20 +259,22 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
   mudar, o que foi cifrado com o antigo é ignorado (com um aviso no log) e precisa ser digitado de novo.
 - Na subida, o app copia do `.env` para o banco as configurações que ainda não estão lá (instalações antigas). Uma
   vez no banco, mudar a linha no `.env` não tem efeito: o valor vale pela tela.
-- A escolha do modelo de cada serviço de IA (`whisper_choice`, `cutout_choice`) fica em cache
+- A escolha do modelo de cada ferramenta (`whisper_choice`, `cutout_choice`) fica em cache
   (`lru_cache`): medida de novo a cada pedido, a VRAM ocupada pelo próprio modelo carregado faria escolher outro e
   carregar um segundo modelo.
 - Um `onnxruntime` de CPU puxado por alguma dependência ocupa o mesmo módulo do `onnxruntime-gpu` e tira o CUDA do
   recorte. O `Containerfile` do `cutout` desinstala o de CPU e reinstala o de GPU, e o build confere o
-  `CUDAExecutionProvider`. No serviço `whisper`, o de CPU fica (o faster-whisper só usa para o VAD).
+  `CUDAExecutionProvider`. Na ferramenta `transcribe`, o de CPU fica (o faster-whisper só usa para o VAD).
 - O `onnxruntime-gpu` fica abaixo da 1.27: as versões novas usam CUDA 13, e as bibliotecas CUDA do serviço `cutout`
   (do pip) são as 12.
 - O BiRefNet na CPU usa muita RAM: o arena de memória do `onnxruntime` dobra o pico (13 GB contra 7 GB), por isso
-  fica desligado na CPU. A tabela de memória de cada modelo está em `ai/cutout/cutout_service/resolve_model.py`.
+  fica desligado na CPU. A tabela de memória de cada modelo está em `tools/cutout/cutout_service/resolve_model.py`.
 - Na GPU, o `onnxruntime` reserva toda a VRAM que consegue e não devolve: o `birefnet-portrait` ocupou 9,2 GB numa
   RTX 5070 (com um teto de 4 GB, falha), e nem a estratégia de arena nem o espaço do cuDNN mudam isso. Por isso os
-  serviços de IA não dividem a placa: antes de chamar um, o app pede aos outros que soltem o modelo (`FreeGpu`, com
-  o `/release` de cada serviço). Um serviço novo de GPU entra nas listas do `FreeGpu` em `dependencies.py`.
+  ferramentas não dividem a placa: antes de chamar uma, o app pede às outras de GPU que soltem o modelo (`TakeGpu`,
+  com o `/release` de cada uma). Uma ferramenta nova de GPU só precisa entrar em `tools()`, com `uses_gpu=True`.
+- Os testes do app rodam na rede do compose e alcançariam as ferramentas de verdade: o `conftest` troca a lista de
+  estados das Configurações por uma vazia, e os testes das ferramentas usam transportes HTTP falsos.
 - Placas novas (Blackwell, compute capability 12.0) não têm código pronto em parte das bibliotecas CUDA: a CUDA
   compila na primeira vez e guarda em `CUDA_CACHE_PATH`. Fora do volume dos modelos, isso se perdia a cada
   recriação do container.
@@ -284,48 +301,54 @@ Objetivo: arrumar a base para a GPU, gastar menos com APIs e chegar a thumbs no 
 descrito e aprovado antes de implementar. Os detalhes estão em `docs/estudos/hardware-e-custos.md` e
 `docs/estudos/thumbs-dos-grandes-canais.md`.
 
-- **Decisão do usuário:** todo modelo de IA local roda num container próprio (`ai/<ferramenta>/` na raiz, com uma API
-  HTTP pequena); o app fica só com o que é do studio e chama os serviços. O Claude continua no app (é uma API).
+- **Decisão do usuário:** app como monolito modular e uma ferramenta por container, por capacidade (ver Arquitetura
+  decidida).
 - **Decisão do usuário:** só modelos de licença livre (Apache 2.0 e afins); nada de FLUX nem outros não comerciais.
 - **Decisão do usuário:** o studio tem prioridade sobre um jogo aberto. Sem VRAM livre, o job espera na fila e tenta
   de novo; nunca troca para um modelo pior nem força a carga. As gerações devem rodar à noite, com o PC ocioso.
 
-4. Gerações e Thumbs só com GPU (desenho abaixo).
-5. Central de modelos e parâmetros.
-6. Cache de prompt no Claude.
-7. Modelos por tarefa (Sonnet no corte e no juiz, Haiku nas fichas, Opus no Crescimento).
-8. Batch API nos estudos e revisões de plano (confirmar antes a busca na web na Batch).
-9. Teto mensal de gasto.
-10. NVENC no render, `libx264` como opção.
-11. Job pesado seguro com a GPU ocupada: confere a VRAM antes de carregar; sem espaço, espera e tenta de novo; um
-    OOM da CUDA vira nova tentativa.
-12. Thumbs fase 1: kit de gráficos e 4 estilos novos, com variantes sem texto.
-13. Briefing de cena e resolvedor de materiais (acervo, depois bancos).
-14. Recorte de objetos (Florence-2 + SAM 2), no container do recorte.
-15. Acabamento determinístico e checagens de legibilidade.
-16. Juiz Claude com uma rodada de correção.
-17. Thumbs fase 2: container `imagegen` (Qwen-Image-Edit-2511 em NVFP4, Real-ESRGAN, GFPGAN).
-18. Geração do material que faltar (Z-Image-Turbo), gravado no acervo.
-19. Banco de rostos do canal.
-20. Teste de voz: container `tts` com Qwen3-TTS × ElevenLabs Flash.
-21. Thumbs fase 3: aprender com o teste A/B do YouTube.
+4. Features exigem ferramentas (desenho abaixo).
+5. Ferramenta `video` (FFmpeg estático com NVENC; a GPU sai do app de vez). O app perde cerca de 450 MB.
+6. Ferramenta `download` (yt-dlp + Deno, com um FFmpeg estático próprio para juntar vídeo e áudio).
+7. Central de modelos e parâmetros (lê o catálogo de ferramentas).
+8. Cache de prompt no Claude.
+9. Modelos por tarefa (Sonnet no corte e no juiz, Haiku nas fichas, Opus no Crescimento).
+10. Batch API nos estudos e revisões de plano (confirmar antes a busca na web na Batch).
+11. Teto mensal de gasto.
+12. NVENC no render (na ferramenta `video`), `libx264` como opção.
+13. Job pesado seguro com a GPU ocupada: confere a VRAM antes de carregar; sem espaço, espera e tenta de novo; um
+    OOM da CUDA vira nova tentativa (na vez da GPU do catálogo).
+14. Fila que agrupa pela ferramenta da GPU: cada etapa declara a ferramenta; o worker prefere os jobs da ferramenta já
+    carregada (todas as transcrições, depois todos os recortes...), sem deixar um job esperando demais.
+15. Fila de criação: pedidos (à mão ou de automações) entram "na fila" sem gastar nada, com estimativa de custo;
+    começam por "Processar agora", por uma janela automática (sem horário fixo: confere ao ligar e a cada rodada) ou
+    por "Urgente"; botão de pausar e retomar; a aprovação de roteiro em lote no meio.
+16. Thumbs fase 1: kit de gráficos e 4 estilos novos, com variantes sem texto.
+17. Briefing de cena e resolvedor de materiais (acervo, depois bancos).
+18. Recorte de objetos (Florence-2 + SAM 2), numa ferramenta.
+19. Acabamento determinístico e checagens de legibilidade.
+20. Juiz Claude com uma rodada de correção.
+21. Thumbs fase 2: ferramenta `imagegen` (Qwen-Image-Edit-2511 em NVFP4, Real-ESRGAN, GFPGAN).
+22. Geração do material que faltar (Z-Image-Turbo), gravado no acervo.
+23. Banco de rostos do canal.
+24. Teste de voz: ferramenta `tts` com Qwen3-TTS × ElevenLabs Flash (conversar com o usuário antes).
+25. Thumbs fase 3: aprender com o teste A/B do YouTube.
 
-### Desenho do passo 4 (adaptar aos serviços de IA dos passos 2 e 3)
+### Desenho do passo 4: features exigem ferramentas
 
-Sem GPU compatível, as features de **Gerações** (vídeos) e **Thumbs** ficam desligadas; o que só usa o Claude
-(Estudos, Categorias, nicho, Crescimento, Contas, Acervo, Estratégias, Configurações e a identidade das thumbs do
-canal) fica sempre ativo. Desenho proposto:
+O que só usa o Claude (Estudos, Categorias, nicho, Crescimento, Contas, Acervo, Estratégias, Configurações e a
+identidade das thumbs do canal) fica sempre ativo. **Gerações** exigem `transcribe` (e `video` depois do passo 5) e
+**Thumbs** exigem `transcribe` e `cutout`:
 
-- `gpu_ready()` em `dependencies.py`, com `lru_cache`, usando o `DetectGpu` (NVML): uma NVIDIA visível no container.
-  As Configurações ganham a linha "Gerações e thumbs: ativas/desativadas".
-- Dependência `RequireGpu` nas rotas de Gerações (lista, nova, detalhe, saídas: `generations.py`,
-  `new_generation.py`, `outputs.py`) e de Thumbs (as rotas `/thumbnails...` de `thumbnails.py`; as de
-  `/accounts/{id}/thumbnails` são a identidade e ficam ativas). Sem GPU, lança `GpuRequired`; um tratador de exceção
-  renderiza `gpu_required.html` com o layout, título e breadcrumb da feature e um aviso amigável (o que a feature faz,
-  por que está desligada, como ligar: driver da NVIDIA + `./studio install`). POSTs caem na mesma página e não criam
-  nada. O menu continua com os dois itens.
-- `conftest` diz que há GPU (os testes atuais seguem testando as features); um teste novo confere o aviso e que o
-  envio não cria nada sem GPU. README e a regra "Sem GPU, sem fallback" acima atualizados.
+- Na subida, uma thread confere o `/health` das ferramentas do catálogo, com tentativas por até ~30 s (a ferramenta
+  pode subir depois do app), e guarda o resultado até reiniciar. Enquanto confere, as páginas dizem "verificando as
+  ferramentas…". Reavaliar: `./studio restart`.
+- Dependência `RequireTools` nas rotas de Gerações (`generations.py`, `new_generation.py`, `outputs.py`) e de Thumbs
+  (as `/thumbnails...` de `thumbnails.py`; as de `/accounts/{id}/thumbnails` são a identidade e ficam ativas). Sem a
+  ferramenta, um tratador renderiza `tools_required.html` com o layout, título e breadcrumb da feature, o que falta e
+  por quê (o `reason` do `/health`) e como ligar (driver da NVIDIA + `./studio install`). POSTs caem na mesma página e
+  não criam nada. O menu continua com os itens. As Configurações ganham a linha das features ativas ou desligadas.
+- `conftest` diz que as ferramentas estão prontas; um teste novo confere o aviso e que o envio não cria nada.
 
 ### A validar com uso real
 

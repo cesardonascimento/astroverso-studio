@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 
-from whisper_service import main
-from whisper_service.detect_gpu import GpuInfo
+from transcribe_service import main
+from transcribe_service.detect_gpu import GpuInfo
 
 
 class FakeTranscriber:
@@ -15,7 +15,8 @@ def test_health_and_transcribe_with_a_gpu(monkeypatch):
     main.whisper_choice.cache_clear()
     client = TestClient(main.app)
     health = client.get("/health").json()
-    assert health["ready"] and health["model"] == "large-v3" and health["gpu"]["capability"] == "12.0"
+    assert health["ready"] and health["tool"] == "faster-whisper" and health["model"] == "large-v3"
+    assert (health["device"], health["precision"], health["gpu"]["capability"]) == ("cuda", "float16", "12.0")
     response = client.post("/transcribe", files={"audio": ("a.wav", b"oi")}, data={"language": "pt-BR"})
     assert response.json() == {"model": "large-v3",
                                "words": [{"text": "oi", "start": 0.0, "end": 0.5, "language": "pt-BR"}]}

@@ -28,7 +28,7 @@ compose() {
 built_services() {
   services="studio backup cutout"
   if has_gpu; then
-    services="$services whisper"
+    services="$services transcribe"
   fi
   echo "$services"
 }
@@ -38,7 +38,7 @@ run_tests() {
   docker run --rm --network "$NETWORK" --env-file .env \
     -v "$PWD":/repo:z -w /repo/src astroverso-studio-test python -m pytest -q "$@"
   [ $# -gt 0 ] && return
-  for service in ai/*/; do
+  for service in tools/*/; do
     name=$(basename "$service")
     docker build -q --target test -t "astroverso-studio-$name-test" "$service" >/dev/null
     docker run --rm -v "$PWD/$service":/repo:z -w /repo "astroverso-studio-$name-test" python -m pytest -q
@@ -95,7 +95,7 @@ case "$command" in
 Uso: ./studio <comando>
 
   install   instala o que falta, cria o .env, testa a GPU e sobe tudo
-  start     sobe tudo (banco, S3, app e, com GPU, os serviços de IA)
+  start     sobe tudo (banco, S3, app e as ferramentas)
   stop      para tudo (os dados ficam)
   restart   recria o app, relendo o .env
   update    git pull, refaz a imagem e recria o app
@@ -103,7 +103,7 @@ Uso: ./studio <comando>
   status    mostra os containers e o /health
   backup    faz um backup do banco agora
   restore   restaura o banco de um backup (arquivo ou nome em BACKUP_DIR)
-  test      roda os testes do app e dos serviços de IA (com argumentos, só os do app)
+  test      roda os testes do app e das ferramentas (com argumentos, só os do app)
 HELP
     ;;
 esac

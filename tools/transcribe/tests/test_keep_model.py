@@ -1,6 +1,6 @@
 import time
 
-from whisper_service.keep_model import FreeModel, KeepModel, ModelSlot
+from transcribe_service.keep_model import FreeModel, KeepModel, ModelSlot
 
 
 def test_model_is_reused_and_released_when_idle():

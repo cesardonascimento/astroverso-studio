@@ -5,13 +5,14 @@ from pathlib import Path
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 
-from whisper_service.config import service_config
-from whisper_service.detect_gpu import DetectGpu
-from whisper_service.keep_model import FreeModel, KeepModel, ModelSlot
-from whisper_service.resolve_model import NoUsableGpu, ResolveWhisperModel, WhisperChoice
-from whisper_service.transcribe import Transcribe, load_whisper
+from transcribe_service.config import service_config
+from transcribe_service.detect_gpu import DetectGpu
+from transcribe_service.keep_model import FreeModel, KeepModel, ModelSlot
+from transcribe_service.resolve_model import NoUsableGpu, ResolveWhisperModel, WhisperChoice
+from transcribe_service.transcribe import Transcribe, load_whisper
 
-app = FastAPI(title="whisper")
+app = FastAPI(title="transcribe")
+TOOL = "faster-whisper"
 SLOT = ModelSlot()
 
 
@@ -33,19 +34,24 @@ def usable_choice() -> WhisperChoice:
         raise HTTPException(503, str(error)) from error
 
 
+def describe_gpu() -> dict | None:
+    gpu = DetectGpu().execute()
+    if gpu is None:
+        return None
+    capability = f"{gpu.capability[0]}.{gpu.capability[1]}" if gpu.capability else None
+    return {"name": gpu.name, "total_mb": gpu.total_mb, "free_mb": gpu.free_mb, "capability": capability}
+
+
 @app.get("/health")
 def health() -> dict:
-    gpu = DetectGpu().execute()
-    described = None
-    if gpu is not None:
-        capability = f"{gpu.capability[0]}.{gpu.capability[1]}" if gpu.capability else None
-        described = {"name": gpu.name, "total_mb": gpu.total_mb, "free_mb": gpu.free_mb, "capability": capability}
+    gpu = describe_gpu()
     try:
         choice = whisper_choice()
     except NoUsableGpu as error:
-        return {"gpu": described, "ready": False, "reason": str(error)}
-    return {"gpu": described, "ready": True, "model": choice.model, "compute_type": choice.compute_type,
-            "reason": choice.reason}
+        return {"ready": False, "tool": TOOL, "model": None, "device": None, "precision": None,
+                "reason": str(error), "gpu": gpu}
+    return {"ready": True, "tool": TOOL, "model": choice.model, "device": "cuda", "precision": choice.compute_type,
+            "reason": choice.reason, "gpu": gpu}
 
 
 @app.post("/transcribe")

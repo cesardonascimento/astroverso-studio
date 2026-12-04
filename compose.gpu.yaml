@@ -8,17 +8,17 @@ services:
               count: all
               capabilities: [gpu]
 
-  whisper:
-    container_name: astroverso-studio-whisper
-    image: astroverso-studio-whisper
-    build: ./ai/whisper
+  transcribe:
+    container_name: astroverso-studio-transcribe
+    image: astroverso-studio-transcribe
+    build: ./tools/transcribe
     restart: unless-stopped
     environment:
       WHISPER_MODEL: ${WHISPER_MODEL}
       WHISPER_COMPUTE_TYPE: ${WHISPER_COMPUTE_TYPE}
       TZ: ${TZ}
     volumes:
-      - whisper_models:/models
+      - transcribe_models:/models
     deploy:
       resources:
         reservations:
@@ -28,4 +28,4 @@ services:
               capabilities: [gpu]
 
 volumes:
-  whisper_models:
+  transcribe_models:

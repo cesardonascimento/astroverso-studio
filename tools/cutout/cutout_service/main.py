@@ -13,6 +13,7 @@ from cutout_service.remove_background import RemoveBackground, load_session
 from cutout_service.resolve_model import CutoutChoice, ResolveCutoutModel
 
 app = FastAPI(title="cutout")
+TOOL = "rembg"
 SLOT = ModelSlot()
 
 
@@ -29,15 +30,19 @@ def remover() -> RemoveBackground:
     return RemoveBackground(KeepModel(SLOT, load_session, service_config().idle_seconds))
 
 
+def describe_gpu() -> dict | None:
+    gpu = DetectGpu().execute()
+    if gpu is None:
+        return None
+    capability = f"{gpu.capability[0]}.{gpu.capability[1]}" if gpu.capability else None
+    return {"name": gpu.name, "total_mb": gpu.total_mb, "free_mb": gpu.free_mb, "capability": capability}
+
+
 @app.get("/health")
 def health() -> dict:
-    gpu = DetectGpu().execute()
-    described = None
-    if gpu is not None:
-        capability = f"{gpu.capability[0]}.{gpu.capability[1]}" if gpu.capability else None
-        described = {"name": gpu.name, "total_mb": gpu.total_mb, "free_mb": gpu.free_mb, "capability": capability}
     choice = cutout_choice()
-    return {"gpu": described, "model": choice.model, "device": choice.device, "reason": choice.reason}
+    return {"ready": True, "tool": TOOL, "model": choice.model, "device": choice.device, "precision": None,
+            "reason": choice.reason, "gpu": describe_gpu()}
 
 
 @app.post("/cutout")

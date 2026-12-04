@@ -10,6 +10,11 @@ from tests.markers import settings_for_tests
 
 
 @pytest.fixture(autouse=True)
+def tools_offline(monkeypatch):
+    monkeypatch.setattr("app.controllers.settings.tool_statuses", lambda: [])
+
+
+@pytest.fixture(autouse=True)
 def studio_config(monkeypatch):
     current = settings_for_tests()
     monkeypatch.setattr(current_settings, "_read", lambda: current)

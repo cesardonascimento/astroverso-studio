@@ -1,8 +1,8 @@
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from whisper_service.keep_model import KeepModel
-from whisper_service.resolve_model import WhisperChoice
+from transcribe_service.keep_model import KeepModel
+from transcribe_service.resolve_model import WhisperChoice
 
 
 @dataclass(frozen=True)

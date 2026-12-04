@@ -29,6 +29,7 @@ def test_health_and_cutout(monkeypatch):
     main.cutout_choice.cache_clear()
     client = TestClient(main.app)
     health = client.get("/health").json()
+    assert health["ready"] and health["tool"] == "rembg"
     assert (health["model"], health["device"], health["gpu"]["capability"]) == ("birefnet-portrait", "cuda", "12.0")
     response = client.post("/cutout", files={"image": ("a.png", png())})
     result = Image.open(io.BytesIO(response.content))

@@ -28,7 +28,7 @@ class Settings(BaseSettings):
     s3_access_key: str
     s3_secret_key: str
 
-    whisper_url: str = "http://whisper:8000"
+    transcribe_url: str = "http://transcribe:8000"
 
     cutout_url: str = "http://cutout:8000"
 

@@ -62,7 +62,7 @@ services:
   cutout:
     container_name: astroverso-studio-cutout
     image: astroverso-studio-cutout
-    build: ./ai/cutout
+    build: ./tools/cutout
     restart: unless-stopped
     environment:
       CUTOUT_MODEL: ${CUTOUT_MODEL}

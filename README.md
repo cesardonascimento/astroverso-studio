@@ -224,7 +224,7 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
 - **Configurações:** chaves de APIs e contas (Anthropic, YouTube, WebDAV), modelos e esforço do Claude, idioma,
   país do criador e acervo, guardados no banco. Os segredos ficam cifrados com o
   `SECRET_KEY` e aparecem mascarados; testa a chave da Anthropic e o WebDAV. Um bloco recolhido mostra o que vem do
-  `.env` desta máquina e dos serviços de IA, inclusive a escolha do Whisper ou por que ele está desligado.
+  `.env` desta máquina e uma linha por ferramenta, com o modelo escolhido ou por que ela está desligada.
 - **Bancos de mídia:** nas Configurações, cadastro de APIs de busca de vídeos, imagens e áudios livres (Pexels,
   Pixabay...) só com dados: nome, chave (cifrada), onde a chave vai (cabeçalho ou URL) e, para cada tipo, a URL de
   busca e onde ficam o id, o link, a prévia (imagem e vídeo ou áudio leve), o título, o autor, o tamanho e a duração
@@ -310,11 +310,11 @@ tarefa agendada do Windows no boot (sem exigir login) com `wsl.exe -d <distro> -
 | `./studio status` | Mostra os containers e o `/health` |
 | `./studio backup` | Faz um backup do banco agora |
 | `./studio restore <arquivo>` | Restaura o banco de um backup (caminho ou nome em `BACKUP_DIR`), com confirmação; o app para enquanto isso |
-| `./studio test` | Roda os testes do app e dos serviços de IA; com argumentos do pytest, só os do app |
+| `./studio test` | Roda os testes do app e das ferramentas; com argumentos do pytest, só os do app |
 
 ### GPU NVIDIA para o Whisper
 
-A transcrição roda no serviço `whisper` (`ai/whisper/`), que só existe com GPU: sem ela, a transcrição fica
+A transcrição roda na ferramenta `transcribe` (`tools/transcribe/`, com o faster-whisper), que só existe com GPU: sem ela, a transcrição fica
 desligada (sem caminho pela CPU) e as Configurações dizem por quê. O `./studio install` prepara tudo, e o CDI se
 refaz sozinho quando o driver muda. Os comandos que ele usa, para fazer à mão:
 
@@ -325,7 +325,7 @@ sudo systemctl enable --now nvidia-cdi-refresh.path nvidia-cdi-refresh.service  
 docker run --rm --gpus all docker.io/library/ubuntu nvidia-smi   # deve listar a GPU
 ```
 
-Depois, `STUDIO_GPU=nvidia` no `.env` e `./studio start` sobe o app e o serviço `whisper` com a GPU.
+Depois, `STUDIO_GPU=nvidia` no `.env` e `./studio start` sobe o app e a ferramenta `transcribe` com a GPU.
 
 Com `WHISPER_MODEL=auto` (o padrão), o serviço escolhe o modelo e a precisão pela VRAM livre que enxerga, no primeiro
 pedido, e mantém a escolha até reiniciar:
@@ -343,13 +343,13 @@ O `float16` e o `int8_float16` pedem compute capability ≥ 7.0 (documentação 
 na VRAM entre os pedidos e é solto depois de 10 minutos parado. A página **Configurações** mostra a GPU e a escolha
 do Whisper com o motivo.
 
-O recorte de pessoas (serviço `cutout`) sobe sempre: usa a GPU quando ela existe e escolhe o modelo pela VRAM livre;
+O recorte de pessoas (ferramenta `cutout`) sobe sempre: usa a GPU quando ela existe e escolhe o modelo pela VRAM livre;
 sem GPU, pela RAM livre (o BiRefNet na CPU chega a cerca de 7 GB de pico e 20 s por quadro; com pouca RAM, entram
 modelos menores). Na GPU, o `birefnet-portrait` ocupou cerca de 9,2 GB numa RTX 5070 (o `onnxruntime` reserva o que
 consegue) e recorta um quadro 1080p em cerca de 1 s.
 
-**Um modelo por vez na GPU:** a fila do app roda um job por vez e, antes de chamar um serviço de IA, pede aos outros
-que soltem o modelo (`POST /release`). Assim cada modelo tem a VRAM inteira, e só o que está trabalhando ocupa a
+**Um modelo por vez na GPU:** a fila do app roda um job por vez e, antes de chamar uma ferramenta de GPU, pede às
+outras que soltem o modelo (`POST /release`). Assim cada modelo tem a VRAM inteira, e só o que está trabalhando ocupa a
 placa.
 
 ### Onde ficam os dados
@@ -379,9 +379,9 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
 | `DATABASE_*` | Endereço, porta, nome, usuário e senha do Postgres |
 | `S3_*` | Endereço, porta, bucket, chaves e pasta de dados do S3. A porta de `S3_ENDPOINT` é a mesma de `S3_PORT` |
 | `BACKUP_DIR` | Pasta dos backups diários do banco |
-| `WHISPER_URL` | Endereço do serviço `whisper` (padrão `http://whisper:8000`, na rede do compose) |
+| `TRANSCRIBE_URL` | Endereço da ferramenta `transcribe` (padrão `http://transcribe:8000`, na rede do compose) |
 | `WHISPER_MODEL` | Modelo de transcrição do serviço: `auto` (pela VRAM) ou um modelo fixo (`small`, `medium`, `large-v3`...) |
-| `CUTOUT_URL` | Endereço do serviço `cutout` (padrão `http://cutout:8000`, na rede do compose) |
+| `CUTOUT_URL` | Endereço da ferramenta `cutout` (padrão `http://cutout:8000`, na rede do compose) |
 | `CUTOUT_MODEL` | Modelo de recorte de pessoas do serviço: `auto` (pelo hardware) ou um modelo do `rembg` (`birefnet-portrait`, `birefnet-general-lite`, `isnet-general-use`, `u2net_human_seg`...) |
 | `CUTOUT_DEVICE` | `auto` (GPU se houver), `cuda` ou `cpu` |
 | `WHISPER_COMPUTE_TYPE` | `auto` (pela tabela acima) ou um tipo do faster-whisper |
@@ -391,23 +391,27 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
 
 ### Peças
 
-- **`compose.yaml`:** `db` (Postgres), `s3` (versitygw no modo `posix`), o app (`studio`), o `backup` e o serviço de
-  recorte (`cutout`), que roda também sem GPU.
-- **`compose.gpu.yaml`:** dá a GPU ao `cutout` e sobe os serviços de IA que só existem com GPU (hoje o `whisper`), no
+- **`compose.yaml`:** `db` (Postgres), `s3` (versitygw no modo `posix`), o app (`studio`), o `backup` e as
+  ferramentas que rodam também sem GPU (hoje o `cutout`).
+- **`compose.gpu.yaml`:** dá a GPU às ferramentas e sobe as que só existem com GPU (hoje a `transcribe`), no
   formato do Docker (`deploy.resources`, driver `nvidia`). O `podman-compose` converte para CDI
   (`nvidia.com/gpu=all`). O app não usa a GPU.
-- **`ai/<ferramenta>/`:** os serviços de IA, um container por modelo local, cada um com o seu `Containerfile`, os
-  seus testes e uma API HTTP pequena na rede interna do compose (sem porta no host). O app só chama a API; a escolha
-  do modelo pelo hardware fica dentro do serviço, que é quem enxerga a GPU.
-  - Todo serviço tem `GET /health` (a GPU que enxerga e a escolha do modelo, com o motivo) e `POST /release` (solta o
-    modelo da memória). Atende um pedido por vez (`KeepModel`) e solta a memória sozinho depois de 10 minutos parado.
-    Os modelos baixados e o cache de compilação da CUDA (`CUDA_CACHE_PATH`) ficam num volume, para não refazer a
-    cada atualização.
-  - **`ai/whisper/`:** faster-whisper com as bibliotecas CUDA do pip. `POST /transcribe` recebe o áudio e o idioma e
-    devolve o modelo e as palavras com os tempos; sem GPU usável, responde 503.
-  - **`ai/cutout/`:** `rembg` com o `onnxruntime-gpu`. `POST /cutout` recebe uma imagem e devolve o PNG com fundo
+- **`tools/<capacidade>/`:** as ferramentas, um container por capacidade (transcrever, recortar...), cada um com o
+  seu `Containerfile`, os seus testes e uma API HTTP pequena na rede interna do compose (sem porta no host). O app só
+  chama a API; a escolha do modelo pelo hardware fica dentro da ferramenta, que é quem enxerga a GPU. Uma ferramenta
+  não sabe nada do studio: não acessa o banco nem o S3, só o volume de trabalho.
+  - Toda ferramenta responde `GET /health` no mesmo formato (`ready`, `tool`, `model`, `device`, `precision`,
+    `reason`, `gpu`) e `POST /release` (solta o modelo da memória). Atende um pedido por vez (`KeepModel`) e solta a
+    memória sozinha depois de 10 minutos parada. Os modelos baixados e o cache de compilação da CUDA
+    (`CUDA_CACHE_PATH`) ficam num volume, para não refazer a cada atualização.
+  - **`tools/transcribe/`:** faster-whisper com as bibliotecas CUDA do pip. `POST /transcribe` recebe o áudio e o
+    idioma e devolve o modelo e as palavras com os tempos; sem GPU usável, responde 503.
+  - **`tools/cutout/`:** `rembg` com o `onnxruntime-gpu`. `POST /cutout` recebe uma imagem e devolve o PNG com fundo
     transparente, no tamanho original. A tabela de escolha (`resolve_model.py`) tem o pico de memória de cada modelo
     na GPU e na CPU.
+  - **Uma ferramenta nova:** uma pasta copiada do esqueleto de outra, o serviço no `compose.yaml` (ou no
+    `compose.gpu.yaml`, se só existir com GPU), uma linha em `tools()` no `dependencies.py` e o cliente em
+    `app/ai/` ou `app/lib/`.
 - **`docs/estudos/`:** os estudos que embasam os planos de features (`thumbs-dos-grandes-canais.md`: o que as
   thumbs de canais grandes têm em comum e o plano de thumbs automáticas com IA local).
 - **`db/backup.sh`:** o serviço `backup` (mesma imagem do Postgres, então o `pg_dump` tem a versão do servidor). Sem
@@ -514,7 +518,10 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   - **`lib/media.py`:** `Word` e `Segment`, os tipos que circulam entre `lib/` e `ai/`.
   - **`lib/content`:** lê e grava os `.md` com cabeçalho (frontmatter).
   - **`lib/hardware`:** a RAM livre (`/proc/meminfo`, limitada pelo cgroup do container) e os núcleos de CPU
-    disponíveis para o processo. A GPU quem enxerga são os serviços de IA.
+    disponíveis para o processo. A GPU quem enxerga são as ferramentas.
+  - **`lib/tools`:** o catálogo de ferramentas. `Tool` (nome, rótulo, endereço, se usa GPU); `CheckTool` lê o
+    `/health` de uma ferramenta (ou diz que está fora do ar); `TakeGpu` pede às outras ferramentas de GPU que soltem
+    o modelo antes de usar uma.
   - **`lib/backups`:** acha o backup mais novo da pasta (nome, tamanho e data).
   - **`lib/countries`:** a lista de países (código ISO 3166 e nome em português) usada nos mercados-alvo.
   - **`lib/trends`:** lê os feeds públicos do Google Trends (buscas em alta do país, com o volume e as notícias) e do
@@ -528,14 +535,11 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
     tokens por página). A chamada continua sozinha quando a API pausa a resposta e devolve as páginas vistas. Aceita
     imagens (`ImageInput`), enviadas antes do texto. O desvio para outro modelo numa recusa (`fallbacks`) só vai
     nos modelos que o aceitam (Fable, Opus 5 e 5.5, Sonnet 5.5); o Haiku não tem.
-  - **`ai/whisper`:** cliente do serviço `whisper`. `TranscribeAudio` manda o áudio e devolve o modelo usado e as
-    palavras com os tempos; com o serviço fora do ar ou sem GPU, lança `WhisperUnavailable`. `CheckWhisper` lê o
-    `/health` para as Configurações.
-  - **`ai/cutout`:** cliente do serviço `cutout`. `RemoveBackground` manda a imagem e devolve a pessoa cortada nas
-    bordas com a fração da imagem que ela ocupa; `CheckCutout` lê o `/health` (de onde vem a linha da GPU nas
-    Configurações).
-  - **`ai/gpu`:** `FreeGpu` pede aos outros serviços de IA que soltem o modelo antes de uma chamada. Os clientes o
-    recebem montado pelo `dependencies.py`, com a lista dos outros serviços.
+  - **`ai/transcribe`:** cliente da ferramenta `transcribe`. `TranscribeAudio` pede a vez da GPU, manda o áudio e
+    devolve o modelo usado e as palavras com os tempos; com a ferramenta fora do ar ou sem GPU, lança
+    `TranscriptionUnavailable`.
+  - **`ai/cutout`:** cliente da ferramenta `cutout`. `RemoveBackground` pede a vez da GPU, manda a imagem e devolve a
+    pessoa cortada nas bordas com a fração da imagem que ela ocupa.
 
 - **`app/controllers/`:** rotas por área. Recebem a requisição, chamam um service e renderizam uma view. Sem regra de
   negócio. `require_login.py` protege tudo, menos `/login`, `/static` e `/health` (pedidos do htmx recebem
@@ -547,7 +551,7 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
 - **`app/static/`:** `css/studio.css`, `img/brand/` (logo) e `vendor/` com Tabler, htmx e Alpine.js versionados, sem
   build. Os templates apontam para eles com `static_url()`, que põe um hash do arquivo no endereço: um arquivo
   alterado chega ao navegador sem precisar limpar o cache.
-- **`app/dependencies.py`:** monta as peças de `lib/` e `ai/` com as configurações (cliente do S3, Claude, Whisper,
+- **`app/dependencies.py`:** monta as peças de `lib/` e `ai/` com as configurações (cliente do S3, Claude, as ferramentas e o catálogo `tools()`,
   YouTube). Nos testes, é aqui que se troca uma peça por uma falsa.
 - **`app/services/<domínio>/`:** as regras do studio, uma classe por feature com um método `execute`.
   - **`catalog`:** lê redes, estratégias e presets de legenda de `content/`.
@@ -671,7 +675,7 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
 ./studio test tests/test_s3.py
 ```
 
-Cada serviço de `ai/` tem os seus testes, que rodam numa imagem própria (`astroverso-studio-<serviço>-test`), sem
+Cada ferramenta de `tools/` tem os seus testes, que rodam numa imagem própria (`astroverso-studio-<capacidade>-test`), sem
 GPU nem banco.
 
 Os testes usam um banco separado (`<DATABASE_NAME>_test`), recriado a cada rodada. As configurações vêm das salvas

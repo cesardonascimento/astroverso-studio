@@ -8,7 +8,7 @@ from sqlalchemy import select
 
 from app.ai.claude import ClaudeUsage, StructuredResult
 from app.ai.cutout import Cutout
-from app.ai.whisper import Transcript
+from app.ai.transcribe import Transcript
 from app.algorithms.thumbnails.shared.steps import Picks, VariantPlan, VideoAnalysis
 from app.dependencies import read_object
 from app.lib.media import Word
