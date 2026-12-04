@@ -1,4 +1,4 @@
-from app.ai.cutout.remove_background import Cutout, RemoveBackground
-from app.ai.cutout.resolve_cutout_model import CutoutChoice, ResolveCutoutModel
+from app.ai.cutout.check_cutout import CheckCutout, CutoutStatus
+from app.ai.cutout.remove_background import Cutout, CutoutUnavailable, RemoveBackground
 
-__all__ = ["Cutout", "CutoutChoice", "RemoveBackground", "ResolveCutoutModel"]
+__all__ = ["CheckCutout", "Cutout", "CutoutStatus", "CutoutUnavailable", "RemoveBackground"]

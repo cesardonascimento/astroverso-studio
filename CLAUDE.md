@@ -80,8 +80,8 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
 - **Docker como comando:** o `./studio` só chama `docker` e `docker compose`; o Podman funciona pelo `podman-docker`.
 - **IA escolhida pelo hardware:** o Whisper (faster-whisper com CUDA) e o recorte ficam em `auto` e escolhem modelo,
   dispositivo e precisão pelo que o container enxerga (`lib/hardware`: VRAM livre, compute capability, RAM livre,
-  núcleos). As tabelas ficam em `ai/whisper/whisper_service/resolve_model.py` (serviço) e
-  `src/app/ai/cutout/resolve_cutout_model.py`, com a
+  núcleos). As tabelas ficam nos serviços, em `ai/whisper/whisper_service/resolve_model.py` e
+  `ai/cutout/cutout_service/resolve_model.py`, com a
   fonte de cada número no README (o que não tem fonte fica marcado como inferido). A GPU entra pelo
   `compose.gpu.yaml`.
 - **Sem GPU, sem fallback:** o que roda com modelo local na GPU não ganha um caminho alternativo (CPU ou API) só para
@@ -180,7 +180,7 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
 - A máquina atual também roda o Astroverso: **nunca mexer em containers, redes, unidades ou pastas
   `astroverso-server*`, `astroverso-dotfiles*` e `astroverso-devenv`, nem em `~/.astroverso`**. O studio é
   `astroverso-studio*`: os containers `astroverso-studio`, `astroverso-studio-db`, `astroverso-studio-s3`,
-  `astroverso-studio-backup` e `astroverso-studio-whisper`, as imagens de teste `astroverso-studio-test` e
+  `astroverso-studio-backup`, `astroverso-studio-whisper` e `astroverso-studio-cutout`, as imagens de teste `astroverso-studio-test` e
   `astroverso-studio-<serviço>-test` e a rede e os volumes do compose. Testes usam nomes `claude-teste-*`, outra rede e outras
   portas, e removem tudo no fim.
 - `sudo` não funciona na sessão do Claude (sem TTY): comandos com `sudo` o usuário roda num terminal (`! <comando>`).
@@ -244,17 +244,25 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
   mudar, o que foi cifrado com o antigo é ignorado (com um aviso no log) e precisa ser digitado de novo.
 - Na subida, o app copia do `.env` para o banco as configurações que ainda não estão lá (instalações antigas). Uma
   vez no banco, mudar a linha no `.env` não tem efeito: o valor vale pela tela.
-- A escolha do Whisper (`whisper_choice` no serviço) e a do recorte (`dependencies` do app) ficam em cache
+- A escolha do modelo de cada serviço de IA (`whisper_choice`, `cutout_choice`) fica em cache
   (`lru_cache`): medida de novo a cada pedido, a VRAM ocupada pelo próprio modelo carregado faria escolher outro e
   carregar um segundo modelo.
 - Um `onnxruntime` de CPU puxado por alguma dependência ocupa o mesmo módulo do `onnxruntime-gpu` e tira o CUDA do
-  recorte. O `Containerfile` do app desinstala o de CPU e reinstala o de GPU, e o build confere o
+  recorte. O `Containerfile` do `cutout` desinstala o de CPU e reinstala o de GPU, e o build confere o
   `CUDAExecutionProvider`. No serviço `whisper`, o de CPU fica (o faster-whisper só usa para o VAD).
-- O `onnxruntime-gpu` fica abaixo da 1.27: as versões novas usam CUDA 13, e as bibliotecas CUDA da imagem (do pip,
-  as mesmas do Whisper) são as 12.
+- O `onnxruntime-gpu` fica abaixo da 1.27: as versões novas usam CUDA 13, e as bibliotecas CUDA do serviço `cutout`
+  (do pip) são as 12.
 - O BiRefNet na CPU usa muita RAM: o arena de memória do `onnxruntime` dobra o pico (13 GB contra 7 GB), por isso
-  fica desligado na CPU. A tabela de memória de cada modelo está em `ai/cutout/resolve_cutout_model.py`; os números
-  de VRAM ainda são estimativas até rodar numa GPU.
+  fica desligado na CPU. A tabela de memória de cada modelo está em `ai/cutout/cutout_service/resolve_model.py`.
+- Na GPU, o `onnxruntime` reserva toda a VRAM que consegue e não devolve: o `birefnet-portrait` ocupou 9,2 GB numa
+  RTX 5070 (com um teto de 4 GB, falha), e nem a estratégia de arena nem o espaço do cuDNN mudam isso. Por isso os
+  serviços de IA não dividem a placa: antes de chamar um, o app pede aos outros que soltem o modelo (`FreeGpu`, com
+  o `/release` de cada serviço). Um serviço novo de GPU entra nas listas do `FreeGpu` em `dependencies.py`.
+- Placas novas (Blackwell, compute capability 12.0) não têm código pronto em parte das bibliotecas CUDA: a CUDA
+  compila na primeira vez e guarda em `CUDA_CACHE_PATH`. Fora do volume dos modelos, isso se perdia a cada
+  recriação do container.
+- O `import rembg` leva quase 30 s num container novo: o `pymatting` compila funções com o numba no primeiro
+  import. O `Containerfile` do `cutout` importa o `rembg` no build, para o cache ficar na imagem.
 - No WSL2 em NAT, uma porta publicada só chega no `localhost` do Windows. Para a rede, o Windows precisa de um
   `netsh interface portproxy` do IP da rede (nunca `0.0.0.0`, que disputa a porta com o repasse do WSL) para
   `127.0.0.1`, mais uma regra de entrada no firewall.
@@ -282,7 +290,6 @@ descrito e aprovado antes de implementar. Os detalhes estão em `docs/estudos/ha
 - **Decisão do usuário:** o studio tem prioridade sobre um jogo aberto. Sem VRAM livre, o job espera na fila e tenta
   de novo; nunca troca para um modelo pior nem força a carga. As gerações devem rodar à noite, com o PC ocioso.
 
-3. Container do recorte (sobe sempre, usa a GPU quando há); os pacotes de IA e CUDA saem da imagem do app.
 4. Gerações e Thumbs só com GPU (desenho abaixo).
 5. Central de modelos e parâmetros.
 6. Cache de prompt no Claude.

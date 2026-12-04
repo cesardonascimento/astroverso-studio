@@ -173,8 +173,8 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
   versão nova. **Pedir ao Claude** recebe um pedido livre ("mais dramático", "use o momento da risada"): o Claude
   revê o vídeo, a variante atual e o pedido e refaz o texto e os momentos, que seguem o mesmo caminho da edição.
 - **Recorte de pessoas:** tira o fundo de um quadro e deixa só a pessoa, com modelos abertos de uso comercial livre
-  (BiRefNet, IS-Net, U²-Net, pelo `rembg`), na máquina, sem custo. O modelo e a GPU ou CPU são escolhidos pelo
-  hardware de cada host (`CUTOUT_MODEL=auto`), e a tela de Configurações mostra a escolha. As imagens entram
+  (BiRefNet, IS-Net, U²-Net, pelo `rembg`), na máquina, sem custo, no serviço `cutout`. O modelo e a GPU ou CPU são
+  escolhidos pelo hardware de cada host (`CUTOUT_MODEL=auto`), e a tela de Configurações mostra a escolha. As imagens entram
   colando (Ctrl+V), arrastando ou escolhendo o arquivo e ficam no S3, em `thumbnails/channels/<conta>/`. Os modelos
   de estilo trazem no corpo as fontes da pesquisa que embasa as regras (`evidence: pesquisado`, com a data).
 - **Gasto do mês:** o menu do usuário (o avatar no canto do menu do topo) mostra o ícone do Claude e quanto o studio
@@ -343,8 +343,14 @@ O `float16` e o `int8_float16` pedem compute capability ≥ 7.0 (documentação 
 na VRAM entre os pedidos e é solto depois de 10 minutos parado. A página **Configurações** mostra a GPU e a escolha
 do Whisper com o motivo.
 
-O recorte de pessoas também usa a GPU quando ela existe e escolhe o modelo pela VRAM livre; sem GPU, pela RAM livre
-(o BiRefNet na CPU chega a cerca de 7 GB de pico e 20 s por quadro; com pouca RAM, entram modelos menores).
+O recorte de pessoas (serviço `cutout`) sobe sempre: usa a GPU quando ela existe e escolhe o modelo pela VRAM livre;
+sem GPU, pela RAM livre (o BiRefNet na CPU chega a cerca de 7 GB de pico e 20 s por quadro; com pouca RAM, entram
+modelos menores). Na GPU, o `birefnet-portrait` ocupou cerca de 9,2 GB numa RTX 5070 (o `onnxruntime` reserva o que
+consegue) e recorta um quadro 1080p em cerca de 1 s.
+
+**Um modelo por vez na GPU:** a fila do app roda um job por vez e, antes de chamar um serviço de IA, pede aos outros
+que soltem o modelo (`POST /release`). Assim cada modelo tem a VRAM inteira, e só o que está trabalhando ocupa a
+placa.
 
 ### Onde ficam os dados
 
@@ -375,7 +381,8 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
 | `BACKUP_DIR` | Pasta dos backups diários do banco |
 | `WHISPER_URL` | Endereço do serviço `whisper` (padrão `http://whisper:8000`, na rede do compose) |
 | `WHISPER_MODEL` | Modelo de transcrição do serviço: `auto` (pela VRAM) ou um modelo fixo (`small`, `medium`, `large-v3`...) |
-| `CUTOUT_MODEL` | Modelo de recorte de pessoas: `auto` (pelo hardware) ou um modelo do `rembg` (`birefnet-portrait`, `birefnet-general-lite`, `isnet-general-use`, `u2net_human_seg`...) |
+| `CUTOUT_URL` | Endereço do serviço `cutout` (padrão `http://cutout:8000`, na rede do compose) |
+| `CUTOUT_MODEL` | Modelo de recorte de pessoas do serviço: `auto` (pelo hardware) ou um modelo do `rembg` (`birefnet-portrait`, `birefnet-general-lite`, `isnet-general-use`, `u2net_human_seg`...) |
 | `CUTOUT_DEVICE` | `auto` (GPU se houver), `cuda` ou `cpu` |
 | `WHISPER_COMPUTE_TYPE` | `auto` (pela tabela acima) ou um tipo do faster-whisper |
 | `YOUTUBE_COOKIES_FILE` | Cookies do navegador, se o YouTube pedir login. Vazio na maioria dos casos |
@@ -384,16 +391,23 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
 
 ### Peças
 
-- **`compose.yaml`:** `db` (Postgres), `s3` (versitygw no modo `posix`) e o app (`studio`).
-- **`compose.gpu.yaml`:** acrescenta a GPU ao serviço `studio` (para o recorte) e sobe os serviços de IA que só
-  existem com GPU (hoje o `whisper`), no formato do Docker (`deploy.resources`, driver `nvidia`). O
-  `podman-compose` converte para CDI (`nvidia.com/gpu=all`).
+- **`compose.yaml`:** `db` (Postgres), `s3` (versitygw no modo `posix`), o app (`studio`), o `backup` e o serviço de
+  recorte (`cutout`), que roda também sem GPU.
+- **`compose.gpu.yaml`:** dá a GPU ao `cutout` e sobe os serviços de IA que só existem com GPU (hoje o `whisper`), no
+  formato do Docker (`deploy.resources`, driver `nvidia`). O `podman-compose` converte para CDI
+  (`nvidia.com/gpu=all`). O app não usa a GPU.
 - **`ai/<ferramenta>/`:** os serviços de IA, um container por modelo local, cada um com o seu `Containerfile`, os
   seus testes e uma API HTTP pequena na rede interna do compose (sem porta no host). O app só chama a API; a escolha
   do modelo pelo hardware fica dentro do serviço, que é quem enxerga a GPU.
-  - **`ai/whisper/`:** faster-whisper com as bibliotecas CUDA do pip. `GET /health` devolve a GPU e a escolha (ou por
-    que está desligado); `POST /transcribe` recebe o áudio e o idioma e devolve o modelo e as palavras com os tempos.
-    Atende um pedido por vez e solta a VRAM depois de 10 minutos parado.
+  - Todo serviço tem `GET /health` (a GPU que enxerga e a escolha do modelo, com o motivo) e `POST /release` (solta o
+    modelo da memória). Atende um pedido por vez (`KeepModel`) e solta a memória sozinho depois de 10 minutos parado.
+    Os modelos baixados e o cache de compilação da CUDA (`CUDA_CACHE_PATH`) ficam num volume, para não refazer a
+    cada atualização.
+  - **`ai/whisper/`:** faster-whisper com as bibliotecas CUDA do pip. `POST /transcribe` recebe o áudio e o idioma e
+    devolve o modelo e as palavras com os tempos; sem GPU usável, responde 503.
+  - **`ai/cutout/`:** `rembg` com o `onnxruntime-gpu`. `POST /cutout` recebe uma imagem e devolve o PNG com fundo
+    transparente, no tamanho original. A tabela de escolha (`resolve_model.py`) tem o pico de memória de cada modelo
+    na GPU e na CPU.
 - **`docs/estudos/`:** os estudos que embasam os planos de features (`thumbs-dos-grandes-canais.md`: o que as
   thumbs de canais grandes têm em comum e o plano de thumbs automáticas com IA local).
 - **`db/backup.sh`:** o serviço `backup` (mesma imagem do Postgres, então o `pg_dump` tem a versão do servidor). Sem
@@ -403,8 +417,8 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   um caso no `case` de `distro`.
 - **`studio`:** os comandos do projeto, como os scripts do `package.json`. Um comando novo é um caso a mais no
   `case` e uma linha na ajuda e na tabela de **Comandos do dia a dia**.
-- **`src/`:** o app (FastAPI). `Containerfile` com Python, FFmpeg, a fonte das legendas, o Deno que o yt-dlp usa e
-  as bibliotecas CUDA (cuBLAS e cuDNN) do recorte.
+- **`src/`:** o app (FastAPI). `Containerfile` com Python, FFmpeg, a fonte das legendas e o Deno que o yt-dlp usa;
+  sem CUDA nem modelos de IA.
 - **`src/content/`:** o conteúdo editável, versionado no git:
   - `algorithms/<algoritmo>/*.md`: os prompts de cada algoritmo;
   - `networks/<rede>/network.md`: formato, duração, legenda, hashtags e preset de legenda da rede, mais a orientação
@@ -499,9 +513,8 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   - **`lib/storage.py`:** `ObjectStream` e `FolderEntry`, os tipos que o S3 e o WebDAV devolvem iguais.
   - **`lib/media.py`:** `Word` e `Segment`, os tipos que circulam entre `lib/` e `ai/`.
   - **`lib/content`:** lê e grava os `.md` com cabeçalho (frontmatter).
-  - **`lib/hardware`:** o que o host tem: a GPU NVIDIA (nome, VRAM total e livre e compute capability, pelo NVML;
-    sem GPU devolve `None`), a RAM livre (`/proc/meminfo`, limitada pelo cgroup do container) e os núcleos de CPU
-    disponíveis para o processo.
+  - **`lib/hardware`:** a RAM livre (`/proc/meminfo`, limitada pelo cgroup do container) e os núcleos de CPU
+    disponíveis para o processo. A GPU quem enxerga são os serviços de IA.
   - **`lib/backups`:** acha o backup mais novo da pasta (nome, tamanho e data).
   - **`lib/countries`:** a lista de países (código ISO 3166 e nome em português) usada nos mercados-alvo.
   - **`lib/trends`:** lê os feeds públicos do Google Trends (buscas em alta do país, com o volume e as notícias) e do
@@ -518,10 +531,11 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   - **`ai/whisper`:** cliente do serviço `whisper`. `TranscribeAudio` manda o áudio e devolve o modelo usado e as
     palavras com os tempos; com o serviço fora do ar ou sem GPU, lança `WhisperUnavailable`. `CheckWhisper` lê o
     `/health` para as Configurações.
-  - **`ai/cutout`:** recorte de pessoas com o `rembg`. `ResolveCutoutModel` escolhe o modelo pela VRAM livre (GPU) ou
-    pela RAM livre (CPU), numa tabela com o pico de memória de cada modelo; `RemoveBackground` carrega a sessão uma
-    vez, recorta, devolve a pessoa cortada nas bordas com a fração da imagem que ela ocupa e, se a GPU falhar, refaz
-    na CPU. Os modelos são baixados no primeiro uso para `WORK_DIR/models/rembg` (`U2NET_HOME`).
+  - **`ai/cutout`:** cliente do serviço `cutout`. `RemoveBackground` manda a imagem e devolve a pessoa cortada nas
+    bordas com a fração da imagem que ela ocupa; `CheckCutout` lê o `/health` (de onde vem a linha da GPU nas
+    Configurações).
+  - **`ai/gpu`:** `FreeGpu` pede aos outros serviços de IA que soltem o modelo antes de uma chamada. Os clientes o
+    recebem montado pelo `dependencies.py`, com a lista dos outros serviços.
 
 - **`app/controllers/`:** rotas por área. Recebem a requisição, chamam um service e renderizam uma view. Sem regra de
   negócio. `require_login.py` protege tudo, menos `/login`, `/static` e `/health` (pedidos do htmx recebem

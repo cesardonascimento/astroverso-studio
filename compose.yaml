@@ -59,6 +59,19 @@ services:
     ports:
       - "${STUDIO_PORT}:8080"
 
+  cutout:
+    container_name: astroverso-studio-cutout
+    image: astroverso-studio-cutout
+    build: ./ai/cutout
+    restart: unless-stopped
+    environment:
+      CUTOUT_MODEL: ${CUTOUT_MODEL}
+      CUTOUT_DEVICE: ${CUTOUT_DEVICE}
+      TZ: ${TZ}
+    volumes:
+      - cutout_models:/models
+
 volumes:
   db_data:
   work_data:
+  cutout_models:

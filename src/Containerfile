@@ -2,9 +2,7 @@ FROM docker.io/library/python:3.12-slim AS base
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1 \
-    U2NET_HOME=/data/work/models/rembg \
-    LD_LIBRARY_PATH=/usr/local/lib/python3.12/site-packages/nvidia/cublas/lib:/usr/local/lib/python3.12/site-packages/nvidia/cudnn/lib
+    PIP_NO_CACHE_DIR=1
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ffmpeg fontconfig curl unzip ca-certificates \
@@ -20,10 +18,7 @@ RUN curl -fsSL https://deno.land/install.sh | DENO_INSTALL=/usr/local sh -s -- -
 
 WORKDIR /app
 COPY requirements.txt .
-RUN pip install -r requirements.txt \
- && pip uninstall -y onnxruntime \
- && pip install --no-deps --force-reinstall "$(grep '^onnxruntime-gpu' requirements.txt)" \
- && python -c "import onnxruntime; assert 'CUDAExecutionProvider' in onnxruntime.get_available_providers()"
+RUN pip install -r requirements.txt
 
 FROM base AS test
 COPY requirements-dev.txt .

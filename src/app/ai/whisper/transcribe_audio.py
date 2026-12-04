@@ -3,6 +3,7 @@ from pathlib import Path
 
 import httpx
 
+from app.ai.gpu import FreeGpu
 from app.lib.media import Word
 
 TRANSCRIBE_TIMEOUT = httpx.Timeout(1800, connect=5)
@@ -19,11 +20,14 @@ class Transcript:
 
 
 class TranscribeAudio:
-    def __init__(self, url: str, transport: httpx.BaseTransport | None = None):
+    def __init__(self, url: str, free_gpu: FreeGpu | None = None, transport: httpx.BaseTransport | None = None):
         self.url = url
+        self.free_gpu = free_gpu
         self.transport = transport
 
     def execute(self, audio: Path, language: str | None) -> Transcript:
+        if self.free_gpu is not None:
+            self.free_gpu.execute()
         try:
             with httpx.Client(base_url=self.url, timeout=TRANSCRIBE_TIMEOUT, transport=self.transport) as client, \
                     audio.open("rb") as content:

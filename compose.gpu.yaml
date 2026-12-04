@@ -1,5 +1,5 @@
 services:
-  studio:
+  cutout:
     deploy:
       resources:
         reservations:
@@ -18,7 +18,7 @@ services:
       WHISPER_COMPUTE_TYPE: ${WHISPER_COMPUTE_TYPE}
       TZ: ${TZ}
     volumes:
-      - whisper_models:/root/.cache/huggingface
+      - whisper_models:/models
     deploy:
       resources:
         reservations:

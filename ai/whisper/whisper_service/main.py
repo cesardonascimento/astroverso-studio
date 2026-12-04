@@ -7,11 +7,12 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 
 from whisper_service.config import service_config
 from whisper_service.detect_gpu import DetectGpu
-from whisper_service.keep_model import KeepModel
+from whisper_service.keep_model import FreeModel, KeepModel, ModelSlot
 from whisper_service.resolve_model import NoUsableGpu, ResolveWhisperModel, WhisperChoice
 from whisper_service.transcribe import Transcribe, load_whisper
 
 app = FastAPI(title="whisper")
+SLOT = ModelSlot()
 
 
 @lru_cache
@@ -22,7 +23,7 @@ def whisper_choice() -> WhisperChoice:
 
 @lru_cache
 def transcriber() -> Transcribe:
-    return Transcribe(KeepModel(load_whisper, service_config().idle_seconds))
+    return Transcribe(KeepModel(SLOT, load_whisper, service_config().idle_seconds))
 
 
 def usable_choice() -> WhisperChoice:
@@ -56,3 +57,8 @@ def transcribe(audio: UploadFile = File(...), language: str = Form("")) -> dict:
             shutil.copyfileobj(audio.file, target)
         words = transcriber().execute(path, language or None, choice)
     return {"model": choice.model, "words": words}
+
+
+@app.post("/release")
+def release() -> dict:
+    return {"released": FreeModel(SLOT).execute()}

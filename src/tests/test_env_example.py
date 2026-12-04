@@ -4,7 +4,8 @@ from pathlib import Path
 from app.config import Settings
 
 REPO = Path(__file__).resolve().parents[2]
-COMPOSE_ONLY = {"STUDIO_PORT", "STUDIO_GPU", "S3_PORT", "S3_DATA_DIR", "WHISPER_MODEL", "WHISPER_COMPUTE_TYPE"}
+COMPOSE_ONLY = {"STUDIO_PORT", "STUDIO_GPU", "S3_PORT", "S3_DATA_DIR", "WHISPER_MODEL", "WHISPER_COMPUTE_TYPE",
+                "CUTOUT_MODEL", "CUTOUT_DEVICE"}
 
 
 def env_example_keys() -> set[str]:

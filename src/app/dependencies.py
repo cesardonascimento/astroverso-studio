@@ -1,10 +1,10 @@
 from dataclasses import dataclass
-from functools import lru_cache
 
 from botocore.client import BaseClient
 
 from app.ai.claude import GenerateStructured
-from app.ai.cutout import CutoutChoice, RemoveBackground, ResolveCutoutModel
+from app.ai.cutout import CheckCutout, RemoveBackground
+from app.ai.gpu import FreeGpu
 from app.ai.whisper import CheckWhisper, TranscribeAudio
 from app.config import settings
 from app.services.settings import studio_settings
@@ -12,7 +12,6 @@ from app.lib.media_providers import DownloadMedia, FetchProviderSample, SearchPr
 from app.lib.web_media import FindPageMedia
 from app.lib.s3 import (CopyObject, CreateFolder, DeleteObject, DeleteTree, DownloadFile, ListFolder, ListObjects,
                         MoveTree, ReadObject, UploadFile, s3_client)
-from app.lib.hardware import DetectGpu, DetectMemory
 from app.lib.trends import FetchNewsHeadlines, FetchNewsSearch, FetchSearchTrends, FetchWikipediaTop
 from app.lib.webdav import WebdavConnection
 from app.lib.youtube import DownloadVideo, FetchPopularVideos, SearchVideos
@@ -52,24 +51,19 @@ def download_video() -> DownloadVideo:
 
 
 def transcribe_audio() -> TranscribeAudio:
-    return TranscribeAudio(settings().whisper_url)
+    return TranscribeAudio(settings().whisper_url, FreeGpu([settings().cutout_url]))
 
 
 def check_whisper() -> CheckWhisper:
     return CheckWhisper(settings().whisper_url)
 
 
-@lru_cache
-def cutout_choice() -> CutoutChoice:
-    config = settings()
-    gpu = DetectGpu().execute()
-    return ResolveCutoutModel().execute(config.cutout_model, config.cutout_device, gpu.free_mb if gpu else None,
-                                        DetectMemory().execute())
-
-
 def remove_background() -> RemoveBackground:
-    choice = cutout_choice()
-    return RemoveBackground(choice.model, choice.device)
+    return RemoveBackground(settings().cutout_url, FreeGpu([settings().whisper_url]))
+
+
+def check_cutout() -> CheckCutout:
+    return CheckCutout(settings().cutout_url)
 
 
 def generate_structured() -> GenerateStructured:

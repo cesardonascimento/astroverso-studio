@@ -3,6 +3,9 @@ FROM docker.io/library/python:3.12-slim AS base
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
+    HF_HOME=/models \
+    CUDA_CACHE_PATH=/models/cuda-cache \
+    CUDA_CACHE_MAXSIZE=4294967296 \
     LD_LIBRARY_PATH=/usr/local/lib/python3.12/site-packages/nvidia/cublas/lib:/usr/local/lib/python3.12/site-packages/nvidia/cudnn/lib
 
 WORKDIR /service

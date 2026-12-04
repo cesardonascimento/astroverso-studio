@@ -28,3 +28,7 @@ def test_without_gpu_health_says_why_and_transcribe_refuses(monkeypatch):
     health = client.get("/health").json()
     assert not health["ready"] and health["gpu"] is None and "nenhuma GPU" in health["reason"]
     assert client.post("/transcribe", files={"audio": ("a.wav", b"oi")}).status_code == 503
+
+
+def test_release_answers_even_with_nothing_loaded():
+    assert TestClient(main.app).post("/release").json() == {"released": False}

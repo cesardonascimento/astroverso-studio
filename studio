@@ -26,7 +26,7 @@ compose() {
 }
 
 built_services() {
-  services="studio backup"
+  services="studio backup cutout"
   if has_gpu; then
     services="$services whisper"
   fi

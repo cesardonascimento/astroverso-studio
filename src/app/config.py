@@ -30,8 +30,7 @@ class Settings(BaseSettings):
 
     whisper_url: str = "http://whisper:8000"
 
-    cutout_model: str = "auto"
-    cutout_device: str = "auto"
+    cutout_url: str = "http://cutout:8000"
 
     youtube_cookies_file: str = ""
 
