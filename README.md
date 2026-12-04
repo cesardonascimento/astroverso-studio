@@ -381,6 +381,15 @@ SAM 2.1 recorta a máscara dentro da caixa. Com 4 GB ou mais de VRAM, usa o Flor
 menos, ou sem GPU, o Florence-2-base com o `sam2.1-hiera-small` na CPU. Os modelos (MIT e Apache 2.0) são baixados do
 Hugging Face na primeira vez e ficam no volume `segment_models`.
 
+A edição e o upscale de imagem (ferramenta `imagegen`) só existem com GPU: sobem pelo `compose.gpu.yaml` e pedem uma
+placa com 11 GB de VRAM ou mais (abaixo disso, ou sem GPU, a ferramenta responde que está desligada e as thumbs saem
+sem harmonização). A edição usa o Qwen-Image-Edit-2509 (Apache 2.0) quantizado em 4 bits pelo Nunchaku (NVFP4 nas
+placas Blackwell, INT4 nas anteriores), na versão Lightning de 8 passos: com o transformer em offload por camada e o
+resto em offload sequencial, mediu 20 s por edição e 9,4 GB de pico numa RTX 5070. O 2511 do estudo ainda não tem
+suporte no Nunchaku oficial (só em plugins do ComfyUI), por isso a 2509. O upscale usa o Real-ESRGAN x4plus (BSD),
+carregado pelo `spandrel`. Os modelos (cerca de 30 GB, com o codificador de texto Qwen2.5-VL) ficam no volume
+`imagegen_models`.
+
 **Um modelo por vez na GPU:** a fila do app roda um job por vez e, antes de chamar uma ferramenta de GPU, pede às
 outras que soltem o modelo (`POST /release`). Assim cada modelo tem a VRAM inteira, e só o que está trabalhando ocupa a
 placa.
@@ -420,6 +429,7 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
 | `CUTOUT_MODEL` | Modelo de recorte de pessoas do serviço: `auto` (pelo hardware) ou um modelo do `rembg` (`birefnet-portrait`, `birefnet-general-lite`, `isnet-general-use`, `u2net_human_seg`...) |
 | `CUTOUT_DEVICE` | `auto` (GPU se houver), `cuda` ou `cpu` |
 | `SEGMENT_URL` | Endereço da ferramenta `segment` (padrão `http://segment:8000`) |
+| `IMAGEGEN_URL` | Endereço da ferramenta `imagegen` (padrão `http://imagegen:8000`) |
 | `SEGMENT_DEVICE` | Recorte de objetos: `auto` (GPU se houver), `cuda` ou `cpu` |
 | `WHISPER_COMPUTE_TYPE` | `auto` (pela tabela acima) ou um tipo do faster-whisper |
 | `YOUTUBE_COOKIES_FILE` | Cookies do navegador, se o YouTube pedir login. Vazio na maioria dos casos |
@@ -430,7 +440,7 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
 
 - **`compose.yaml`:** `db` (Postgres), `s3` (versitygw no modo `posix`), o app (`studio`), o `backup` e as
   ferramentas que rodam também sem GPU (`cutout`, `segment`, `video` e `download`).
-- **`compose.gpu.yaml`:** dá a GPU às ferramentas e sobe as que só existem com GPU (hoje a `transcribe`), no
+- **`compose.gpu.yaml`:** dá a GPU às ferramentas e sobe as que só existem com GPU (`transcribe` e `imagegen`), no
   formato do Docker (`deploy.resources`, driver `nvidia`). O `podman-compose` converte para CDI
   (`nvidia.com/gpu=all`). O app não usa a GPU.
 - **`tools/<capacidade>/`:** as ferramentas, um container por capacidade (transcrever, recortar...), cada um com o
@@ -459,6 +469,9 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
     recebe uma imagem e o nome do objeto (`query`, em inglês) e devolve o PNG transparente cortado nas bordas do
     objeto (com a caixa em `X-Box`). Responde 422 quando o objeto ocupa 80% da imagem ou mais (a imagem inteira já é
     o objeto) e 404 quando a máscara sai minúscula ou em pedaços (menos de 35% da caixa).
+  - **`tools/imagegen/`:** torch (CUDA 13), diffusers 0.36 e Nunchaku 1.2.0. `POST /edit` recebe uma ou mais imagens
+    e o pedido e devolve a imagem editada no tamanho da primeira; `POST /upscale` amplia 4x (com a transparência,
+    se houver). Um modelo por vez no `ModelSlot`.
   - **Uma ferramenta nova:** uma pasta copiada do esqueleto de outra, o serviço no `compose.yaml` (ou no
     `compose.gpu.yaml`, se só existir com GPU), uma linha em `tools()` no `dependencies.py` e o cliente em
     `app/ai/` ou `app/lib/`.
@@ -604,6 +617,8 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
     `TranscriptionUnavailable`.
   - **`ai/cutout`:** cliente da ferramenta `cutout`. `RemoveBackground` pede a vez da GPU, manda a imagem e devolve a
     pessoa cortada nas bordas com a fração da imagem que ela ocupa.
+  - **`ai/imagegen`:** clientes da ferramenta `imagegen`: `EditImage` e `UpscaleImage`, que pedem a vez da GPU.
+    Com a ferramenta desligada ou fora do ar, lançam `ImagegenUnavailable`.
   - **`ai/segment`:** cliente da ferramenta `segment`. `SegmentObjects` pede a vez da GPU e devolve o objeto
     recortado, ou `None` quando a ferramenta não conseguiu recortar.
 
@@ -722,6 +737,11 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   contraste do texto com o fundo, a área ocupada pelo texto, o tamanho da pessoa e o quanto o fundo é poluído. Os
   alertas aparecem no card de cada variante. Os limites (9 px, 3:1, 45%, 12% e as bordas) são inferidos: o 3:1 vem do
   contraste mínimo de texto grande do WCAG, e os outros são pontos de partida a ajustar com o uso.
+  Com a ferramenta `imagegen` pronta e **Harmonizar as thumbs** ligado na Central, o `HarmonizeLayers` manda a
+  montagem sem texto nem gráficos para o Qwen-Image-Edit (pedido em `content/thumbnails/harmonize.md`: unificar luz,
+  cor e sombras sem mudar rostos nem posições), amplia o resultado com o Real-ESRGAN e desenha o texto e os gráficos
+  por cima, nítidos. As pessoas recortadas também ganham upscale antes da montagem (`person_hd_key` na tomada, para não
+  ampliar de novo).
   Por fim, o juiz (`JudgeVariants`, etapa `judge`, prompt `content/thumbnails/judge.md`): o Claude vê cada variante
   no tamanho do celular (168 x 94) e grande, com os alertas das checagens, dá de 0 a 10 para legibilidade, ponto
   focal, contraste, emoção, curiosidade e honestidade da promessa, e recomenda a melhor. Uma variante com média abaixo

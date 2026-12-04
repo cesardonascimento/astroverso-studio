@@ -4,6 +4,7 @@ from botocore.client import BaseClient
 
 from app.ai.claude import GenerateStructured
 from app.ai.cutout import RemoveBackground
+from app.ai.imagegen import EditImage, UpscaleImage
 from app.ai.segment import SegmentObjects
 from app.ai.transcribe import TranscribeAudio
 from app.config import settings
@@ -59,6 +60,7 @@ def tools() -> list[Tool]:
     return [Tool("transcribe", "Transcrição", config.transcribe_url, uses_gpu=True),
             Tool("cutout", "Recorte de pessoas", config.cutout_url, uses_gpu=True),
             Tool("segment", "Recorte de objetos", config.segment_url, uses_gpu=True),
+            Tool("imagegen", "Imagem (edição e upscale)", config.imagegen_url, uses_gpu=True),
             Tool("video", "Vídeo (FFmpeg)", config.video_url, uses_gpu=False),
             Tool("download", "Download (yt-dlp)", config.download_url, uses_gpu=False)]
 
@@ -85,6 +87,14 @@ def remove_background() -> RemoveBackground:
 
 def segment_objects() -> SegmentObjects:
     return SegmentObjects(settings().segment_url, take_gpu_for("segment"))
+
+
+def image_editor() -> EditImage:
+    return EditImage(settings().imagegen_url, take_gpu_for("imagegen"))
+
+
+def image_upscaler() -> UpscaleImage:
+    return UpscaleImage(settings().imagegen_url, take_gpu_for("imagegen"))
 
 
 def spending_guard() -> None:

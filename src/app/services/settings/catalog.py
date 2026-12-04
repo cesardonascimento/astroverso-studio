@@ -131,6 +131,15 @@ CATALOG = (
     SettingGroup("Recorte de pessoas", "Tira o fundo dos quadros das thumbs. No Auto, escolhe o modelo e o dispositivo "
                                        "pela VRAM e pela RAM. Para fixar, use CUTOUT_MODEL e CUTOUT_DEVICE no .env e "
                                        "rode ./studio restart.", (), central=True, tool="cutout"),
+    SettingGroup("Imagem (edição e upscale)", "Qwen-Image-Edit-2509 (Nunchaku, 4 bits) e Real-ESRGAN, na GPU. Sem "
+                                              "uma placa NVIDIA com 11 GB ou mais, fica desligada e as thumbs saem "
+                                              "só com o acabamento determinístico.", (
+        SettingField("thumbnail_harmonize", "Harmonizar as thumbs", "select", choices=(
+            Choice("on", "A IA unifica luz, cor e sombras da montagem (sem o texto, que entra depois, nítido) e as "
+                         "pessoas recortadas ganham upscale. Cerca de 30 s por variante na GPU."),
+            Choice("off", "A montagem sai como foi composta, só com o acabamento determinístico."),
+        ), help="Usa a ferramenta imagegen. Sem custo de API; ocupa a GPU."),
+    ), central=True, tool="imagegen"),
     SettingGroup("Vídeo (render)", "FFmpeg da ferramenta video: monta os cortes, queima as legendas e confere a "
                                    "qualidade.", (
         SettingField("render_encoder", "Codificador do render", "select", choices=(

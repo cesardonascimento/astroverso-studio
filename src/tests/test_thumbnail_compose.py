@@ -110,3 +110,32 @@ def test_finish_goes_under_the_text_and_checks_flag_small_low_contrast_text():
     assert checks["fundo limpo"].ok and checks["área do texto"].ok
     good = BuildHeadline().execute(look_for(style), "isso muda *tudo*", Box(0, 0, 0.5, 1))
     assert all(check.ok for check in CheckLegibility().execute(canvas, [GradientLayer("#000000", "#222222"), good]))
+
+
+def test_harmonize_sends_the_montage_without_text_and_draws_the_text_after(monkeypatch):
+    from app.algorithms.thumbnails.shared import harmonize_layers
+    from app.lib.thumbnail import GradientLayer
+
+    sent = []
+
+    class Editor:
+        def execute(self, images, prompt, seed=0):
+            sent.append((images[0].size, prompt))
+            return Image.new("RGB", (64, 36), "#FF0000")
+
+    class Upscaler:
+        def execute(self, image):
+            return image.resize((256, 144))
+
+    monkeypatch.setattr(harmonize_layers, "harmonizing", lambda: True)
+    monkeypatch.setattr(harmonize_layers, "image_editor", lambda: Editor())
+    monkeypatch.setattr(harmonize_layers, "image_upscaler", lambda: Upscaler())
+    style = next(style for style in ListThumbnailStyles().execute() if style.id == "rosto-texto")
+    text = BuildHeadline().execute(look_for(style), "isso", Box(0, 0, 0.5, 0.5))
+    canvas = Canvas(320, 180)
+    layers, harmonized = harmonize_layers.HarmonizeLayers().execute(canvas, [GradientLayer("#000000", "#111111"), text])
+    assert harmonized and sent[0][0] == (320, 180) and "Keep every face" in sent[0][1]
+    assert isinstance(layers[0], PictureLayer) and layers[0].image.size == (320, 180) and layers[1] is text
+    monkeypatch.setattr(harmonize_layers, "harmonizing", lambda: False)
+    plain = [GradientLayer("#000000", "#111111"), text]
+    assert harmonize_layers.HarmonizeLayers().execute(canvas, plain) == (plain, False)

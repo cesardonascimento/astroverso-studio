@@ -266,6 +266,10 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
 - Um `onnxruntime` de CPU puxado por alguma dependência ocupa o mesmo módulo do `onnxruntime-gpu` e tira o CUDA do
   recorte. O `Containerfile` do `cutout` desinstala o de CPU e reinstala o de GPU, e o build confere o
   `CUDAExecutionProvider`. Na ferramenta `transcribe`, o de CPU fica (o faster-whisper só usa para o VAD).
+- O Nunchaku 1.2.0 (ferramenta `imagegen`) vem compilado para CUDA 13 e quebra com o diffusers 0.39 (`QwenEmbedRope`):
+  o torch vem do índice `cu130` e o diffusers fica fixado na 0.36. No WSL2, um pico acima da VRAM não dá erro: a CUDA
+  transborda para a memória compartilhada do Windows e tudo fica lento (o offload do modelo inteiro chegou a 22 GB
+  numa placa de 12). Por isso a edição usa o offload sequencial com um bloco do transformer na GPU.
 - O `onnxruntime-gpu` fica abaixo da 1.27: as versões novas usam CUDA 13, e as bibliotecas CUDA do serviço `cutout`
   (do pip) são as 12.
 - O BiRefNet na CPU usa muita RAM: o arena de memória do `onnxruntime` dobra o pico (13 GB contra 7 GB), por isso
@@ -352,7 +356,6 @@ descrito e aprovado antes de implementar. Os detalhes estão em `docs/estudos/ha
 - **Decisão do usuário:** o studio tem prioridade sobre um jogo aberto. Sem VRAM livre, o job espera na fila e tenta
   de novo; nunca troca para um modelo pior nem força a carga. As gerações devem rodar à noite, com o PC ocioso.
 
-21. Thumbs fase 2: ferramenta `imagegen` (Qwen-Image-Edit-2511 em NVFP4, Real-ESRGAN, GFPGAN).
 22. Geração do material que faltar (Z-Image-Turbo), gravado no acervo.
 23. Banco de rostos do canal.
 24. Teste de voz: ferramenta `tts` com Qwen3-TTS × ElevenLabs Flash (conversar com o usuário antes).

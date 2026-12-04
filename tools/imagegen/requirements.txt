@@ -1,0 +1,17 @@
+--extra-index-url https://download.pytorch.org/whl/cu130
+fastapi>=0.165,<1
+uvicorn[standard]>=0.54,<1
+python-multipart>=0.0.34
+pillow>=11.3,<13
+numpy>=2,<3
+torch==2.9.*
+torchvision==0.24.*
+diffusers==0.36.*
+transformers>=4.57,<5
+accelerate>=1.10,<2
+peft>=0.17,<1
+sentencepiece>=0.2,<1
+protobuf>=5,<7
+nvidia-ml-py>=12.570
+nunchaku @ https://github.com/nunchaku-ai/nunchaku/releases/download/v1.2.0/nunchaku-1.2.0+torch2.9-cp312-cp312-linux_x86_64.whl
+spandrel>=0.4,<1

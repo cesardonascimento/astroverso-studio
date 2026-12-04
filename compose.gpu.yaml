@@ -47,5 +47,23 @@ services:
               count: all
               capabilities: [gpu]
 
+  imagegen:
+    container_name: astroverso-studio-imagegen
+    image: astroverso-studio-imagegen
+    build: ./tools/imagegen
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ}
+    volumes:
+      - imagegen_models:/models
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
 volumes:
   transcribe_models:
+  imagegen_models:

@@ -10,7 +10,7 @@ from app.models import VersionKind
 class ComposeVariants(ThumbnailStep):
     name = "compose"
     label = "Composição"
-    tool = "segment"
+    tool = "imagegen"
 
     def execute(self, context: ThumbnailContext) -> str:
         thumbnail = context.thumbnail
