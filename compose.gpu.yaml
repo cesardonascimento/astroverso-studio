@@ -64,6 +64,24 @@ services:
               count: all
               capabilities: [gpu]
 
+  tts:
+    container_name: astroverso-studio-tts
+    image: astroverso-studio-tts
+    build: ./tools/tts
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ}
+    volumes:
+      - tts_models:/models
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
 volumes:
   transcribe_models:
   imagegen_models:
+  tts_models:

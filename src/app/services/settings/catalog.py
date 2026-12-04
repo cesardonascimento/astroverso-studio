@@ -62,6 +62,11 @@ def searches_field(key: str, label: str) -> SettingField:
 CATALOG = (
     SettingGroup("Chaves e contas", "Chaves de APIs e acessos usados pelo studio.", (
         SettingField("anthropic_api_key", "Chave da API da Anthropic", secret=True),
+        SettingField("elevenlabs_api_key", "Chave da API da ElevenLabs", secret=True,
+                     hint="Opcional. Usada no teste de voz e, depois, na narração (Flash v2.5, US$ 0,05 por mil "
+                          "caracteres, somado aos custos do mês)."),
+        SettingField("elevenlabs_voice_id", "Voz da ElevenLabs",
+                     hint="O ID da voz (Voice ID) na biblioteca da sua conta da ElevenLabs."),
         SettingField("youtube_api_key", "Chave da API do YouTube", secret=True,
                      hint="Opcional: vídeos em alta nos estudos."),
     )),

@@ -1,0 +1,13 @@
+import os
+from dataclasses import dataclass
+from functools import lru_cache
+
+
+@dataclass(frozen=True)
+class ServiceConfig:
+    idle_seconds: int
+
+
+@lru_cache
+def service_config() -> ServiceConfig:
+    return ServiceConfig(idle_seconds=int(os.environ.get("TTS_IDLE_SECONDS", "600")))

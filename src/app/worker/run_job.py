@@ -12,6 +12,7 @@ from app.worker.hold_waiting_job import HoldWaitingJob
 from app.models import Generation, GenerationState, Job, JobState, Output, OutputState
 from app.services.costs import RecordLlmCall
 from app.services.events import RecordEvent
+from app.services.voice import VOICE_TEST_STEP
 from app.worker.advance_flow import AdvanceFlow
 from app.worker.run_account_plan_job import RunAccountPlanJob
 from app.worker.run_channel_job import CHANNEL_STEPS, RunChannelJob
@@ -19,6 +20,7 @@ from app.worker.run_growth_job import RunGrowthJob
 from app.worker.run_media_job import RunMediaJob
 from app.worker.run_study_job import RunStudyJob
 from app.worker.run_thumbnail_job import RunThumbnailJob
+from app.worker.run_voice_job import RunVoiceJob
 
 log = logging.getLogger(__name__)
 CANCELLED = {GenerationState.CANCELLED, OutputState.CANCELLED}
@@ -36,6 +38,9 @@ class RunJob:
             media_item_id, step, thumbnail_id = job.media_item_id, job.step, job.thumbnail_id
         if thumbnail_id is not None:
             RunThumbnailJob(self.database_url, self.workspace).execute(job_id)
+            return
+        if step == VOICE_TEST_STEP:
+            RunVoiceJob(self.database_url).execute(job_id)
             return
         if step in CHANNEL_STEPS:
             RunChannelJob(self.database_url).execute(job_id)

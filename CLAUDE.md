@@ -358,7 +358,6 @@ descrito e aprovado antes de implementar. Os detalhes estão em `docs/estudos/ha
 - **Decisão do usuário:** o studio tem prioridade sobre um jogo aberto. Sem VRAM livre, o job espera na fila e tenta
   de novo; nunca troca para um modelo pior nem força a carga. As gerações devem rodar à noite, com o PC ocioso.
 
-24. Teste de voz: ferramenta `tts` com Qwen3-TTS × ElevenLabs Flash (conversar com o usuário antes).
 25. Thumbs fase 3: aprender com o teste A/B do YouTube.
 
 ### A validar com uso real

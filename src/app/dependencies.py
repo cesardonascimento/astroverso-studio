@@ -5,6 +5,7 @@ from botocore.client import BaseClient
 from app.ai.claude import GenerateStructured
 from app.ai.cutout import RemoveBackground
 from app.ai.imagegen import EditImage, GenerateImage, UpscaleImage
+from app.ai.tts import ElevenLabsVoice, LocalVoice
 from app.ai.segment import SegmentObjects
 from app.ai.transcribe import TranscribeAudio
 from app.config import settings
@@ -61,6 +62,7 @@ def tools() -> list[Tool]:
             Tool("cutout", "Recorte de pessoas", config.cutout_url, uses_gpu=True),
             Tool("segment", "Recorte de objetos", config.segment_url, uses_gpu=True),
             Tool("imagegen", "Imagem (edição e upscale)", config.imagegen_url, uses_gpu=True),
+            Tool("tts", "Voz (Qwen3-TTS)", config.tts_url, uses_gpu=True),
             Tool("video", "Vídeo (FFmpeg)", config.video_url, uses_gpu=False),
             Tool("download", "Download (yt-dlp)", config.download_url, uses_gpu=False)]
 
@@ -99,6 +101,14 @@ def image_generator() -> GenerateImage:
 
 def image_upscaler() -> UpscaleImage:
     return UpscaleImage(settings().imagegen_url, take_gpu_for("imagegen"))
+
+
+def local_voice() -> LocalVoice:
+    return LocalVoice(settings().tts_url, take_gpu_for("tts"))
+
+
+def elevenlabs_voice() -> ElevenLabsVoice:
+    return ElevenLabsVoice(studio_settings().elevenlabs_api_key)
 
 
 def spending_guard() -> None:

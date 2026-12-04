@@ -10,7 +10,7 @@ from starlette.middleware.sessions import SessionMiddleware
 from app.config import APP_DIR, WORK_DIR, settings
 from app.controllers import (acervo, accounts, auth, categories, costs, creation_queue, dashboard, generations, growth,
                              media_providers, new_generation, outputs, plans, settings as settings_page, strategies,
-                             studies, thumbnails)
+                             studies, thumbnails, voice)
 from app.controllers.require_login import RequireLogin
 from app.controllers.require_tools import ToolsRequired
 from app.controllers.templates import templates
@@ -73,6 +73,7 @@ app.include_router(studies.router)
 app.include_router(growth.router)
 app.include_router(media_providers.router)
 app.include_router(settings_page.router)
+app.include_router(voice.router)
 
 
 @app.exception_handler(ToolsRequired)

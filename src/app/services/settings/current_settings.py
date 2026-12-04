@@ -11,6 +11,8 @@ CACHE_SECONDS = 30
 class StudioSettings(BaseModel):
     anthropic_api_key: str = ""
     youtube_api_key: str = ""
+    elevenlabs_api_key: str = ""
+    elevenlabs_voice_id: str = ""
     webdav_url: str = ""
     webdav_user: str = ""
     webdav_password: str = ""

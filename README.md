@@ -182,6 +182,11 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
   escolhidos pelo hardware de cada host (`CUTOUT_MODEL=auto`), e a tela de Configurações mostra a escolha. As imagens entram
   colando (Ctrl+V), arrastando ou escolhendo o arquivo e ficam no S3, em `thumbnails/channels/<conta>/`. Os modelos
   de estilo trazem no corpo as fontes da pesquisa que embasa as regras (`evidence: pesquisado`, com a data).
+- **Teste de voz:** no menu **Voz**, o mesmo texto narrado pelo Qwen3-TTS local (Apache 2.0, na GPU, sem custo) e
+  pela ElevenLabs Flash v2.5 (API, US$ 0,05 por mil caracteres, somado aos custos do mês), lado a lado, para escolher
+  pelo ouvido a voz dos algoritmos narrados. A voz local é criada por uma descrição ("narrador grave e caloroso") ou
+  clonada de um áudio de referência de 5 a 15 s; a da ElevenLabs usa a chave e o ID de voz das Configurações. O
+  pedido vai para a fila (urgente) e a página atualiza sozinha.
 - **Gasto do mês:** o menu do usuário (o avatar no canto do menu do topo) mostra o ícone do Claude e quanto o studio
   gastou com ele desde o dia 1 do mês (no fuso de `TZ`), somando o custo de cada chamada registrada (tokens e buscas).
   Atualiza sozinho a cada minuto. Gastos feitos com a mesma chave fora do studio não entram.
@@ -226,7 +231,7 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
   roda na hora. Só envia o que é novo ou mudou (tamanho e ETag), cada arquivo com nome `.partial` até terminar, e
   retoma de onde parou se o servidor desligar no meio. O que sai do studio também sai da cópia (o histórico fica
   com o Nextcloud), mas nada é apagado se a listagem do S3 falhar; três falhas seguidas param a rodada.
-- **Configurações:** chaves de APIs e contas (Anthropic, YouTube, WebDAV), idioma, país do criador e acervo,
+- **Configurações:** chaves de APIs e contas (Anthropic, ElevenLabs, YouTube, WebDAV), idioma, país do criador e acervo,
   guardados no banco. Os segredos ficam cifrados com o `SECRET_KEY` e aparecem mascarados; testa a chave da Anthropic
   e o WebDAV. Um bloco recolhido mostra o que vem do `.env` desta máquina e se cada feature está ativa.
 - **Modelos por tarefa:** cada tarefa do Claude tem o seu modelo, com os recomendados do estudo de custos
@@ -391,6 +396,11 @@ carregado pelo `spandrel`. A geração usa o Z-Image-Turbo (Apache 2.0), também
 e offload do modelo: mediu 13 s por imagem de 1344 x 768 e 7,9 GB de pico na mesma placa. Os modelos (cerca de 45 GB,
 com os codificadores de texto Qwen2.5-VL e Qwen3) ficam no volume `imagegen_models`.
 
+A voz local (ferramenta `tts`) também só existe com GPU, a partir de 6 GB de VRAM. Usa o Qwen3-TTS 1.7B (Apache 2.0)
+em bf16, pelo pacote `qwen-tts`, sem flash-attn: mediu 4,5 GB de pico e cerca de 13 s para 10 s de fala numa RTX 5070
+(a primeira chamada leva mais de um minuto, com o download e a carga). Os modelos (VoiceDesign e Base, cerca de 9 GB)
+ficam no volume `tts_models`.
+
 **Um modelo por vez na GPU:** a fila do app roda um job por vez e, antes de chamar uma ferramenta de GPU, pede às
 outras que soltem o modelo (`POST /release`). Assim cada modelo tem a VRAM inteira, e só o que está trabalhando ocupa a
 placa.
@@ -430,6 +440,7 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
 | `CUTOUT_MODEL` | Modelo de recorte de pessoas do serviço: `auto` (pelo hardware) ou um modelo do `rembg` (`birefnet-portrait`, `birefnet-general-lite`, `isnet-general-use`, `u2net_human_seg`...) |
 | `CUTOUT_DEVICE` | `auto` (GPU se houver), `cuda` ou `cpu` |
 | `SEGMENT_URL` | Endereço da ferramenta `segment` (padrão `http://segment:8000`) |
+| `TTS_URL` | Endereço da ferramenta `tts` (padrão `http://tts:8000`) |
 | `IMAGEGEN_URL` | Endereço da ferramenta `imagegen` (padrão `http://imagegen:8000`) |
 | `SEGMENT_DEVICE` | Recorte de objetos: `auto` (GPU se houver), `cuda` ou `cpu` |
 | `WHISPER_COMPUTE_TYPE` | `auto` (pela tabela acima) ou um tipo do faster-whisper |
@@ -441,7 +452,7 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
 
 - **`compose.yaml`:** `db` (Postgres), `s3` (versitygw no modo `posix`), o app (`studio`), o `backup` e as
   ferramentas que rodam também sem GPU (`cutout`, `segment`, `video` e `download`).
-- **`compose.gpu.yaml`:** dá a GPU às ferramentas e sobe as que só existem com GPU (`transcribe` e `imagegen`), no
+- **`compose.gpu.yaml`:** dá a GPU às ferramentas e sobe as que só existem com GPU (`transcribe`, `imagegen` e `tts`), no
   formato do Docker (`deploy.resources`, driver `nvidia`). O `podman-compose` converte para CDI
   (`nvidia.com/gpu=all`). O app não usa a GPU.
 - **`tools/<capacidade>/`:** as ferramentas, um container por capacidade (transcrever, recortar...), cada um com o
@@ -470,6 +481,8 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
     recebe uma imagem e o nome do objeto (`query`, em inglês) e devolve o PNG transparente cortado nas bordas do
     objeto (com a caixa em `X-Box`). Responde 422 quando o objeto ocupa 80% da imagem ou mais (a imagem inteira já é
     o objeto) e 404 quando a máscara sai minúscula ou em pedaços (menos de 35% da caixa).
+  - **`tools/tts/`:** torch e `qwen-tts`. `POST /speak` recebe o texto, o idioma e a descrição da voz (VoiceDesign)
+    ou um áudio de referência com a transcrição (Base, clonagem) e devolve um WAV.
   - **`tools/imagegen/`:** torch (CUDA 13), diffusers 0.36 e Nunchaku 1.2.0. `POST /edit` recebe uma ou mais imagens
     e o pedido e devolve a imagem editada no tamanho da primeira; `POST /generate` gera uma imagem pelo prompt
     (largura e altura em múltiplos de 16, até 1536); `POST /upscale` amplia 4x (com a transparência,
@@ -619,6 +632,8 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
     `TranscriptionUnavailable`.
   - **`ai/cutout`:** cliente da ferramenta `cutout`. `RemoveBackground` pede a vez da GPU, manda a imagem e devolve a
     pessoa cortada nas bordas com a fração da imagem que ela ocupa.
+  - **`ai/tts`:** `LocalVoice` (cliente da ferramenta `tts`, pede a vez da GPU) e `ElevenLabsVoice` (API da
+    ElevenLabs, devolve o áudio, os caracteres e o custo). Sem a voz disponível, lançam `VoiceUnavailable`.
   - **`ai/imagegen`:** clientes da ferramenta `imagegen`: `EditImage`, `GenerateImage` e `UpscaleImage`, que pedem a vez da GPU.
     Com a ferramenta desligada ou fora do ar, lançam `ImagegenUnavailable`.
   - **`ai/segment`:** cliente da ferramenta `segment`. `SegmentObjects` pede a vez da GPU e devolve o objeto
@@ -642,6 +657,9 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   - **`services/tools`:** `FEATURES` diz de quais ferramentas cada feature precisa; `CheckToolsOnStartup` confere o
     `/health` delas na subida (com tentativas por até ~30 s) e guarda em `TOOLS_STATE` até reiniciar;
     `FindMissingTools` diz o que falta para uma feature.
+  - **`voice`:** o teste de voz: `RequestVoiceTest` guarda o áudio de referência no S3 (`voz-teste/<job>/`) e põe o
+    job `voice_test` na fila; `RunVoiceTest` gera cada voz pedida e grava o resultado no `payload` do job (o custo
+    da ElevenLabs entra em `llm_calls`); `ListVoiceTests` mostra os 10 últimos.
   - **`catalog`:** lê redes, estratégias e presets de legenda de `content/`.
   - **`settings`:** o catálogo das Configurações, lê (com cache) e grava no banco, cifrando os segredos, e copia do
     `.env` o que ainda não está lá.

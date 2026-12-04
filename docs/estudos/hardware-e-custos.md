@@ -82,7 +82,7 @@ cerca de R$ 0,007.
 | Fichas do acervo, classificações | **Claude Haiku 5.5** | US$ 0,0004 por ficha: um LLM local não compensa a VRAM que tiraria do Whisper e das thumbs |
 | Estudos e revisões de plano | **Claude Sonnet 5.5 pela Batch API** (rodam à noite) | Metade do preço; ninguém espera por eles. O suporte da busca na web dentro da Batch API está a confirmar na documentação |
 | Precedentes e caminhos do Crescimento | **Claude Opus 5.5** com buscas limitadas | É onde a IA mais precisa pensar (regra do projeto). Cortar custo limitando buscas e o tamanho das páginas lidas (`max_content_tokens`), não trocando de modelo |
-| Narração (algoritmos futuros) | **A decidir no teste:** Qwen3-TTS local (Apache 2.0, lê português) × ElevenLabs Flash | A voz é o que o público mais sente. Se a local não convencer, a API (~US$ 0,04 por minuto narrado) vira o caminho principal |
+| Narração (algoritmos futuros) | **A decidir no teste (página Voz):** Qwen3-TTS local (Apache 2.0, lê português; medido: 4,5 GB, ~13 s por 10 s de fala) × ElevenLabs Flash v2.5 (US$ 0,05 por mil caracteres, preço oficial de 12/2026) | A voz é o que o público mais sente. Se a local não convencer, a API (~US$ 0,04 por minuto narrado) vira o caminho principal |
 | Vídeo gerado por IA (futuro) | Fora deste estudo | O Wan 2.2 TI2V-5B cabe em 12 GB, mas leva minutos por clipe de 5 s; pede um estudo próprio, com os preços das APIs de vídeo |
 
 ### Quanto custa depois das mudanças (estimativa)

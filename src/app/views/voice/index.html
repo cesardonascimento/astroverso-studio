@@ -1,0 +1,64 @@
+{% extends "layout.html" %}
+{% from "macros.html" import icon, breadcrumb %}
+{% block title %}Teste de voz{% endblock %}
+{% block breadcrumb %}{{ breadcrumb([("Teste de voz", "")]) }}{% endblock %}
+{% block heading %}Teste de voz{% endblock %}
+{% block subtitle %}Ouça o mesmo texto na voz local e na da ElevenLabs para escolher a narração dos vídeos.{% endblock %}
+{% block content %}
+{% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+
+{% if tests %}
+<details class="mb-4" {% if tests | selectattr("pending") | list %}open{% endif %}>
+  <summary class="mb-3 fw-bold">Testes recentes ({{ tests | length }})</summary>
+  {% include "voice/_tests.html" %}
+</details>
+{% endif %}
+
+<form method="post" action="/voice" enctype="multipart/form-data" class="card">
+  <div class="card-body">
+    <div class="mb-4">
+      <label class="form-label" for="text">Texto</label>
+      <textarea class="form-control" id="text" name="text" rows="4" maxlength="2000" placeholder="ex.: Você sabia que a nota de cem reais esconde pelo menos sete segredos?">{{ form.text }}</textarea>
+      <div class="form-hint">Um trecho de narração como os dos vídeos, com pontuação: ela muda o ritmo da fala.</div>
+    </div>
+    <div class="row g-4 mb-4">
+      <div class="col-md-4">
+        <label class="form-label" for="language">Idioma</label>
+        <input class="form-control" id="language" name="language" value="{{ form.language }}">
+        <div class="form-hint">Código do idioma, como pt-BR.</div>
+      </div>
+      <div class="col-md-8">
+        <label class="form-label">Vozes</label>
+        {% for engine, label in engines.items() %}
+        <label class="form-check">
+          <input class="form-check-input" type="checkbox" name="engines" value="{{ engine }}" {% if engine in form.engines and available[engine] %}checked{% endif %} {% if not available[engine] %}disabled{% endif %}>
+          <span class="form-check-label">{{ label }}
+            {% if not available[engine] %}<span class="text-secondary small">· {% if engine == "local" %}a ferramenta de voz não está pronta (veja as Configurações){% else %}falta a chave ou a voz da ElevenLabs nas <a href="/settings">Configurações</a>{% endif %}</span>{% endif %}
+          </span>
+        </label>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="mb-4">
+      <label class="form-label" for="voice">Descrição da voz local</label>
+      <input class="form-control" id="voice" name="voice" value="{{ form.voice }}" placeholder="ex.: narrador brasileiro, voz grave e calorosa, ritmo animado de vídeo curto">
+      <div class="form-hint">O Qwen3-TTS cria a voz pela descrição (em português ou inglês). Com um áudio de referência, ela é ignorada e a voz do áudio é clonada.</div>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-6">
+        <label class="form-label" for="reference">Áudio de referência (opcional)</label>
+        <input class="form-control" type="file" id="reference" name="reference" accept="audio/*">
+        <div class="form-hint">De 5 a 15 segundos de fala limpa, sem música, para a voz local clonar. Use só a sua voz ou a de quem autorizou.</div>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label" for="reference_text">O que é dito no áudio</label>
+        <input class="form-control" id="reference_text" name="reference_text" value="{{ form.reference_text }}">
+        <div class="form-hint">A transcrição exata melhora a clonagem. Vazio, a voz é copiada só pelo timbre.</div>
+      </div>
+    </div>
+  </div>
+  <div class="card-footer d-flex justify-content-end gap-2">
+    <button class="btn btn-primary">{{ icon("microphone", "icon me-1") }}Gerar as vozes</button>
+  </div>
+</form>
+{% endblock %}

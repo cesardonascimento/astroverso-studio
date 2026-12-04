@@ -1,0 +1,7 @@
+fastapi>=0.165,<1
+uvicorn[standard]>=0.54,<1
+python-multipart>=0.0.34
+numpy>=2,<3
+soundfile>=0.13,<1
+qwen-tts>=0.1
+nvidia-ml-py>=12.570
