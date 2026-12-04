@@ -19,11 +19,13 @@ class BuildQuadrosMaterial:
 
     def execute(self, index: int, text: str, takes: list[dict], query: str,
                 fallback_background_key: str | None = None, label: str = "",
-                object_query: str = "", image_prompt: str = "") -> tuple[ThumbnailMaterial, str]:
+                object_query: str = "", image_prompt: str = "",
+                subject_key: str | None = None) -> tuple[ThumbnailMaterial, str]:
         frames = [read_image(take["frame_key"]) for take in takes]
         people = [self._person(take) for take in takes if take.get("person_key")]
         folder = thumbnail_dir(self.context.workspace, self.context.thumbnail.id) / f"fundo-{index}"
-        subject = ResolveMaterial(self.context.session, self.context.workspace).execute(query, folder)
+        subject = (ResolvedMaterial(read_image(subject_key), subject_key, "vídeo") if subject_key
+                   else ResolveMaterial(self.context.session, self.context.workspace).execute(query, folder))
         if subject is None and generating():
             subject = self._generate(query, image_prompt, folder)
         if subject is not None and object_query.strip() and tool_ready("segment"):

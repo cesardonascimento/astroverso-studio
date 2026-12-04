@@ -23,7 +23,8 @@ referência que mostra o visual que o canal quer (a última imagem).
      `ANTES | *DEPOIS*`).
    - **moments:** os tempos, em segundos, dos quadros com a pessoa na expressão mais forte e legível para essa
      variante (rosto visível, olhos abertos, emoção clara). Use os tempos das folhas de contato ou da transcrição.
-     Dê exatamente a quantidade de momentos pedida pela composição.
+     Dê exatamente a quantidade de momentos pedida pela composição. Todo momento precisa mostrar a pessoa: um close de
+     objeto, tela ou papel nunca entra aqui, e sim em `object_moment`.
    - **reason:** por que essa variante deve funcionar.
    - **background_query:** quando o pedido diz BUSCA NO ACERVO: sim, 2 ou 3 palavras para buscar no acervo uma
      imagem do objeto, cenário ou lugar do assunto. Senão, deixe vazio.
@@ -37,6 +38,10 @@ referência que mostra o visual que o canal quer (a última imagem).
    - **object_en:** quando o pedido diz RECORTE DO OBJETO: sim, o nome do objeto herói em inglês, de 1 a 3 palavras
      (ex.: `smartphone`, `burger`, `red sports car`), para o detector achar e recortar o objeto na imagem do acervo.
      Senão, deixe vazio.
+   - **object_moment:** o tempo, em segundos, de um quadro em que o próprio vídeo mostra bem o objeto, cenário ou lugar
+     do assunto dessa variante (o produto na mão, a tela, o lugar), grande e nítido, sem a pessoa na frente. Esse
+     quadro vira o fundo ou o objeto herói da thumb, antes do acervo e dos bancos de imagens: nada é mais fiel ao vídeo.
+     Use as folhas de contato e a transcrição; deixe vazio quando o vídeo não mostra o objeto com clareza.
    - **label:** o gráfico curto que o estilo pede (selo, rótulo em fita, contador ou faixa de telejornal), seguindo a
      regra de RÓTULO do pedido. Só o que for verdade no vídeo; vazio quando o estilo não pede ou nada cabe.
 3. Se houver thumb de referência, siga o visual dela (tom, tipo de texto, expressão), sem copiar o conteúdo.

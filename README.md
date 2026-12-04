@@ -168,7 +168,8 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
   canal; sem ele, um modelo de estilo, escolhido entre cards com a prévia renderizada de cada um), a thumb de
   referência (opcional, só para esse pedido), o título e as instruções. Na fila, o studio baixa o vídeo, transcreve o vídeo inteiro (legenda do YouTube ou Whisper), e o
   Claude vê folhas de contato do vídeo todo, a transcrição, o estilo e a referência para entender o assunto, o
-  sentimento e o gancho e propor 3 variantes (texto e momentos). Em volta de cada momento saem 5 quadros; os 3 mais
+  sentimento e o gancho e propor 3 variantes (texto, momentos da pessoa e, quando o vídeo mostra o objeto do
+  assunto, o momento dele, que vira o fundo ou o objeto herói antes do acervo e dos bancos de imagens). Em volta de cada momento saem 5 quadros; os 3 mais
   nítidos vão ao Claude, que escolhe o melhor. A pessoa é recortada, e cada variante é montada no tamanho da rede
   (3840x2160 no YouTube), com uma miniatura. A página mostra as etapas ao vivo, as 3 variantes para escolher e
   baixar, o que o Claude entendeu e o histórico; uma etapa que falhou pode ser tentada de novo. A identidade é
@@ -745,8 +746,10 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   composição busca uma imagem no acervo (`background: acervo`) e que gráfico leva (`label:`: selo, rótulo em fita,
   contador ou faixa de telejornal), que o Claude preenche por variante. O kit de gráficos fica em
   `lib/thumbnail/draw_label.py` (`LabelLayer`, inclusive o VS do confronto). Cada variante traz um briefing de cena
-  (`scene`: cenário, objeto, luz e cor), e o `ResolveMaterial` (`services/acervo/`) busca a imagem pedida em degraus:
-  o acervo e, sem nada lá, os bancos de mídia ativos, trazendo a imagem escolhida para o acervo (horizontais
+  (`scene`: cenário, objeto, luz e cor) e, quando o vídeo mostra bem o objeto, o momento dele (`object_moment`):
+  o `PickTakes` tira os quadros em volta, o Claude escolhe o melhor e diz se mostra mesmo a cena (`shows_subject`), e
+  esse quadro (`analysis["subjects"]`) é o primeiro degrau do material. Sem ele, o `ResolveMaterial`
+  (`services/acervo/`) busca a imagem pedida: o acervo e, sem nada lá, os bancos de mídia ativos, trazendo a imagem escolhida para o acervo (horizontais
   primeiro), para a próxima thumb já achar. Sem nada nos dois, e com **Gerar o material que faltar** ligado na
   Central, o `GenerateMaterial` gera a imagem com o Z-Image-Turbo pelo `image_prompt` que o Claude escreveu junto
   com o briefing (em inglês, sempre sem pessoas, texto nem logos) e grava no acervo em `gerado/<busca>/`, com o

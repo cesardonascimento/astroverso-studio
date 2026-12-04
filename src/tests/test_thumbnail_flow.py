@@ -399,6 +399,49 @@ def test_a_frame_without_a_person_is_not_cut_out(session, database_url, tmp_path
     assert takes[1][0]["person_key"] is not None
 
 
+def test_the_video_frame_of_the_object_becomes_the_material(session, database_url, tmp_path, claude_calls,
+                                                           monkeypatch):
+    from app.algorithms.thumbnails.shared.steps import pick_takes
+
+    analysis = {**ANALYSIS, "variants": [{**variant, "background_query": "nota", "scene": "close da nota"}
+                                         for variant in ANALYSIS["variants"]]}
+    analysis["variants"][0]["object_moment"] = 12.0
+    analysis["variants"][1]["object_moment"] = 14.0
+    claude_calls.analysis["value"] = analysis
+    prompts = []
+
+    class PicksTheObject(FakeClaude):
+        def execute(self, system, user, output, images=None):
+            if output is Picks:
+                prompts.append(user)
+                value = Picks.model_validate({"picks": [
+                    {"group": 4, "option": 1, "reason": "nota nítida"},
+                    {"group": 5, "option": 1, "reason": "não mostra", "shows_subject": False}]})
+                return StructuredResult(value, ClaudeUsage("claude-sonnet-5-5", 2000, 300, 10))
+            return super().execute(system, user, output, images)
+
+    monkeypatch.setattr(pick_takes, "thumbnail_generator", lambda: PicksTheObject(claude_calls, analysis))
+    searched = []
+
+    class NoMaterial:
+        def __init__(self, *args):
+            pass
+
+        def execute(self, query, folder):
+            searched.append(query)
+
+    monkeypatch.setattr("app.algorithms.thumbnails.quadros.build_material.ResolveMaterial", NoMaterial)
+    thumbnail = CreateThumbnail(session).execute(youtube_request())
+    session.commit()
+    run_thumbnail_jobs(session, database_url, tmp_path / "work", thumbnail.id)
+    thumbnail = session.get(Thumbnail, thumbnail.id)
+    assert thumbnail.state == ThumbnailState.READY, thumbnail.last_error
+    subjects = thumbnail.analysis["subjects"]
+    assert "objetos/0" in subjects[0] and subjects[1] is None and subjects[2] is None
+    assert "G4: OBJETO" in prompts[0] and "cena: close da nota" in prompts[0]
+    assert thumbnail.version.variants[0]["background"] == subjects[0] and searched == ["nota", "nota"]
+
+
 def test_a_face_from_the_channel_bank_can_be_picked(client, session, database_url, claude_calls, s3_acervo, tmp_path,
                                                     monkeypatch):
     from app.algorithms.thumbnails.shared.steps import pick_takes

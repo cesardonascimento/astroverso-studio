@@ -25,3 +25,7 @@ def store_image(image: Image.Image, key: str, image_format: str = "JPEG") -> str
     image.save(buffer, image_format, **({"quality": 92} if image_format == "JPEG" else {}))
     buffer.seek(0)
     return upload_file().execute(buffer, key, "image/jpeg" if image_format == "JPEG" else "image/png")
+
+
+def item_at(items: list, index: int):
+    return items[index] if 0 <= index < len(items) else None

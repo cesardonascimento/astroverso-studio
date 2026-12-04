@@ -21,6 +21,7 @@ class VariantPlan(BaseModel):
     scene: str = ""
     object_en: str = ""
     image_prompt: str = ""
+    object_moment: float | None = None
 
 
 class VideoAnalysis(BaseModel):
@@ -51,5 +52,7 @@ class AnalyzeVideo(ThumbnailStep):
         for variant in variants:
             variant.object_en = variant.object_en if style.layout.get("object_cutout") else ""
             variant.moments = fit_moments(variant.moments, moments_needed(style.composition), duration)
+            if variant.object_moment is not None:
+                variant.object_moment = fit_moments([variant.object_moment], 1, duration)[0]
         thumbnail.analysis = {**analysis.model_dump(), "variants": [variant.model_dump() for variant in variants]}
         return analysis.hook

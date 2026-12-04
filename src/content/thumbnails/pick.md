@@ -18,4 +18,9 @@ Em **has_person**, diga se a opção escolhida mostra uma pessoa de verdade (ros
 close de objeto, mão, tela ou papel, ou um rosto impresso numa nota ou foto, não conta: responda false, e a thumb sai
 sem o recorte de pessoa naquele quadro, em vez de recortar o objeto como se fosse alguém.
 
+Alguns grupos são de **objeto**: quadros em que o vídeo mostra o objeto ou cenário da variante, descrito na cena.
+Neles, escolha a opção mais nítida, com o objeto grande, inteiro e reconhecível, sem a pessoa cobrindo. Em
+**shows_subject**, diga se a opção escolhida mostra mesmo o que a cena pede; responda false quando nenhuma mostra, e a
+thumb busca o material em outro lugar. Em grupos de objeto, has_person não importa.
+
 Responda em português, com uma escolha por grupo.

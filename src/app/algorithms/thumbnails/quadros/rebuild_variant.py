@@ -6,7 +6,7 @@ from app.algorithms.thumbnails.quadros.build_material import BuildQuadrosMateria
 from app.algorithms.thumbnails.quadros.layout import QuadrosLayout
 from app.algorithms.thumbnails.shared import CutoutPeople, ResolveLook
 from app.algorithms.thumbnails.shared.cutout_take import CutoutTake
-from app.algorithms.thumbnails.shared.files import thumbnail_dir
+from app.algorithms.thumbnails.shared.files import item_at, thumbnail_dir
 from app.algorithms.thumbnails.shared.render_variant import RenderVariant
 from app.algorithms.thumbnails.shared.save_version import SaveVersion
 from app.algorithms.thumbnails.shared.sharpest_frames import SharpestFrames
@@ -37,16 +37,18 @@ class RebuildVariant:
                 cutter = cutter or CutoutTake(CutoutPeople(remove_background()))
                 updated = cutter.execute(updated)
             takes.append(updated)
+        subject = None
         if query is None:
             plans = thumbnail.analysis.get("variants") or []
             query = plans[index].get("background_query", "") if index < len(plans) else ""
+            subject = item_at(thumbnail.analysis.get("subjects") or [], index)
         backgrounds = thumbnail.analysis.get("backgrounds") or []
         fallback = backgrounds[index] if index < len(backgrounds) else None
         label = (extra or {}).get("label", variant.get("label", ""))
         object_query = (extra or {}).get("object_en", variant.get("object_en", ""))
         image_prompt = (extra or {}).get("image_prompt", variant.get("image_prompt", ""))
         material, background = BuildQuadrosMaterial(self.context).execute(index, text, takes, query, fallback, label,
-                                                                          object_query, image_prompt)
+                                                                          object_query, image_prompt, subject)
         rebuilt = {**variant, **(extra or {}), "text": text, "takes": takes, "background": background}
         variants[index] = RenderVariant().execute(thumbnail, number, index, ResolveLook().execute(thumbnail.look),
                                                   QuadrosLayout(), material, rebuilt)

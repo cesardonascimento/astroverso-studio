@@ -28,6 +28,7 @@ class Pick(BaseModel):
     option: int
     reason: str
     has_person: bool = True
+    shows_subject: bool = True
 
 
 class Picks(BaseModel):
@@ -50,12 +51,25 @@ class PickTakes(ThumbnailStep):
                 options = SharpestFrames().execute(video, folder / f"{variant_index}-{moment_index}", moment, duration)
                 groups.append({"variant": variant_index, "text": variant["text"], "frames": len(options),
                                "options": options + [(moment, face.file) for face in faces]})
+        for variant_index, variant in enumerate(thumbnail.analysis["variants"]):
+            if variant.get("object_moment") is None:
+                continue
+            options = SharpestFrames().execute(video, folder / f"{variant_index}-objeto",
+                                               float(variant["object_moment"]), duration)
+            groups.append({"variant": variant_index, "text": variant["text"], "frames": len(options),
+                           "options": options, "scene": variant.get("scene") or variant.get("background_query", "")})
         self.faces = faces
         picks = self._ask(context, groups)
         takes = [[] for _ in thumbnail.analysis["variants"]]
+        subjects = [None for _ in thumbnail.analysis["variants"]]
         for number, group in enumerate(groups, start=1):
             pick = picks.get(number)
             option = pick.option - 1 if pick else 0
+            if "scene" in group:
+                if pick is None or pick.shows_subject:
+                    options = StoreTakeOptions().execute(thumbnail.id, f"objetos/{group['variant']}", group["options"])
+                    subjects[group["variant"]] = options[option]["frame_key"]
+                continue
             variant_takes = takes[group["variant"]]
             prefix = f"takes/{group['variant']}-{len(variant_takes)}"
             options = StoreTakeOptions().execute(thumbnail.id, prefix, group["options"])
@@ -66,7 +80,8 @@ class PickTakes(ThumbnailStep):
                                   "face": faces[face].path if face is not None else None})
         backgrounds = [self._background(context, video, variant_takes, duration, index)
                       for index, variant_takes in enumerate(takes)]
-        thumbnail.analysis = {**thumbnail.analysis, "takes": takes, "backgrounds": backgrounds}
+        thumbnail.analysis = {**thumbnail.analysis, "takes": takes, "backgrounds": backgrounds,
+                              "subjects": subjects}
         return f"{len(groups)} quadro(s) escolhido(s)"
 
     def _background(self, context: ThumbnailContext, video: Path, variant_takes: list[dict], duration: float,
@@ -89,7 +104,11 @@ class PickTakes(ThumbnailStep):
             extra = len(group["options"]) - group["frames"]
             bank = (f"; as opções {group['frames'] + 1} a {len(group['options'])} são fotos posadas do banco de "
                     f"rostos do canal") if extra else ""
-            lines.append(f"G{number}: variante com o texto \"{group['text']}\", {len(group['options'])} opções{bank}")
+            if "scene" in group:
+                lines.append(f"G{number}: OBJETO da variante com o texto \"{group['text']}\", cena: {group['scene']}; "
+                             f"{len(group['options'])} opções")
+            else:
+                lines.append(f"G{number}: variante com o texto \"{group['text']}\", {len(group['options'])} opções{bank}")
             for option, (_, frame) in enumerate(group["options"], start=1):
                 buffer = BytesIO()
                 LabelImage().execute(Image.open(frame), f"G{number} O{option}").save(buffer, "JPEG", quality=85)
