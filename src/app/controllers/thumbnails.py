@@ -62,11 +62,11 @@ def edit(request: Request, account_id: int, session: DatabaseSession, use_sugges
 def save(request: Request, account_id: int, session: DatabaseSession, style: str = Form(""), font: str = Form(""),
          text_color: str = Form(""), highlight_color: str = Form(""), accent_color: str = Form(""),
          logo_position: str = Form("inferior-direito"), notes: str = Form(""), logo: UploadFile | None = None,
-         reference: UploadFile | None = None, removed: list[str] = Form([])):
+         reference: UploadFile | None = None, removed: list[str] = Form([]), faces_folder: str = Form("")):
     account = load(session, account_id)
     uploads = {"logo": image_upload(logo), "reference": image_upload(reference)}
     form = ChannelStyleForm(style, font, text_color, highlight_color, accent_color, logo_position, notes,
-                            {kind: image for kind, image in uploads.items() if image}, removed)
+                            {kind: image for kind, image in uploads.items() if image}, removed, faces_folder)
     try:
         SaveChannelStyle(session).execute(account_id, form)
     except InvalidChannelStyle as error:

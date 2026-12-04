@@ -33,6 +33,7 @@ class ChannelStyleForm:
     notes: str = ""
     images: dict[str, ImageUpload] = field(default_factory=dict)
     removed: list[str] = field(default_factory=list)
+    faces_folder: str = ""
 
 
 def image_extension(image: ImageUpload) -> str:

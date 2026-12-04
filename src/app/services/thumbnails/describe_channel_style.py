@@ -36,7 +36,7 @@ class DescribeChannelStyle:
                                 highlight_color=values.get("highlight_color", ""),
                                 accent_color=values.get("accent_color", ""),
                                 logo_position=values.get("logo_position", "inferior-direito"),
-                                notes=values.get("notes", ""))
+                                notes=values.get("notes", ""), faces_folder=values.get("faces_folder", ""))
         return ChannelStyle(enabled=self._enabled(account.network), style=style, form=form,
                             logo_position_label=LOGO_POSITIONS.get(form.logo_position, ""),
                             has_logo=bool(saved.get("logo_key")), has_reference=bool(saved.get("reference_key")),

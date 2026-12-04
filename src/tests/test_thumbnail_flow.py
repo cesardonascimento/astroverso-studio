@@ -1,4 +1,5 @@
 import io
+import re
 import shutil
 import uuid
 
@@ -396,3 +397,43 @@ def test_a_frame_without_a_person_is_not_cut_out(session, database_url, tmp_path
     assert thumbnail.state == ThumbnailState.READY
     assert takes[0][0]["person_key"] is None and not takes[0][0]["has_person"]
     assert takes[1][0]["person_key"] is not None
+
+
+def test_a_face_from_the_channel_bank_can_be_picked(client, session, database_url, claude_calls, s3_acervo, tmp_path,
+                                                    monkeypatch):
+    from app.algorithms.thumbnails.shared.steps import pick_takes
+    from app.models import MediaItem, MediaState
+    from app.services.acervo.acervo_path import join, open_storage
+
+    response = client.post("/accounts", data={"network": "youtube", "name": "Canal", "markets": ["BR"]},
+                           follow_redirects=False)
+    account_id = int(response.headers["location"].rsplit("/", 1)[1])
+    client.post(f"/accounts/{account_id}/thumbnails", data={"style": "rosto-texto", "faces_folder": " rostos/canal/ "})
+    assert session.get(Account, account_id).thumbnail_style["faces_folder"] == "rostos/canal"
+    photo = tmp_path / "espanto.jpg"
+    Image.new("RGB", (800, 600), "#336699").save(photo)
+    storage = open_storage()
+    storage.upload_file.execute(photo, join(storage.root, "rostos/canal/espanto.jpg"), "image/jpeg")
+    session.add(MediaItem(path="rostos/canal/espanto.jpg", kind="image", state=MediaState.DONE, title="Espanto",
+                          description="", tags=[], width=800, height=600, size=photo.stat().st_size))
+    session.commit()
+    asked = []
+
+    class PicksTheFace(FakeClaude):
+        def execute(self, system, user, output, images=None):
+            if output is Picks:
+                asked.append(user)
+                options = int(re.search(r"G1: [^\n]*?, (\d+) opções", user).group(1))
+                value = Picks.model_validate({"picks": [{"group": 1, "option": options, "reason": "espanto"}]})
+                return StructuredResult(value, ClaudeUsage("claude-sonnet-5-5", 2000, 300, 10))
+            return super().execute(system, user, output, images)
+
+    monkeypatch.setattr(pick_takes, "thumbnail_generator", lambda: PicksTheFace(claude_calls, ANALYSIS))
+    thumbnail = CreateThumbnail(session).execute(youtube_request(account_id=account_id, style=""))
+    session.commit()
+    run_thumbnail_jobs(session, database_url, tmp_path / "work", thumbnail.id)
+    thumbnail = session.get(Thumbnail, thumbnail.id)
+    takes = thumbnail.analysis["takes"]
+    assert thumbnail.state == ThumbnailState.READY, thumbnail.last_error
+    assert "banco de rostos" in asked[0] and "foto 1: Espanto" in asked[0]
+    assert takes[0][0]["face"] == "rostos/canal/espanto.jpg" and takes[1][0]["face"] is None

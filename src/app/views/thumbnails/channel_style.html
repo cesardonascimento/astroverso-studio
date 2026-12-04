@@ -80,6 +80,11 @@
       {{ image_field("reference", "/accounts/%d/thumbnails/reference" % account.id if channel.has_reference else "", "Uma thumb que inspira o estilo do canal. O Claude a usa como referência visual ao criar as thumbs, e a pessoa dela, recortada, aparece na prévia.") }}
     </div>
     <div class="col-12">
+      <label class="form-label" for="faces_folder">Banco de rostos (pasta do acervo)</label>
+      <input class="form-control" id="faces_folder" name="faces_folder" value="{{ form.faces_folder }}" placeholder="ex.: rostos/meu-canal">
+      <div class="form-hint">Fotos posadas de quem aparece no canal, nítidas e bem iluminadas, uma expressão por foto (espanto, ceticismo, preocupação, alegria...). Elas entram como opções ao lado dos quadros do vídeo, e o Claude escolhe a melhor para cada variante. A ficha de cada foto (feita sozinha no acervo) diz a expressão.</div>
+    </div>
+    <div class="col-12">
       <label class="form-label" for="notes">Notas do estilo</label>
       <textarea class="form-control" id="notes" name="notes" rows="4" placeholder="ex.: sempre uma pergunta no texto, nada de emoji, fundo escuro">{{ form.notes }}</textarea>
       <div class="form-hint">Regras do canal que o Claude segue em todas as thumbs.</div>

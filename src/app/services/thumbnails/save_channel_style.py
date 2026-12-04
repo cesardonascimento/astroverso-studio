@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 from app.dependencies import delete_object, upload_file
 from app.models import Account
 from app.services.accounts import GetAccount
+from app.services.acervo.acervo_path import InvalidAcervoItem, clean_path
 from app.services.catalog import GetNetwork, GetThumbnailFont, GetThumbnailStyle
 from app.services.thumbnails.channel_style import (CHANNEL_IMAGES, LOGO_POSITIONS, ChannelStyleForm, ImageUpload,
                                                    InvalidChannelStyle, channel_image_key, image_extension)
@@ -35,6 +36,7 @@ class SaveChannelStyle:
             elif kind in form.removed and saved.get(f"{kind}_key"):
                 delete_object().execute(saved.pop(f"{kind}_key"))
         saved.update(style=style.id, font=font, logo_position=form.logo_position, notes=form.notes.strip(),
+                     faces_folder=self._folder(form.faces_folder),
                      text_color=self._color(form.text_color, style.text_color, "do texto"),
                      highlight_color=self._color(form.highlight_color, style.highlight_color, "de realce"),
                      accent_color=self._color(form.accent_color, style.accent_color, "de destaque"))
@@ -72,3 +74,11 @@ class SaveChannelStyle:
         if previous and previous != key:
             delete_object().execute(previous)
         return key
+
+    def _folder(self, folder: str) -> str:
+        if not folder.strip():
+            return ""
+        try:
+            return clean_path(folder)
+        except InvalidAcervoItem as error:
+            raise InvalidChannelStyle(f"pasta do banco de rostos inválida: {error}") from error

@@ -10,6 +10,7 @@ from app.algorithms.thumbnails.shared.files import store_image, thumbnail_dir, t
 from app.algorithms.thumbnails.shared.sharpest_frames import SharpestFrames
 from app.algorithms.thumbnails.shared.steps.fetch_source import LocalVideo
 from app.algorithms.thumbnails.shared.store_take_options import StoreTakeOptions
+from app.services.acervo.list_faces import ListFaces
 from app.config import CONTENT_DIR
 from app.dependencies import thumbnail_generator
 from app.lib.content import ReadMarkdown
@@ -42,11 +43,14 @@ class PickTakes(ThumbnailStep):
         video = LocalVideo().execute(context)
         duration = float(thumbnail.source.get("duration_s") or 0)
         folder = thumbnail_dir(context.workspace, thumbnail.id) / "candidatos"
+        faces = ListFaces(context.session).execute(thumbnail.look.get("faces_folder", ""), folder / "rostos")
         groups = []
         for variant_index, variant in enumerate(thumbnail.analysis["variants"]):
             for moment_index, moment in enumerate(variant["moments"]):
                 options = SharpestFrames().execute(video, folder / f"{variant_index}-{moment_index}", moment, duration)
-                groups.append({"variant": variant_index, "text": variant["text"], "options": options})
+                groups.append({"variant": variant_index, "text": variant["text"], "frames": len(options),
+                               "options": options + [(moment, face.file) for face in faces]})
+        self.faces = faces
         picks = self._ask(context, groups)
         takes = [[] for _ in thumbnail.analysis["variants"]]
         for number, group in enumerate(groups, start=1):
@@ -55,9 +59,11 @@ class PickTakes(ThumbnailStep):
             variant_takes = takes[group["variant"]]
             prefix = f"takes/{group['variant']}-{len(variant_takes)}"
             options = StoreTakeOptions().execute(thumbnail.id, prefix, group["options"])
+            face = option - group["frames"] if option >= group["frames"] else None
             variant_takes.append({"time": options[option]["time"], "frame_key": options[option]["frame_key"],
                                   "reason": pick.reason if pick else "", "option": option, "options": options,
-                                  "has_person": pick.has_person if pick else True})
+                                  "has_person": pick.has_person if pick else True,
+                                  "face": faces[face].path if face is not None else None})
         backgrounds = [self._background(context, video, variant_takes, duration, index)
                       for index, variant_takes in enumerate(takes)]
         thumbnail.analysis = {**thumbnail.analysis, "takes": takes, "backgrounds": backgrounds}
@@ -80,11 +86,17 @@ class PickTakes(ThumbnailStep):
     def _ask(self, context: ThumbnailContext, groups: list[dict]) -> dict[int, Pick]:
         images, lines = [], []
         for number, group in enumerate(groups, start=1):
-            lines.append(f"G{number}: variante com o texto \"{group['text']}\", {len(group['options'])} opções")
+            extra = len(group["options"]) - group["frames"]
+            bank = (f"; as opções {group['frames'] + 1} a {len(group['options'])} são fotos posadas do banco de "
+                    f"rostos do canal") if extra else ""
+            lines.append(f"G{number}: variante com o texto \"{group['text']}\", {len(group['options'])} opções{bank}")
             for option, (_, frame) in enumerate(group["options"], start=1):
                 buffer = BytesIO()
                 LabelImage().execute(Image.open(frame), f"G{number} O{option}").save(buffer, "JPEG", quality=85)
                 images.append(ImageInput(buffer.getvalue()))
+        if self.faces:
+            lines.append("FICHAS DO BANCO DE ROSTOS: " + "; ".join(
+                f"foto {number}: {face.description or 'sem ficha'}" for number, face in enumerate(self.faces, start=1)))
         prompt = ReadMarkdown().execute(CONTENT_DIR / "thumbnails" / "pick.md").body
         result = thumbnail_generator().execute(prompt, "GRUPOS:\n" + "\n".join(lines), Picks, images=images)
         RecordLlmCall(context.session).execute(None, self.name, result.usage, thumbnail=context.thumbnail)
