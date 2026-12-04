@@ -4,6 +4,7 @@ description: A imagem dividida em duas metades que contrastam, com uma seta ou u
 algorithms: [quadros]
 font: Bebas Neue
 composition: antes-depois
+text: optional
 evidence: pesquisado
 person_side: center
 person_scale: 0.85

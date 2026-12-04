@@ -16,13 +16,15 @@ Refaça a variante atendendo ao pedido e mantendo o que ele não pede para mudar
   informa: prefira uma fala forte dita de verdade na transcrição, entre aspas, a um resumo frio do assunto, ou uma
   acusação, confissão, pergunta sem resposta ou revelação que só o vídeo explica. Pontuação de impacto (`!`, `?`,
   `...`) é bem-vinda quando reforça o tom. Marque a palavra de destaque entre asteriscos (`*palavra*`). Na
-  composição antes e depois, separe o rótulo de cada metade com `|` (ex.: `ANTES | *DEPOIS*`). Se o pedido não fala
-  do texto, repita o texto atual.
+  composições antes e depois e confronto, separe o rótulo de cada metade com `|` (ex.: `ANTES | *DEPOIS*`). Siga a
+  regra de TEXTO do estilo: pode ficar vazio quando ela permite. Se o pedido não fala do texto, repita o texto atual.
 - **moments:** os tempos, em segundos, dos quadros com a pessoa na expressão mais forte e legível para o pedido
   (rosto visível, olhos abertos, emoção clara). Use os tempos das folhas de contato ou da transcrição. Dê a mesma
   quantidade de momentos da variante atual. Se o pedido não fala do quadro, repita os momentos atuais.
 - **reason:** o que mudou e por que deve funcionar melhor.
-- **background_query:** só na composição montagem: 2 ou 3 palavras para buscar no acervo uma imagem do objeto ou
-  lugar do assunto. Nas outras, deixe vazio.
+- **background_query:** quando o pedido diz BUSCA NO ACERVO: sim, 2 ou 3 palavras para buscar no acervo uma imagem
+  do objeto, cenário ou lugar do assunto. Senão, deixe vazio.
+- **label:** o gráfico curto do estilo (selo, rótulo em fita, contador ou faixa), pela regra de RÓTULO. Se o pedido não
+  fala dele, repita o rótulo atual.
 
 Responda em português, com o texto da thumb no idioma do vídeo.

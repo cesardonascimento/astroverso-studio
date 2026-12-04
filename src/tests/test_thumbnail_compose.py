@@ -71,3 +71,21 @@ def test_quadros_uses_real_frames_when_there_are_some():
     frame = Image.new("RGB", (1920, 1080), "#00AA00")
     layers = THUMBNAIL_ALGORITHMS["quadros"].layout().execute(look_for(style), ThumbnailMaterial("oi", frames=[frame]))
     assert layers[0].image is frame and layers[0].blur > 0
+
+
+def test_graphics_kit_draws_every_label_inside_its_box():
+    from app.lib.thumbnail import LabelLayer
+
+    for kind in ("badge", "tape", "counter", "news", "vs"):
+        layer = LabelLayer(kind, "DIA 201" if kind != "vs" else "VS", FONT, Box(0.1, 0.1, 0.5, 0.2), tag="URGENTE")
+        image = ComposeThumbnail().execute(Canvas(640, 360, "#000000"), [layer])
+        assert image.getbbox() is not None
+        assert image.crop((0, 0, 640, 20)).getextrema() == ((0, 0), (0, 0), (0, 0)) or kind == "tape"
+    empty = ComposeThumbnail().execute(Canvas(64, 36), [LabelLayer("badge", " ", FONT, FULL)])
+    assert empty.getextrema() == ((0, 0), (0, 0), (0, 0))
+
+
+def test_highlight_survives_punctuation_after_the_star():
+    style = next(style for style in ListThumbnailStyles().execute() if style.id == "rosto-texto")
+    layer = BuildHeadline().execute(look_for(style), "vale *isso*?", Box(0, 0, 0.5, 1))
+    assert (layer.words, layer.highlighted) == (["VALE", "ISSO?"], {1})

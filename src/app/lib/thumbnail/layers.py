@@ -67,3 +67,17 @@ class ShapeLayer:
     color: str
     width: float = 0.012
     direction: str = "right"
+
+
+@dataclass
+class LabelLayer:
+    kind: str
+    text: str
+    font: Path
+    box: Box
+    fill: str = "#E62117"
+    color: str = "#FFFFFF"
+    tag: str = ""
+    tag_fill: str = "#FFFFFF"
+    tag_color: str = "#000000"
+    align: str = "center"

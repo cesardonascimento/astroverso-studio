@@ -4,6 +4,8 @@ description: A pessoa recortada sobre um fundo montado com o objeto ou o lugar d
 algorithms: [quadros]
 font: Archivo Black
 composition: montagem
+text: optional
+label: tape
 evidence: pesquisado
 person_side: left
 person_scale: 0.9

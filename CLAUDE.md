@@ -346,7 +346,6 @@ descrito e aprovado antes de implementar. Os detalhes estão em `docs/estudos/ha
 - **Decisão do usuário:** o studio tem prioridade sobre um jogo aberto. Sem VRAM livre, o job espera na fila e tenta
   de novo; nunca troca para um modelo pior nem força a carga. As gerações devem rodar à noite, com o PC ocioso.
 
-16. Thumbs fase 1: kit de gráficos e 4 estilos novos, com variantes sem texto.
 17. Briefing de cena e resolvedor de materiais (acervo, depois bancos).
 18. Recorte de objetos (Florence-2 + SAM 2), numa ferramenta.
 19. Acabamento determinístico e checagens de legibilidade.

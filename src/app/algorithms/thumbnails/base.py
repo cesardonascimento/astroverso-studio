@@ -17,6 +17,7 @@ class ThumbnailMaterial:
     people: list[Image.Image] = field(default_factory=list)
     frames: list[Image.Image] = field(default_factory=list)
     background_source: str = ""
+    label: str = ""
 
 
 class ThumbnailLayout:

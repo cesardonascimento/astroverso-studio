@@ -13,5 +13,6 @@ class FaceAndText:
         layers = BuildBackground().execute(look, material.frames[0] if material.frames else None)
         if material.people:
             layers.append(BuildPerson().execute(look, material.people[0], HALVES[person_side], person_side))
-        layers.append(BuildHeadline().execute(look, material.text, TEXT_AREAS[text_side], align=text_side))
+        if material.text.strip():
+            layers.append(BuildHeadline().execute(look, material.text, TEXT_AREAS[text_side], align=text_side))
         return layers + BuildLogo().execute(look)

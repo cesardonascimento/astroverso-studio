@@ -2,7 +2,7 @@ from pydantic import BaseModel
 
 from app.algorithms.base import StepFailed
 from app.algorithms.thumbnails.base import ThumbnailContext, ThumbnailStep
-from app.algorithms.thumbnails.shared.brief_video import BriefVideo, fit_moments, moments_needed
+from app.algorithms.thumbnails.shared.brief_video import BriefVideo, fit_moments, moments_needed, text_mode
 from app.config import CONTENT_DIR
 from app.dependencies import thumbnail_generator
 from app.lib.content import ReadMarkdown
@@ -17,6 +17,7 @@ class VariantPlan(BaseModel):
     moments: list[float]
     reason: str
     background_query: str
+    label: str = ""
 
 
 class VideoAnalysis(BaseModel):
@@ -39,7 +40,9 @@ class AnalyzeVideo(ThumbnailStep):
         result = thumbnail_generator().execute(prompt, brief.text, VideoAnalysis, images=brief.images)
         RecordLlmCall(context.session).execute(None, self.name, result.usage, thumbnail=thumbnail)
         analysis = result.value
-        variants = [variant for variant in analysis.variants if variant.text.strip() and variant.moments][:VARIANTS]
+        needs_text = text_mode(style) == "required"
+        variants = [variant for variant in analysis.variants
+                    if variant.moments and (variant.text.strip() or not needs_text)][:VARIANTS]
         if not variants:
             raise StepFailed("o Claude não propôs nenhuma variante")
         for variant in variants:

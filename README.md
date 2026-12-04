@@ -155,7 +155,8 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
     catálogo), prazos e metas, e diz o que mudou com os números que motivaram. Nicho, mercado e linha editorial
     ficam; a versão anterior vai para o histórico.
 - **Identidade das thumbs:** cada canal do YouTube (as redes com `thumbnail.md`) tem um estilo de thumb que todos
-  os vídeos dele seguem: um modelo do catálogo (rosto e texto, antes e depois, montagem), a fonte, as cores do texto,
+  os vídeos dele seguem: um modelo do catálogo (rosto e texto, antes e depois, montagem, objeto herói, confronto,
+  explicador e cena encenada, tirados do estudo `docs/estudos/thumbs-dos-grandes-canais.md`), a fonte, as cores do texto,
   de realce e de destaque, o logo ou selo com a posição, uma thumb de referência que serve de inspiração e as notas do
   estilo. O card do canal mostra a prévia renderizada com um texto de exemplo, sem custo: com a pessoa da thumb de
   referência, recortada na fila, ou com uma silhueta. **Pesquisar o estilo** pede ao Claude, com busca na web, as
@@ -689,7 +690,11 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   `CutoutTakes`. O `PickTakes` também escolhe, pra toda variante de um só momento, um quadro distante do vídeo pra
   servir de fundo desfocado, sem repetir o quadro de onde a pessoa foi recortada. O `quadros` usa as cinco e termina
   com `ComposeVariants`, que monta com quadros do vídeo (ou uma imagem do acervo como fundo na montagem — só então a
-  seta de destaque aparece, apontando pra ela), com uma classe por composição em `quadros/compositions/`. As etapas de
+  seta de destaque aparece, apontando pra ela), com uma classe por composição em `quadros/compositions/`. O estilo diz
+  se o texto é obrigatório, opcional (pelo menos uma das 3 variantes sai sem texto) ou nenhum (`text:`), se a
+  composição busca uma imagem no acervo (`background: acervo`) e que gráfico leva (`label:`: selo, rótulo em fita,
+  contador ou faixa de telejornal), que o Claude preenche por variante. O kit de gráficos fica em
+  `lib/thumbnail/draw_label.py` (`LabelLayer`, inclusive o VS do confronto). As etapas de
   revisão ficam em `revisions`, fora da sequência, e usam o `RebuildVariant` para montar só uma variante numa versão
   nova: a `edit` (`EditVariant`) aplica o texto e os quadros escolhidos à mão; a `revise` (`ReviseVariant`) pede o
   novo plano ao Claude.

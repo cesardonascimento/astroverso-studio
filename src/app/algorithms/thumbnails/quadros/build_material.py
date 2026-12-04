@@ -11,7 +11,7 @@ class BuildQuadrosMaterial:
         self.context = context
 
     def execute(self, index: int, text: str, takes: list[dict], query: str,
-                fallback_background_key: str | None = None) -> tuple[ThumbnailMaterial, str]:
+                fallback_background_key: str | None = None, label: str = "") -> tuple[ThumbnailMaterial, str]:
         frames = [read_image(take["frame_key"]) for take in takes]
         people = [read_image(take["person_key"]) for take in takes if take.get("person_key")]
         subject, subject_path = self._background(query, index)
@@ -23,7 +23,7 @@ class BuildQuadrosMaterial:
         else:
             background, background_path, background_source = None, "", ""
         material = ThumbnailMaterial(text=text, people=people, frames=[background] if background else frames,
-                                     background_source=background_source)
+                                     background_source=background_source, label=label)
         return material, background_path
 
     def _background(self, query: str, index: int) -> tuple[Image.Image | None, str]:

@@ -12,19 +12,23 @@ referência que mostra o visual que o canal quer (a última imagem).
 1. Entenda do que o vídeo trata, o sentimento dominante e o gancho: a promessa que faz alguém querer assistir.
 2. Proponha 3 variantes diferentes entre si (ângulos, sentimentos, promessas ou graus de provocação diferentes), para
    o canal testar. Cada uma tem:
-   - **text:** o texto da thumb, no idioma do vídeo, seguindo o limite de palavras do estilo. Ele completa o título
+   - **text:** o texto da thumb, no idioma do vídeo, seguindo o limite de palavras do estilo e a regra de TEXTO do
+     pedido (obrigatório, opcional ou nenhum; vazio quando a variante fica sem texto). Metade das thumbs dos grandes
+     canais não tem texto: sem texto, a imagem e a expressão carregam a curiosidade sozinhas. Ele completa o título
      em vez de repeti-lo, e provoca mais do que informa: é manchete de capa, não legenda. Prefira uma fala forte
      dita de verdade na transcrição, entre aspas, a um resumo frio do assunto (`"ELA TENTOU ME MATAR"` em vez de
      `CONFLITO GRAVE`); ou uma acusação, confissão, pergunta sem resposta ou revelação que só o vídeo explica.
      Pontuação de impacto (`!`, `?`, `...`) é bem-vinda quando reforça o tom. Marque a palavra de destaque entre
-     asteriscos (`*palavra*`). Na composição antes e depois, separe o rótulo de cada metade com `|` (ex.:
+     asteriscos (`*palavra*`). Na composições antes e depois e confronto, separe o rótulo de cada metade com `|` (ex.:
      `ANTES | *DEPOIS*`).
    - **moments:** os tempos, em segundos, dos quadros com a pessoa na expressão mais forte e legível para essa
      variante (rosto visível, olhos abertos, emoção clara). Use os tempos das folhas de contato ou da transcrição.
      Dê exatamente a quantidade de momentos pedida pela composição.
    - **reason:** por que essa variante deve funcionar.
-   - **background_query:** só na composição montagem: 2 ou 3 palavras para buscar no acervo uma imagem do objeto ou
-     lugar do assunto. Nas outras, deixe vazio.
+   - **background_query:** quando o pedido diz BUSCA NO ACERVO: sim, 2 ou 3 palavras para buscar no acervo uma
+     imagem do objeto, cenário ou lugar do assunto. Senão, deixe vazio.
+   - **label:** o gráfico curto que o estilo pede (selo, rótulo em fita, contador ou faixa de telejornal), seguindo a
+     regra de RÓTULO do pedido. Só o que for verdade no vídeo; vazio quando o estilo não pede ou nada cabe.
 3. Se houver thumb de referência, siga o visual dela (tom, tipo de texto, expressão), sem copiar o conteúdo.
 
 Responda em português, com os textos das thumbs no idioma do vídeo.

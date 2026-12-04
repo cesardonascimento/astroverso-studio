@@ -26,5 +26,5 @@ class ReviseVariant(ThumbnailStep):
         changes = [{} if abs(moment - take["time"]) < SAME_MOMENT_SECONDS else {"time": moment, "reason": plan.reason}
                    for moment, take in zip(moments, takes)]
         RebuildVariant(context).execute(index, plan.text, changes, VersionKind.REVISION, payload.get("summary"),
-                                        plan.background_query, {"reason": plan.reason})
+                                        plan.background_query, {"reason": plan.reason, "label": plan.label})
         return f"variante {index + 1}: {plan.text}"

@@ -4,6 +4,7 @@ description: Uma pessoa recortada em close de um lado, com expressão forte, e u
 algorithms: [quadros]
 font: Anton
 composition: rosto-texto
+text: required
 evidence: pesquisado
 person_side: right
 person_scale: 0.95

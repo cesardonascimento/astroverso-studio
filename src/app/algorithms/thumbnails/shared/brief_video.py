@@ -15,13 +15,37 @@ MIN_TILES, MAX_TILES = 24, 96
 SECONDS_PER_TILE = 15
 LINE_SECONDS = 20
 MAX_TRANSCRIPT_CHARS = 120_000
-MOMENTS_PER_COMPOSITION = {"antes-depois": 2}
+MOMENTS_PER_COMPOSITION = {"antes-depois": 2, "confronto": 2}
+TEXT_MODES = {
+    "required": "obrigatório nas 3 variantes",
+    "optional": "opcional: pelo menos uma das 3 variantes fica sem texto (text vazio), apoiada só na imagem e no "
+                "rótulo; nas outras, siga o limite de palavras",
+    "none": "nenhum: deixe text vazio nas 3 variantes; só o rótulo, se o estilo pedir",
+}
+LABEL_KINDS = {
+    "badge": "um selo curto (prova social ou destaque, ex.: \"70 MI DE VIEWS\", \"NOVO\")",
+    "tape": "um rótulo em fita com o nome do objeto, lugar ou assunto (ex.: \"IRÃ\", \"PERCARBONATO\")",
+    "counter": "um contador ou marcador de progresso (ex.: \"DIA 30\", \"R$ 1.000\", \"#967\")",
+    "news": "a manchete de uma faixa de telejornal, de 2 a 5 palavras (ex.: \"JUROS SOBEM DE NOVO\")",
+}
 
 
 @dataclass
 class VideoBrief:
     text: str
     images: list[ImageInput]
+
+
+def text_mode(style: ThumbnailStyle) -> str:
+    mode = str(style.layout.get("text", "required"))
+    return mode if mode in TEXT_MODES else "required"
+
+
+def label_rule(style: ThumbnailStyle) -> str:
+    kind = style.layout.get("label")
+    if kind not in LABEL_KINDS:
+        return "nenhum: deixe label vazio"
+    return f"{LABEL_KINDS[kind]}, no idioma do vídeo, até 4 palavras; vazio se nada verdadeiro couber"
 
 
 def moments_needed(composition: str) -> int:
@@ -61,6 +85,9 @@ class BriefVideo:
                  f"ESTILO: {style.title}: {style.description}",
                  f"COMPOSIÇÃO: {style.composition} ({moments_needed(style.composition)} momento(s) por variante)",
                  f"LIMITE DE PALAVRAS DO TEXTO: {style.layout.get('max_words', 4)}",
+                 f"TEXTO: {TEXT_MODES[text_mode(style)]}",
+                 f"RÓTULO (label): {label_rule(style)}",
+                 f"BUSCA NO ACERVO (background_query): {'sim' if style.layout.get('background') == 'acervo' else 'não, deixe vazio'}",
                  f"REGRAS DO ESTILO:\n{style.guidance}"]
         if look.get("notes"):
             parts.append(f"NOTAS DO CANAL:\n{look['notes']}")

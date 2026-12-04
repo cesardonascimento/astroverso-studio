@@ -42,7 +42,8 @@ class RebuildVariant:
             query = plans[index].get("background_query", "") if index < len(plans) else ""
         backgrounds = thumbnail.analysis.get("backgrounds") or []
         fallback = backgrounds[index] if index < len(backgrounds) else None
-        material, background = BuildQuadrosMaterial(self.context).execute(index, text, takes, query, fallback)
+        label = (extra or {}).get("label", variant.get("label", ""))
+        material, background = BuildQuadrosMaterial(self.context).execute(index, text, takes, query, fallback, label)
         rebuilt = {**variant, **(extra or {}), "text": text, "takes": takes, "background": background}
         variants[index] = RenderVariant().execute(thumbnail, number, index, ResolveLook().execute(thumbnail.look),
                                                   QuadrosLayout(), material, rebuilt)

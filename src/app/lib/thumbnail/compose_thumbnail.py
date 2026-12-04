@@ -1,9 +1,10 @@
 from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
+from app.lib.thumbnail.draw_label import DrawLabel
 from app.lib.thumbnail.fit_text import FitText
-from app.lib.thumbnail.layers import Box, Canvas, GradientLayer, PictureLayer, ShapeLayer, TextLayer
+from app.lib.thumbnail.layers import Box, Canvas, GradientLayer, LabelLayer, PictureLayer, ShapeLayer, TextLayer
 
-Layer = PictureLayer | GradientLayer | TextLayer | ShapeLayer
+Layer = PictureLayer | GradientLayer | TextLayer | ShapeLayer | LabelLayer
 
 
 class ComposeThumbnail:
@@ -11,7 +12,7 @@ class ComposeThumbnail:
         image = Image.new("RGBA", (canvas.width, canvas.height), canvas.color)
         for layer in layers:
             painter = {PictureLayer: self._picture, GradientLayer: self._gradient, TextLayer: self._text,
-                       ShapeLayer: self._shape}[type(layer)]
+                       ShapeLayer: self._shape, LabelLayer: DrawLabel().execute}[type(layer)]
             painter(image, layer)
         return image.convert("RGB")
 
