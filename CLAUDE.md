@@ -363,7 +363,7 @@ Todos os passos do roteiro foram implementados (04/12/2026); falta a revisão do
 ### A validar com uso real
 
 - Teste de voz: a escolha entre o Qwen3-TTS e a ElevenLabs é pelo ouvido do usuário (a chave e a voz da ElevenLabs
-  entram pelas Configurações). Depois, conversar sobre as ideias de voz que ele tem.
+  entram pelas Configurações).
 - Banco de rostos e aprendizado com o teste A/B: testados só com o Claude falso.
 
 - Estudo de nicho (aba Categorias, modos "Escolher" e "Achar os melhores"), o critério "dinheiro primeiro" e o
