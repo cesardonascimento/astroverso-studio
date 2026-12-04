@@ -5,6 +5,7 @@ from PIL import Image
 from app.ai.imagegen import ImagegenUnavailable
 from app.algorithms.thumbnails.base import ThumbnailContext, ThumbnailMaterial
 from app.algorithms.thumbnails.shared.harmonize_layers import generating, harmonizing
+from app.algorithms.thumbnails.shared.pick_material import PickMaterial
 from app.algorithms.thumbnails.shared.files import read_image, store_image, thumbnail_dir
 from app.dependencies import image_generator, image_upscaler, segment_objects
 from app.services.acervo.cut_out_object import CutOutObject
@@ -20,12 +21,14 @@ class BuildQuadrosMaterial:
     def execute(self, index: int, text: str, takes: list[dict], query: str,
                 fallback_background_key: str | None = None, label: str = "",
                 object_query: str = "", image_prompt: str = "",
-                subject_key: str | None = None) -> tuple[ThumbnailMaterial, str]:
+                subject_key: str | None = None, bank_query: str = "",
+                scene: str = "") -> tuple[ThumbnailMaterial, str]:
         frames = [read_image(take["frame_key"]) for take in takes]
         people = [self._person(take) for take in takes if take.get("person_key")]
         folder = thumbnail_dir(self.context.workspace, self.context.thumbnail.id) / f"fundo-{index}"
         subject = (ResolvedMaterial(read_image(subject_key), subject_key, "vídeo") if subject_key
-                   else ResolveMaterial(self.context.session, self.context.workspace).execute(query, folder))
+                   else ResolveMaterial(self.context.session, self.context.workspace).execute(
+                       query, folder, bank_query, PickMaterial(self.context, query, scene).execute))
         if subject is None and generating():
             subject = self._generate(query, image_prompt, folder)
         if subject is not None and object_query.strip() and tool_ready("segment"):

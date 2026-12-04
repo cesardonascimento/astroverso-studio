@@ -22,6 +22,7 @@ class VariantPlan(BaseModel):
     object_en: str = ""
     image_prompt: str = ""
     object_moment: float | None = None
+    bank_query: str = ""
 
 
 class VideoAnalysis(BaseModel):

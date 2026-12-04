@@ -749,8 +749,10 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   (`scene`: cenário, objeto, luz e cor) e, quando o vídeo mostra bem o objeto, o momento dele (`object_moment`):
   o `PickTakes` tira os quadros em volta, o Claude escolhe o melhor e diz se mostra mesmo a cena (`shows_subject`), e
   esse quadro (`analysis["subjects"]`) é o primeiro degrau do material. Sem ele, o `ResolveMaterial`
-  (`services/acervo/`) busca a imagem pedida: o acervo e, sem nada lá, os bancos de mídia ativos, trazendo a imagem escolhida para o acervo (horizontais
-  primeiro), para a próxima thumb já achar. Sem nada nos dois, e com **Gerar o material que faltar** ligado na
+  (`services/acervo/`) junta candidatas: até 3 do acervo (busca em português) e até 8 por banco de mídia ativo, com a
+  busca em inglês que o Claude escreveu (`bank_query`), horizontais primeiro. O `PickMaterial` manda as miniaturas
+  numeradas ao Claude, que escolhe a que mostra mesmo a cena ou recusa todas (bancos devolvem uma mesa de som para
+  "console portátil"). Só a escolhida é baixada inteira e entra no acervo, para a próxima thumb já achar. Sem nada nos dois, e com **Gerar o material que faltar** ligado na
   Central, o `GenerateMaterial` gera a imagem com o Z-Image-Turbo pelo `image_prompt` que o Claude escreveu junto
   com o briefing (em inglês, sempre sem pessoas, texto nem logos) e grava no acervo em `gerado/<busca>/`, com o
   prompt na descrição e a etiqueta "gerado por IA"; a próxima thumb com a mesma busca já acha. Nos estilos com `object_cutout: true` (objeto herói), o Claude dá o nome

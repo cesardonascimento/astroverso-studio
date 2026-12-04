@@ -5,6 +5,10 @@ import httpx
 MAX_BYTES = 2 * 1024 ** 3
 
 
+class MediaDownloadFailed(RuntimeError):
+    pass
+
+
 class DownloadMedia:
     def __init__(self, client: httpx.Client | None = None):
         self.client = client
@@ -22,6 +26,8 @@ class DownloadMedia:
                         if written > MAX_BYTES:
                             raise ValueError("arquivo maior que 2 GB")
                         file.write(chunk)
+        except httpx.HTTPError as error:
+            raise MediaDownloadFailed(f"o download falhou ({error})") from error
         finally:
             if self.client is None:
                 client.close()

@@ -24,6 +24,8 @@ Refaça a variante atendendo ao pedido e mantendo o que ele não pede para mudar
 - **reason:** o que mudou e por que deve funcionar melhor.
 - **background_query:** quando o pedido diz BUSCA NO ACERVO: sim, 2 ou 3 palavras para buscar no acervo uma imagem
   do objeto, cenário ou lugar do assunto. Senão, deixe vazio.
+- **bank_query:** junto com a `background_query`, a mesma busca em inglês, de 2 a 4 palavras, literal e específica,
+  para os bancos de imagens livres. Senão, deixe vazio.
 - **scene:** o briefing de cena em uma ou duas frases (cenário, objeto herói, acessórios, luz e cor), sem a pessoa.
   Se o pedido não fala da cena, repita a atual ou descreva a da variante atual.
 - **image_prompt:** quando o pedido diz BUSCA NO ACERVO: sim, o prompt em inglês para gerar a imagem buscada, sem

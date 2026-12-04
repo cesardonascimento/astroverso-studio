@@ -27,7 +27,9 @@ class ComposeVariants(ThumbnailStep):
                                                                           plan.get("background_query", ""), fallback,
                                                                           label, plan.get("object_en", ""),
                                                                           plan.get("image_prompt", ""),
-                                                                          item_at(subjects, index))
+                                                                          item_at(subjects, index),
+                                                                          plan.get("bank_query", ""),
+                                                                          plan.get("scene", ""))
             variant = {"text": plan["text"], "label": label, "object_en": plan.get("object_en", ""),
                        "image_prompt": plan.get("image_prompt", ""), "takes": takes,
                        "background": background}

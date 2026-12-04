@@ -11,6 +11,7 @@ from app.ai.claude import ClaudeUsage, StructuredResult
 from app.ai.cutout import Cutout
 from app.ai.transcribe import Transcript
 from app.algorithms.thumbnails.quadros.steps.judge_variants import Comparison, Judgement
+from app.algorithms.thumbnails.shared.pick_material import MaterialPick
 from app.algorithms.thumbnails.shared.steps import Picks, VariantPlan, VideoAnalysis
 from app.dependencies import read_object
 from app.lib.media import Word
@@ -39,6 +40,8 @@ class FakeClaude:
             value = Judgement.model_validate({"best": 2, "verdicts": [
                 {"variant": number, "legibility": 9, "focus": 8, "contrast": 8, "emotion": 8, "curiosity": 8,
                  "honesty": 9, "verdict": "boa", "fix": ""} for number in (1, 2, 3)]})
+        elif output is MaterialPick:
+            value = MaterialPick(option=1, reason="mostra a cena")
         elif output is VariantPlan:
             value = VariantPlan(text="revisado *agora*", moments=[7.0], reason="mais emoção", background_query="")
         else:
@@ -83,6 +86,7 @@ def claude_calls(monkeypatch, tmp_path, test_bucket):
     monkeypatch.setattr("app.algorithms.thumbnails.shared.steps.transcribe_video.FetchCaptions", FakeCaptions)
     monkeypatch.setattr("app.algorithms.thumbnails.shared.steps.analyze_video.thumbnail_generator", fake)
     monkeypatch.setattr("app.algorithms.thumbnails.shared.steps.pick_takes.thumbnail_generator", fake)
+    monkeypatch.setattr("app.algorithms.thumbnails.shared.pick_material.thumbnail_generator", fake)
     monkeypatch.setattr("app.algorithms.thumbnails.shared.plan_revision.thumbnail_generator", fake)
     monkeypatch.setattr("app.algorithms.thumbnails.quadros.steps.judge_variants.thumbnail_generator", fake)
     monkeypatch.setattr("app.algorithms.thumbnails.shared.steps.cutout_takes.remove_background", FakeRemover)
@@ -427,7 +431,7 @@ def test_the_video_frame_of_the_object_becomes_the_material(session, database_ur
         def __init__(self, *args):
             pass
 
-        def execute(self, query, folder):
+        def execute(self, query, folder, bank_query="", choose=None):
             searched.append(query)
 
     monkeypatch.setattr("app.algorithms.thumbnails.quadros.build_material.ResolveMaterial", NoMaterial)

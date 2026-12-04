@@ -28,6 +28,9 @@ referência que mostra o visual que o canal quer (a última imagem).
    - **reason:** por que essa variante deve funcionar.
    - **background_query:** quando o pedido diz BUSCA NO ACERVO: sim, 2 ou 3 palavras para buscar no acervo uma
      imagem do objeto, cenário ou lugar do assunto. Senão, deixe vazio.
+   - **bank_query:** quando o pedido diz BUSCA NO ACERVO: sim, a mesma busca em inglês, de 2 a 4 palavras, para os
+     bancos de imagens livres (Pixabay, Pexels...), que entendem mal o português. Seja literal e específico, com o
+     tipo do objeto (`handheld game console`, não `console`; `Brazilian banknote`, não `real note`). Senão, deixe vazio.
    - **scene:** o briefing de cena, como um diretor de arte: em uma ou duas frases, a cena ideal da thumb (cenário,
      objeto herói, acessórios, luz e cor), que o studio monta com o acervo, os bancos de imagens ou, no futuro, gera.
      A pessoa vem do vídeo e não entra na descrição. Só o que o vídeo mostra ou promete de verdade.

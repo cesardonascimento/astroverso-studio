@@ -169,6 +169,30 @@ def test_thumb_material_comes_from_the_acervo_then_from_the_banks(session, acerv
     assert resolver.execute("praia", tmp_path / "d").origin == "acervo" and len(download.urls) == 1
 
 
+def test_checked_material_uses_the_english_query_and_skips_wrong_images(session, acervo, provider, tmp_path,
+                                                                        monkeypatch):
+    from app.services.acervo.resolve_material import ResolveMaterial
+
+    picture = tmp_path / "foto.jpg"
+    Image.new("RGB", (64, 36), "#3366FF").save(picture)
+    download = FakeDownload(picture)
+    monkeypatch.setattr("app.services.acervo.import_media_file.download_media", lambda: download)
+    monkeypatch.setattr("app.services.acervo.resolve_material.download_media", lambda: download)
+    seen = []
+
+    def refuse(candidates):
+        seen.append([(candidate.origin, candidate.description) for candidate in candidates])
+        return None
+
+    resolver = ResolveMaterial(session, tmp_path / "work")
+    assert resolver.execute("console portátil", tmp_path / "a", "handheld game console", refuse) is None
+    assert seen == [[("Banco Livre", "rain, window")]] and download.urls == ["https://site/7.jpg"]
+    assert session.scalars(select(MediaItem)).all() == []
+    found = resolver.execute("console portátil", tmp_path / "b", "handheld game console", lambda candidates: 0)
+    assert found.origin == "Banco Livre" and found.path.startswith("Banco Livre/console port")
+    assert download.urls[-1] == "https://site/7-big.jpg"
+
+
 class FakeSegmenter:
     def __init__(self, found=True):
         self.found = found
