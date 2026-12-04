@@ -258,8 +258,11 @@ O dump do banco (`studio.dump`, formato custom do `pg_dump`) e a pasta `Acervo/`
 `~/studio-migracao/` na máquina definitiva. **Restaurar antes de começar qualquer desenvolvimento novo**, logo depois
 do `./studio install`:
 
-1. Usar o **mesmo `SECRET_KEY`** da instalação antiga no `.env`: com outro, os segredos das Configurações são
-   ignorados e precisam ser digitados de novo (ver Armadilhas).
+1. O `.env` da instalação antiga já está na raiz do repositório na máquina nova: ele traz o **mesmo `SECRET_KEY`**
+   (com outro, os segredos das Configurações são ignorados; ver Armadilhas) e as senhas do banco e do S3. O
+   `./studio install` mantém o `.env` e só regrava o `STUDIO_GPU`. Antes de rodar, conferir `S3_DATA_DIR` e
+   `BACKUP_DIR`, que apontam para pastas da máquina antiga: trocar por pastas do disco Linux da máquina nova ou
+   criá-las com o dono certo.
 2. Parar o app (`docker stop astroverso-studio`) e restaurar por cima do banco vazio:
    `docker exec -i astroverso-studio-db pg_restore -U "$DATABASE_USER" -d "$DATABASE_NAME" --clean --if-exists --no-owner < ~/studio-migracao/studio.dump`
    (valores do `.env`).
