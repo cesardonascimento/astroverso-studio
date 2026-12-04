@@ -558,7 +558,11 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
     `max_pages`, lê páginas inteiras que a busca achou (`web_fetch`, sem taxa por uso, só os tokens, com limite de
     tokens por página). A chamada continua sozinha quando a API pausa a resposta e devolve as páginas vistas. Aceita
     imagens (`ImageInput`), enviadas antes do texto. O desvio para outro modelo numa recusa (`fallbacks`) só vai
-    nos modelos que o aceitam (Fable, Opus 5 e 5.5, Sonnet 5.5); o Haiku não tem.
+    nos modelos que o aceitam (Fable, Opus 5 e 5.5, Sonnet 5.5); o Haiku não tem. O prompt de sistema vai com
+    `cache_control` (cache de 5 minutos): chamadas seguidas da mesma etapa (estudos, fichas do acervo, análises das
+    thumbs) e as continuações de uma busca na web leem o prefixo do cache, a 5% da entrada no Opus e no Sonnet e a
+    10% no Haiku; gravar custa 1,25x. Os tokens gravados e lidos entram no custo e ficam em `llm_calls`. O que muda
+    a cada chamada vai na mensagem do usuário, nunca no sistema, para não quebrar o cache.
   - **`ai/transcribe`:** cliente da ferramenta `transcribe`. `TranscribeAudio` pede a vez da GPU, manda o áudio e
     devolve o modelo usado e as palavras com os tempos; com a ferramenta fora do ar ou sem GPU, lança
     `TranscriptionUnavailable`.

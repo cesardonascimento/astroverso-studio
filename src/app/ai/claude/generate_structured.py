@@ -28,11 +28,14 @@ class ClaudeUsage:
     web_fetches: int = 0
     long_input_tokens: int = 0
     long_output_tokens: int = 0
+    cache_write_tokens: int = 0
+    cache_read_tokens: int = 0
 
     @property
     def cost_usd(self) -> float:
         return cost_usd(self.model, self.input_tokens, self.output_tokens, self.web_searches,
-                        self.long_input_tokens, self.long_output_tokens)
+                        self.long_input_tokens, self.long_output_tokens, self.cache_write_tokens,
+                        self.cache_read_tokens)
 
 
 @dataclass
@@ -111,7 +114,8 @@ class GenerateStructured(Generic[T]):
             extra["extra_headers"] = {"anthropic-beta": "server-side-fallback-2026-07-01"}
             extra["extra_body"] = {"fallbacks": "default"}
         with self.client.messages.stream(
-            model=self.model, max_tokens=self.max_tokens, system=system, messages=messages,
+            model=self.model, max_tokens=self.max_tokens, messages=messages,
+            system=[{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
             output_config={"effort": self.effort,
                            "format": {"type": "json_schema", "schema": BuildStrictSchema().execute(output)}},
             **extra,
@@ -139,7 +143,11 @@ class GenerateStructured(Generic[T]):
     def _count(self, response, usage: ClaudeUsage, sources: dict[str, WebSource]) -> None:
         usage.input_tokens += response.usage.input_tokens
         usage.output_tokens += response.usage.output_tokens
-        if is_long_prompt(self.model, response.usage.input_tokens):
+        written = getattr(response.usage, "cache_creation_input_tokens", 0) or 0
+        read = getattr(response.usage, "cache_read_input_tokens", 0) or 0
+        usage.cache_write_tokens += written
+        usage.cache_read_tokens += read
+        if is_long_prompt(self.model, response.usage.input_tokens + written + read):
             usage.long_input_tokens += response.usage.input_tokens
             usage.long_output_tokens += response.usage.output_tokens
         server_tools = getattr(response.usage, "server_tool_use", None)

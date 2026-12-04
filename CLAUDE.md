@@ -281,6 +281,9 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
 - O cache do build guardaria o yt-dlp velho para sempre (o `requirements.txt` não muda): o `./studio update` passa
   `YTDLP_REFRESH` com a data, que invalida a camada do pip da ferramenta `download` uma vez por dia. Um download que
   quebrou de repente costuma ser o YouTube mudando: rode `./studio update`.
+- O cache de prompt do Claude é por prefixo: qualquer byte diferente no prompt de sistema (data, id, número do
+  pedido) faz cada chamada gravar de novo, a 1,25x. O que varia vai na mensagem do usuário. Confira em `llm_calls`
+  se `cache_read_tokens` sobe nas chamadas seguidas da mesma etapa.
 - Os testes do app rodam na rede do compose e alcançariam as ferramentas de verdade: o `conftest` troca a lista de
   estados das Configurações por uma vazia, e os testes das ferramentas usam transportes HTTP falsos.
 - Placas novas (Blackwell, compute capability 12.0) não têm código pronto em parte das bibliotecas CUDA: a CUDA
@@ -315,7 +318,6 @@ descrito e aprovado antes de implementar. Os detalhes estão em `docs/estudos/ha
 - **Decisão do usuário:** o studio tem prioridade sobre um jogo aberto. Sem VRAM livre, o job espera na fila e tenta
   de novo; nunca troca para um modelo pior nem força a carga. As gerações devem rodar à noite, com o PC ocioso.
 
-8. Cache de prompt no Claude.
 9. Modelos por tarefa (Sonnet no corte e no juiz, Haiku nas fichas, Opus no Crescimento).
 10. Batch API nos estudos e revisões de plano (confirmar antes a busca na web na Batch).
 11. Teto mensal de gasto.
