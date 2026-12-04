@@ -81,6 +81,19 @@ services:
     volumes:
       - work_data:/data/work
 
+  download:
+    container_name: astroverso-studio-download
+    image: astroverso-studio-download
+    build:
+      context: ./tools/download
+      args:
+        YTDLP_REFRESH: ${YTDLP_REFRESH:-}
+    restart: unless-stopped
+    environment:
+      TZ: ${TZ}
+    volumes:
+      - work_data:/data/work
+
 volumes:
   db_data:
   work_data:

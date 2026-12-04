@@ -48,14 +48,15 @@ def delete_object() -> DeleteObject:
 
 
 def download_video() -> DownloadVideo:
-    return DownloadVideo(settings().youtube_cookies_file)
+    return DownloadVideo(settings().download_url, settings().youtube_cookies_file)
 
 
 def tools() -> list[Tool]:
     config = settings()
     return [Tool("transcribe", "Transcrição", config.transcribe_url, uses_gpu=True),
             Tool("cutout", "Recorte de pessoas", config.cutout_url, uses_gpu=True),
-            Tool("video", "Vídeo (FFmpeg)", config.video_url, uses_gpu=False)]
+            Tool("video", "Vídeo (FFmpeg)", config.video_url, uses_gpu=False),
+            Tool("download", "Download (yt-dlp)", config.download_url, uses_gpu=False)]
 
 
 def tool_statuses() -> list[ToolStatus]:

@@ -32,6 +32,7 @@ class Settings(BaseSettings):
 
     cutout_url: str = "http://cutout:8000"
     video_url: str = "http://video:8000"
+    download_url: str = "http://download:8000"
 
     youtube_cookies_file: str = ""
 

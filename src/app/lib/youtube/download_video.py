@@ -1,28 +1,33 @@
 from pathlib import Path
 
-import yt_dlp
+import httpx
 
 from app.lib.youtube.video_info import VideoInfo
 
-FORMAT = ("bv*[height<=1080][vcodec^=avc1]+ba[ext=m4a]/bv*[height<=1080][ext=mp4]+ba[ext=m4a]"
-          "/bv*[height<=1080]+ba/b[height<=1080]/b")
+DOWNLOAD_TIMEOUT = httpx.Timeout(3600, connect=5)
+
+
+class DownloadFailed(RuntimeError):
+    pass
 
 
 class DownloadVideo:
-    def __init__(self, cookies_file: str = ""):
+    def __init__(self, url: str, cookies_file: str = "", transport: httpx.BaseTransport | None = None):
+        self.url = url
         self.cookies_file = cookies_file
+        self.transport = transport
 
     def execute(self, url: str, directory: Path) -> VideoInfo:
-        directory.mkdir(parents=True, exist_ok=True)
-        options = {"quiet": True, "no_warnings": True, "noprogress": True, "format": FORMAT,
-                   "merge_output_format": "mp4", "outtmpl": str(directory / "source.%(ext)s")}
-        if self.cookies_file:
-            options["cookiefile"] = self.cookies_file
-        with yt_dlp.YoutubeDL(options) as ydl:
-            info = ydl.sanitize_info(ydl.extract_info(url, download=True))
-        path = next(directory.glob("source.mp4"), None) or next(directory.glob("source.*"))
-        return VideoInfo(id=info.get("id", ""), title=info.get("title", ""),
-                         channel=info.get("channel") or info.get("uploader") or "",
-                         duration_s=float(info.get("duration") or 0), language=info.get("language"), path=path,
-                         automatic_captions=info.get("automatic_captions") or {},
-                         subtitles=info.get("subtitles") or {})
+        cookies = Path(self.cookies_file).read_text(encoding="utf-8") if self.cookies_file else ""
+        payload = {"url": url, "folder": str(directory), "cookies": cookies}
+        try:
+            with httpx.Client(base_url=self.url, timeout=DOWNLOAD_TIMEOUT, transport=self.transport) as client:
+                response = client.post("/download", json=payload)
+        except httpx.TransportError as error:
+            raise DownloadFailed(f"a ferramenta de download não respondeu ({error})") from error
+        if response.status_code != 200:
+            raise DownloadFailed(f"o download falhou: {response.json().get('detail', response.text)}")
+        info = response.json()
+        return VideoInfo(id=info["id"], title=info["title"], channel=info["channel"], duration_s=info["duration_s"],
+                         language=info["language"], path=Path(info["path"]),
+                         automatic_captions=info["automatic_captions"], subtitles=info["subtitles"])

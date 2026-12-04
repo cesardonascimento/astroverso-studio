@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import httpx
 
 from app.lib.tools import CheckTool, TakeGpu, Tool, ToolStatus
@@ -53,8 +55,8 @@ def test_settings_list_one_row_per_tool_and_the_gpu():
     assert rows["Recorte de pessoas"] == "rembg · birefnet-portrait em CUDA · 9000 MB de VRAM livres"
     assert rows["Download"].startswith("fora do ar")
     assert rows["GPU"] == "nenhuma"
-    assert rows["Gerações"].startswith("desligada: falta Transcrição (nenhuma GPU")
-    assert rows["Thumbs"].startswith("desligada: falta Transcrição")
+    assert rows["Gerações"].startswith("desligada: falta") and "Transcrição (nenhuma GPU" in rows["Gerações"]
+    assert rows["Thumbs"].startswith("desligada: falta") and "Transcrição" in rows["Thumbs"]
 
 
 def test_startup_check_retries_until_every_tool_answers():
@@ -113,3 +115,31 @@ def test_video_runner_sends_the_command_to_the_tool(tmp_path):
     import pytest
     with pytest.raises(VideoToolUnavailable):
         VideoToolRunner("http://video:8000", httpx.MockTransport(refuse)).execute("ffmpeg", [], None)
+
+
+def test_download_client_returns_the_video_info(tmp_path):
+    import json
+
+    import pytest
+
+    from app.lib.youtube import DownloadFailed, DownloadVideo
+
+    cookies = tmp_path / "cookies.txt"
+    cookies.write_text("# Netscape", encoding="utf-8")
+
+    def answer(request):
+        body = json.loads(request.content)
+        if body["url"].endswith("sumiu"):
+            return httpx.Response(422, json={"detail": "Video unavailable"})
+        assert body == {"url": "https://youtu.be/abc", "folder": "/data/work/1/download", "cookies": "# Netscape"}
+        return httpx.Response(200, json={"id": "abc", "title": "T", "channel": "C", "duration_s": 61.0,
+                                         "language": "pt", "path": "/data/work/1/download/source.mp4",
+                                         "automatic_captions": {}, "subtitles": {}})
+
+    client = DownloadVideo("http://download:8000", str(cookies), httpx.MockTransport(answer))
+    video = client.execute("https://youtu.be/abc", Path("/data/work/1/download"))
+    assert video.path == Path("/data/work/1/download/source.mp4") and video.duration_s == 61.0
+    with pytest.raises(DownloadFailed, match="unavailable"):
+        client.execute("https://youtu.be/sumiu", Path("/data/work/1/download"))
+    with pytest.raises(DownloadFailed, match="não respondeu"):
+        DownloadVideo("http://download:8000", "", httpx.MockTransport(refuse)).execute("u", Path("/data/work/x"))

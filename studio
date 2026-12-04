@@ -26,7 +26,7 @@ compose() {
 }
 
 built_services() {
-  services="studio backup cutout video"
+  services="studio backup cutout video download"
   if has_gpu; then
     services="$services transcribe"
   fi
@@ -84,7 +84,7 @@ case "$command" in
   start) ensure_folders && compose up -d --build ;;
   stop) compose down ;;
   restart) compose up -d --force-recreate studio ;;
-  update) git pull && ensure_folders && compose up -d --build --force-recreate $(built_services) ;;
+  update) git pull && ensure_folders && YTDLP_REFRESH=$(date +%Y-%m-%d) compose up -d --build --force-recreate $(built_services) ;;
   logs) docker logs -f --tail 100 astroverso-studio ;;
   status) show_status ;;
   backup) docker exec astroverso-studio-backup sh /scripts/backup.sh now ;;

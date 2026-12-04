@@ -6,6 +6,7 @@ from app.config import Settings
 REPO = Path(__file__).resolve().parents[2]
 COMPOSE_ONLY = {"STUDIO_PORT", "STUDIO_GPU", "S3_PORT", "S3_DATA_DIR", "WHISPER_MODEL", "WHISPER_COMPUTE_TYPE",
                 "CUTOUT_MODEL", "CUTOUT_DEVICE"}
+SET_BY_STUDIO_SCRIPT = {"YTDLP_REFRESH"}
 
 
 def env_example_keys() -> set[str]:
@@ -26,7 +27,7 @@ def test_every_listed_variable_is_used():
 def test_compose_only_uses_listed_variables():
     compose = (REPO / "compose.yaml").read_text() + (REPO / "compose.gpu.yaml").read_text()
     used = set(re.findall(r"\$\{(\w+)", compose))
-    assert used - env_example_keys() == set()
+    assert used - env_example_keys() - SET_BY_STUDIO_SCRIPT == set()
 
 
 def test_environment_is_read_only_in_config():

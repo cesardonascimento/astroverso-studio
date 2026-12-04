@@ -7,8 +7,8 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
 
 - **Guarda-chuva:** num repositório, o app (`studio`), o banco (Postgres), o armazenamento de vídeos (S3), o backup e
   as ferramentas (transcrição, recorte...), cada uma no seu container. Sobem juntas, numa máquina só.
-- **Features que dependem de ferramentas:** Gerações precisam da transcrição e do vídeo (FFmpeg), e Thumbs, também
-  do recorte.
+- **Features que dependem de ferramentas:** Gerações precisam do download, da transcrição e do vídeo (FFmpeg), e
+  Thumbs, da transcrição, do recorte e do vídeo (uma thumb de vídeo do YouTube também usa o download).
   Na subida, o app confere as ferramentas; se falta alguma (sem GPU, a transcrição não existe), a página da feature
   diz o que falta, por quê e como ligar, e nada é criado. O resto do studio funciona sempre.
 - **Algoritmos, redes e estratégias:** cada pedido usa um algoritmo de geração e uma ou mais redes de destino (TikTok,
@@ -385,6 +385,7 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
 | `BACKUP_DIR` | Pasta dos backups diários do banco |
 | `TRANSCRIBE_URL` | Endereço da ferramenta `transcribe` (padrão `http://transcribe:8000`, na rede do compose) |
 | `WHISPER_MODEL` | Modelo de transcrição do serviço: `auto` (pela VRAM) ou um modelo fixo (`small`, `medium`, `large-v3`...) |
+| `DOWNLOAD_URL` | Endereço da ferramenta `download` (padrão `http://download:8000`) |
 | `VIDEO_URL` | Endereço da ferramenta `video` (padrão `http://video:8000`, na rede do compose) |
 | `CUTOUT_URL` | Endereço da ferramenta `cutout` (padrão `http://cutout:8000`, na rede do compose) |
 | `CUTOUT_MODEL` | Modelo de recorte de pessoas do serviço: `auto` (pelo hardware) ou um modelo do `rembg` (`birefnet-portrait`, `birefnet-general-lite`, `isnet-general-use`, `u2net_human_seg`...) |
@@ -397,7 +398,7 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
 ### Peças
 
 - **`compose.yaml`:** `db` (Postgres), `s3` (versitygw no modo `posix`), o app (`studio`), o `backup` e as
-  ferramentas que rodam também sem GPU (`cutout` e `video`).
+  ferramentas que rodam também sem GPU (`cutout`, `video` e `download`).
 - **`compose.gpu.yaml`:** dá a GPU às ferramentas e sobe as que só existem com GPU (hoje a `transcribe`), no
   formato do Docker (`deploy.resources`, driver `nvidia`). O `podman-compose` converte para CDI
   (`nvidia.com/gpu=all`). O app não usa a GPU.
@@ -415,6 +416,10 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
     e DejaVu). `POST /run` recebe `ffmpeg` ou `ffprobe` com os argumentos e a pasta, e devolve o código de saída, o
     stdout e o stderr; recusa outros programas e caminhos fora de `/data/work`, o volume de trabalho que ela divide
     com o app (os vídeos nunca trafegam pela rede).
+  - **`tools/download/`:** yt-dlp com o Deno (que ele usa para os desafios do YouTube) e um FFmpeg estático próprio
+    para juntar vídeo e áudio. `POST /download` baixa até 1080p, preferindo H.264, numa pasta de `/data/work`, e
+    devolve a ficha do vídeo (título, canal, duração, idioma, caminho e as faixas de legenda). O `./studio update`
+    passa a data como `YTDLP_REFRESH`, o que refaz a camada do pip e pega o yt-dlp mais novo uma vez por dia.
   - **`tools/cutout/`:** `rembg` com o `onnxruntime-gpu`. `POST /cutout` recebe uma imagem e devolve o PNG com fundo
     transparente, no tamanho original. A tabela de escolha (`resolve_model.py`) tem o pico de memória de cada modelo
     na GPU e na CPU.
@@ -430,8 +435,9 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   um caso no `case` de `distro`.
 - **`studio`:** os comandos do projeto, como os scripts do `package.json`. Um comando novo é um caso a mais no
   `case` e uma linha na ajuda e na tabela de **Comandos do dia a dia**.
-- **`src/`:** o app (FastAPI). `Containerfile` com Python, FFmpeg, a fonte das legendas e o Deno que o yt-dlp usa;
-  sem CUDA nem modelos de IA.
+- **`src/`:** o app (FastAPI). `Containerfile` só com o Python e as dependências do app (cerca de 310 MB): o FFmpeg,
+  o yt-dlp, a CUDA e os modelos ficam nas ferramentas. A imagem de teste instala o FFmpeg do `apt` para os testes de
+  render rodarem de verdade.
 - **`src/content/`:** o conteúdo editável, versionado no git:
   - `algorithms/<algoritmo>/*.md`: os prompts de cada algoritmo;
   - `networks/<rede>/network.md`: formato, duração, legenda, hashtags e preset de legenda da rede, mais a orientação
@@ -501,7 +507,8 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   - **`lib/s3`:** garante o bucket, envia, baixa, lê (com faixa de bytes, para o player) e apaga objetos; lista uma
     pasta, cria pasta e move ou apaga uma pasta inteira (`ListFolder`, `CreateFolder`, `MoveTree`, `DeleteTree`);
     lista o bucket inteiro com tamanho e ETag (`ListObjects`).
-  - **`lib/youtube`:** baixa o vídeo (até 1080p, preferindo H.264) e as legendas do YouTube com tempo por palavra, e
+  - **`lib/youtube`:** baixa o vídeo pela ferramenta `download` (`DownloadVideo`, que manda o conteúdo do arquivo de
+    cookies no pedido), pega as legendas do YouTube com tempo por palavra, e
     lê pela YouTube Data API os vídeos mais populares de um país (`FetchPopularVideos`) e os mais vistos de uma busca
     no país nos últimos meses (`SearchVideos`).
   - **`lib/ffmpeg`:** mede vídeos, extrai o áudio, monta o corte vertical 1080x1920 (layouts `crop`, `fit_blur`,
