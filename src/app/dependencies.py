@@ -81,7 +81,12 @@ def remove_background() -> RemoveBackground:
 
 def generate_structured() -> GenerateStructured:
     config = studio_settings()
-    return GenerateStructured(config.anthropic_api_key, config.llm_model)
+    return GenerateStructured(config.anthropic_api_key, config.cut_model)
+
+
+def thumbnail_generator() -> GenerateStructured:
+    config = studio_settings()
+    return GenerateStructured(config.anthropic_api_key, config.thumbnail_model)
 
 
 def study_generator(model: str, effort: str) -> GenerateStructured:

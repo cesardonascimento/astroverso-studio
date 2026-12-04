@@ -15,7 +15,8 @@ class StudioSettings(BaseModel):
     webdav_user: str = ""
     webdav_password: str = ""
     webdav_mirror_dir: str = "Astroverso Studio"
-    llm_model: str = "claude-opus-5-5"
+    cut_model: str = "claude-sonnet-5-5"
+    thumbnail_model: str = "claude-sonnet-5-5"
     study_model: str = "claude-sonnet-5-5"
     study_effort: str = "medium"
     study_web_searches: int = Field(8, ge=0, le=50)

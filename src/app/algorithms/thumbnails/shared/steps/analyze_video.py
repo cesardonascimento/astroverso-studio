@@ -4,7 +4,7 @@ from app.algorithms.base import StepFailed
 from app.algorithms.thumbnails.base import ThumbnailContext, ThumbnailStep
 from app.algorithms.thumbnails.shared.brief_video import BriefVideo, fit_moments, moments_needed
 from app.config import CONTENT_DIR
-from app.dependencies import generate_structured
+from app.dependencies import thumbnail_generator
 from app.lib.content import ReadMarkdown
 from app.services.catalog import GetThumbnailStyle
 from app.services.costs import RecordLlmCall
@@ -36,7 +36,7 @@ class AnalyzeVideo(ThumbnailStep):
         duration = float(thumbnail.source.get("duration_s") or 0)
         brief = BriefVideo().execute(context, style)
         prompt = ReadMarkdown().execute(CONTENT_DIR / "thumbnails" / "analyze.md").body
-        result = generate_structured().execute(prompt, brief.text, VideoAnalysis, images=brief.images)
+        result = thumbnail_generator().execute(prompt, brief.text, VideoAnalysis, images=brief.images)
         RecordLlmCall(context.session).execute(None, self.name, result.usage, thumbnail=thumbnail)
         analysis = result.value
         variants = [variant for variant in analysis.variants if variant.text.strip() and variant.moments][:VARIANTS]

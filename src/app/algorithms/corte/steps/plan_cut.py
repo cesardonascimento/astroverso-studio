@@ -36,7 +36,7 @@ class PlanCut(Step):
         if not plan["segments"]:
             raise StepFailed("o roteiro não tem trechos válidos")
         plan.update(duration_s=round(sum(item["end"] - item["start"] for item in plan["segments"]), 2),
-                    prompt_version=prompt.version, model=studio_settings().llm_model)
+                    prompt_version=prompt.version, model=studio_settings().cut_model)
         self._save_version(context.session, output, network, plan, kind, pending.get("text"))
         return f"roteiro v{output.current_version}: {plan['title']} ({plan['duration_s']:.0f} s)"
 

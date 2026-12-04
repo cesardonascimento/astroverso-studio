@@ -228,6 +228,9 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
 - **Configurações:** chaves de APIs e contas (Anthropic, YouTube, WebDAV), idioma, país do criador e acervo,
   guardados no banco. Os segredos ficam cifrados com o `SECRET_KEY` e aparecem mascarados; testa a chave da Anthropic
   e o WebDAV. Um bloco recolhido mostra o que vem do `.env` desta máquina e se cada feature está ativa.
+- **Modelos por tarefa:** cada tarefa do Claude tem o seu modelo, com os recomendados do estudo de custos
+  (`docs/estudos/hardware-e-custos.md`): Sonnet nos cortes, nas thumbs e nos estudos, Haiku nas fichas do acervo e
+  Opus nos planos de crescimento.
 - **Central de modelos e parâmetros:** nas Configurações, um bloco recolhido por módulo (Claude, transcrição,
   recorte, vídeo, download). Cada campo tem um tooltip, cada opção um texto que aparece ao escolher (preço e para que
   serve) e o valor recomendado vem marcado. Os módulos de ferramenta mostram o que o Auto escolheu e por quê, e como

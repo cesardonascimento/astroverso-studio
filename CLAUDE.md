@@ -318,7 +318,6 @@ descrito e aprovado antes de implementar. Os detalhes estão em `docs/estudos/ha
 - **Decisão do usuário:** o studio tem prioridade sobre um jogo aberto. Sem VRAM livre, o job espera na fila e tenta
   de novo; nunca troca para um modelo pior nem força a carga. As gerações devem rodar à noite, com o PC ocioso.
 
-9. Modelos por tarefa (Sonnet no corte e no juiz, Haiku nas fichas, Opus no Crescimento).
 10. Batch API nos estudos e revisões de plano (confirmar antes a busca na web na Batch).
 11. Teto mensal de gasto.
 12. NVENC no render (na ferramenta `video`), `libx264` como opção.

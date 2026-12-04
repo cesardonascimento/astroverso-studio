@@ -75,9 +75,9 @@ def claude_calls(monkeypatch, tmp_path, test_bucket):
     monkeypatch.setattr("app.algorithms.thumbnails.shared.steps.fetch_source.download_video",
                         lambda: FakeDownload(source))
     monkeypatch.setattr("app.algorithms.thumbnails.shared.steps.transcribe_video.FetchCaptions", FakeCaptions)
-    monkeypatch.setattr("app.algorithms.thumbnails.shared.steps.analyze_video.generate_structured", fake)
-    monkeypatch.setattr("app.algorithms.thumbnails.shared.steps.pick_takes.generate_structured", fake)
-    monkeypatch.setattr("app.algorithms.thumbnails.shared.plan_revision.generate_structured", fake)
+    monkeypatch.setattr("app.algorithms.thumbnails.shared.steps.analyze_video.thumbnail_generator", fake)
+    monkeypatch.setattr("app.algorithms.thumbnails.shared.steps.pick_takes.thumbnail_generator", fake)
+    monkeypatch.setattr("app.algorithms.thumbnails.shared.plan_revision.thumbnail_generator", fake)
     monkeypatch.setattr("app.algorithms.thumbnails.shared.steps.cutout_takes.remove_background", FakeRemover)
     monkeypatch.setattr("app.algorithms.thumbnails.quadros.rebuild_variant.remove_background", FakeRemover)
     calls.analysis = analysis

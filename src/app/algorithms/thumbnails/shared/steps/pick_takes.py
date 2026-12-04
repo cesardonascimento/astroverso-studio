@@ -11,7 +11,7 @@ from app.algorithms.thumbnails.shared.sharpest_frames import SharpestFrames
 from app.algorithms.thumbnails.shared.steps.fetch_source import LocalVideo
 from app.algorithms.thumbnails.shared.store_take_options import StoreTakeOptions
 from app.config import CONTENT_DIR
-from app.dependencies import generate_structured
+from app.dependencies import thumbnail_generator
 from app.lib.content import ReadMarkdown
 from app.lib.ffmpeg import ExtractFrames
 from app.lib.thumbnail import LabelImage
@@ -84,7 +84,7 @@ class PickTakes(ThumbnailStep):
                 LabelImage().execute(Image.open(frame), f"G{number} O{option}").save(buffer, "JPEG", quality=85)
                 images.append(ImageInput(buffer.getvalue()))
         prompt = ReadMarkdown().execute(CONTENT_DIR / "thumbnails" / "pick.md").body
-        result = generate_structured().execute(prompt, "GRUPOS:\n" + "\n".join(lines), Picks, images=images)
+        result = thumbnail_generator().execute(prompt, "GRUPOS:\n" + "\n".join(lines), Picks, images=images)
         RecordLlmCall(context.session).execute(None, self.name, result.usage, thumbnail=context.thumbnail)
         return {pick.group: pick for pick in result.value.picks
                 if 1 <= pick.group <= len(groups) and 1 <= pick.option <= len(groups[pick.group - 1]["options"])}

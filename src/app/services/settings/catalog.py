@@ -80,7 +80,9 @@ CATALOG = (
         SettingField("acervo_dir", "Pasta do acervo"),
     )),
     SettingGroup("Claude", "Modelo, esforço e buscas na web de cada tarefa. Os custos de cada chamada aparecem em Custos.", (
-        model_field("llm_model", "Gerações (corte e roteiro)", "Escolhe os trechos e escreve o roteiro de cada vídeo."),
+        model_field("cut_model", "Cortes (trechos e roteiro)", "Escolhe os trechos e escreve o roteiro de cada vídeo."),
+        model_field("thumbnail_model", "Thumbs (análise, escolha e revisão)",
+                    "Lê os quadros do vídeo, escolhe os melhores e revisa as variantes. Vê imagens."),
         model_field("acervo_model", "Fichas do acervo", "Descreve cada item do acervo para as buscas."),
         model_field("study_model", "Estudos", "Pesquisa tendências, países, nichos e redes com busca na web."),
         effort_field("study_effort", "Esforço dos estudos"),
