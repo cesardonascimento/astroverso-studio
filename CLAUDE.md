@@ -323,7 +323,9 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
   "elephant" numa foto de celular devolve o celular. O 404 só sai quando a máscara fica minúscula. Por isso o recorte
   só roda na imagem que o acervo achou pela busca do mesmo objeto, e quem confere o resultado é o juiz da thumb.
 - Os testes do app rodam na rede do compose e alcançariam as ferramentas de verdade: o `conftest` troca a lista de
-  estados das Configurações por uma vazia, e os testes das ferramentas usam transportes HTTP falsos.
+  estados das Configurações por uma vazia, e os testes das ferramentas usam transportes HTTP falsos. A fixture
+  `tools_ready` marca como prontas só as ferramentas que as features exigem: as opcionais (`segment`, `imagegen`)
+  ficam fora, senão um teste de thumb chama a GPU de verdade (aconteceu: o teste levou mais de 10 minutos).
 - Placas novas (Blackwell, compute capability 12.0) não têm código pronto em parte das bibliotecas CUDA: a CUDA
   compila na primeira vez e guarda em `CUDA_CACHE_PATH`. Fora do volume dos modelos, isso se perdia a cada
   recriação do container.

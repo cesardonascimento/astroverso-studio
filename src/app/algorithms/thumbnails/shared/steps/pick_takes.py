@@ -26,6 +26,7 @@ class Pick(BaseModel):
     group: int
     option: int
     reason: str
+    has_person: bool = True
 
 
 class Picks(BaseModel):
@@ -55,7 +56,8 @@ class PickTakes(ThumbnailStep):
             prefix = f"takes/{group['variant']}-{len(variant_takes)}"
             options = StoreTakeOptions().execute(thumbnail.id, prefix, group["options"])
             variant_takes.append({"time": options[option]["time"], "frame_key": options[option]["frame_key"],
-                                  "reason": pick.reason if pick else "", "option": option, "options": options})
+                                  "reason": pick.reason if pick else "", "option": option, "options": options,
+                                  "has_person": pick.has_person if pick else True})
         backgrounds = [self._background(context, video, variant_takes, duration, index)
                       for index, variant_takes in enumerate(takes)]
         thumbnail.analysis = {**thumbnail.analysis, "takes": takes, "backgrounds": backgrounds}

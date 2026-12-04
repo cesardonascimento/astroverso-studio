@@ -9,4 +9,8 @@ Para cada grupo, escolha a opção que funciona melhor numa thumb: a pessoa com 
 visível e nítido, olhos abertos, boca numa posição natural, sem desfoque de movimento e sem algo cobrindo o rosto. Se
 nenhuma opção tiver pessoa, escolha a mais nítida e expressiva.
 
+Em **has_person**, diga se a opção escolhida mostra uma pessoa de verdade (rosto ou corpo de quem está no vídeo). Um
+close de objeto, mão, tela ou papel, ou um rosto impresso numa nota ou foto, não conta: responda false, e a thumb sai
+sem o recorte de pessoa naquele quadro, em vez de recortar o objeto como se fosse alguém.
+
 Responda em português, com uma escolha por grupo.

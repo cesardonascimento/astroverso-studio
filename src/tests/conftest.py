@@ -20,7 +20,10 @@ def tools_ready(monkeypatch):
     from app.lib.tools import ToolStatus
     from app.services.tools import TOOLS_STATE
 
-    statuses = {tool.name: ToolStatus(tool, online=True, ready=True) for tool in tools()}
+    from app.services.tools import FEATURES
+
+    required = {name for feature in FEATURES.values() for name in feature.tools}
+    statuses = {tool.name: ToolStatus(tool, online=True, ready=True) for tool in tools() if tool.name in required}
     monkeypatch.setattr(TOOLS_STATE, "checking", False)
     monkeypatch.setattr(TOOLS_STATE, "statuses", statuses)
     return TOOLS_STATE

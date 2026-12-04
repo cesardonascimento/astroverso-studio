@@ -741,7 +741,8 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   montagem sem texto nem gráficos para o Qwen-Image-Edit (pedido em `content/thumbnails/harmonize.md`: unificar luz,
   cor e sombras sem mudar rostos nem posições), amplia o resultado com o Real-ESRGAN e desenha o texto e os gráficos
   por cima, nítidos. As pessoas recortadas também ganham upscale antes da montagem (`person_hd_key` na tomada, para não
-  ampliar de novo).
+  ampliar de novo). Na escolha dos quadros, o Claude também diz se o quadro tem uma pessoa de verdade
+  (`has_person`); um close de objeto ou um rosto impresso numa nota não é recortado como pessoa.
   Por fim, o juiz (`JudgeVariants`, etapa `judge`, prompt `content/thumbnails/judge.md`): o Claude vê cada variante
   no tamanho do celular (168 x 94) e grande, com os alertas das checagens, dá de 0 a 10 para legibilidade, ponto
   focal, contraste, emoção, curiosidade e honestidade da promessa, e recomenda a melhor. Uma variante com média abaixo

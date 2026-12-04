@@ -12,7 +12,8 @@ class CutoutTakes(ThumbnailStep):
     def execute(self, context: ThumbnailContext) -> str:
         thumbnail = context.thumbnail
         cutter = CutoutTake(CutoutPeople(remove_background()))
-        takes = [[cutter.execute(take) for take in variant] for variant in thumbnail.analysis["takes"]]
+        takes = [[cutter.execute(take) if take.get("has_person", True) else {**take, "person_key": None}
+                  for take in variant] for variant in thumbnail.analysis["takes"]]
         thumbnail.analysis = {**thumbnail.analysis, "takes": takes}
         found = sum(1 for variant in takes for take in variant if take["person_key"])
         return f"{found} pessoa(s) recortada(s)"

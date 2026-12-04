@@ -374,3 +374,25 @@ def test_the_judge_corrects_a_weak_variant_once(client, session, database_url, t
     assert again.current_version == 3 and "manteve a original" in again.version.request
     restored = again.version.variants[0]
     assert restored["text"] == "olha *isso* 0" and restored["judge"]["kept_original"]
+
+
+def test_a_frame_without_a_person_is_not_cut_out(session, database_url, tmp_path, claude_calls, monkeypatch):
+    from app.algorithms.thumbnails.shared.steps import pick_takes
+
+    class NoPerson(FakeClaude):
+        def execute(self, system, user, output, images=None):
+            if output is Picks:
+                value = Picks.model_validate({"picks": [{"group": 1, "option": 1, "reason": "close da nota",
+                                                         "has_person": False}]})
+                return StructuredResult(value, ClaudeUsage("claude-sonnet-5-5", 2000, 300, 10))
+            return super().execute(system, user, output, images)
+
+    monkeypatch.setattr(pick_takes, "thumbnail_generator", lambda: NoPerson(claude_calls, ANALYSIS))
+    thumbnail = CreateThumbnail(session).execute(youtube_request())
+    session.commit()
+    run_thumbnail_jobs(session, database_url, tmp_path / "work", thumbnail.id)
+    thumbnail = session.get(Thumbnail, thumbnail.id)
+    takes = thumbnail.analysis["takes"]
+    assert thumbnail.state == ThumbnailState.READY
+    assert takes[0][0]["person_key"] is None and not takes[0][0]["has_person"]
+    assert takes[1][0]["person_key"] is not None
