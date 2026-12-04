@@ -437,3 +437,49 @@ def test_a_face_from_the_channel_bank_can_be_picked(client, session, database_ur
     assert thumbnail.state == ThumbnailState.READY, thumbnail.last_error
     assert "banco de rostos" in asked[0] and "foto 1: Espanto" in asked[0]
     assert takes[0][0]["face"] == "rostos/canal/espanto.jpg" and takes[1][0]["face"] is None
+
+
+def test_ab_test_results_become_channel_lessons_in_the_next_brief(client, session, database_url, claude_calls,
+                                                                 tmp_path, monkeypatch):
+    from app.services.thumbnails import learn_from_ab_tests
+    from app.services.thumbnails.learn_from_ab_tests import Lessons
+
+    response = client.post("/accounts", data={"network": "youtube", "name": "Canal", "markets": ["BR"]},
+                           follow_redirects=False)
+    account_id = int(response.headers["location"].rsplit("/", 1)[1])
+    client.post(f"/accounts/{account_id}/thumbnails", data={"style": "rosto-texto"})
+    thumbnail = CreateThumbnail(session).execute(youtube_request(account_id=account_id, style=""))
+    session.commit()
+    run_thumbnail_jobs(session, database_url, tmp_path / "work", thumbnail.id)
+    page = client.get(f"/thumbnails/{thumbnail.id}").text
+    assert "Teste A/B do YouTube" in page
+    bad = client.post(f"/thumbnails/{thumbnail.id}/ab-test", data={"share_1": "70", "share_2": "10"},
+                      follow_redirects=False)
+    assert bad.status_code == 303 and "ab_test" not in session.get(Thumbnail, thumbnail.id).analysis
+    client.post(f"/thumbnails/{thumbnail.id}/ab-test", data={"share_1": "62,5", "share_2": "37.5", "share_3": ""})
+    session.expire_all()
+    assert session.get(Thumbnail, thumbnail.id).analysis["ab_test"]["shares"] == {"1": 62.5, "2": 37.5}
+    job = session.query(Job).filter(Job.step == "learn_thumbnail_ab").one()
+    asked = []
+
+    class Teacher:
+        def execute(self, system, user, output, images=None):
+            asked.append((user, len(images)))
+            value = Lessons.model_validate({"lessons": [{"lesson": "Pergunta curta vence afirmação", "tests": 1}],
+                                            "reasoning": "a variante com pergunta levou 62,5%"})
+            return StructuredResult(value, ClaudeUsage("claude-sonnet-5-5", 3000, 200, 10))
+
+    monkeypatch.setattr(learn_from_ab_tests, "thumbnail_generator", lambda: Teacher())
+    RunJob(database_url, tmp_path / "work").execute(job.id)
+    session.expire_all()
+    assert session.get(Job, job.id).state == JobState.DONE, session.get(Job, job.id).last_error
+    assert "62.5% do tempo de exibição (vencedora)" in asked[0][0] and asked[0][1] == 2
+    lessons = session.get(Account, account_id).thumbnail_style["lessons"]
+    assert lessons["items"] == [{"lesson": "Pergunta curta vence afirmação", "tests": 1}] and lessons["tests"] == 1
+    assert "Pergunta curta vence afirmação" in client.get(f"/accounts/{account_id}/thumbnails").text
+    claude_calls.clear()
+    second = CreateThumbnail(session).execute(youtube_request(account_id=account_id, style=""))
+    session.commit()
+    run_thumbnail_jobs(session, database_url, tmp_path / "work2", second.id)
+    brief = next(call for call in claude_calls if call[0] is VideoAnalysis)[1]
+    assert "LIÇÕES DOS TESTES A/B DO CANAL" in brief and "Pergunta curta vence afirmação (1 teste(s))" in brief

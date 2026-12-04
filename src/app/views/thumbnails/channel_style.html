@@ -8,6 +8,17 @@
 {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
 {% if suggested %}<div class="alert alert-info">O formulário foi preenchido com a sugestão da pesquisa. Confira e salve.</div>
 {% else %}{% include "thumbnails/_suggestion.html" %}{% endif %}
+{% set lessons = account.thumbnail_style.get("lessons") if account.thumbnail_style else None %}
+{% if lessons and lessons["items"] %}
+<details class="card card-body mb-4">
+  <summary class="text-secondary">{{ icon("chart-line", "icon me-1") }}Lições dos testes A/B ({{ lessons["items"] | length }}, de {{ lessons.tests }} teste(s))</summary>
+  <div class="mt-3">
+    <ul class="mb-3">{% for item in lessons["items"] %}<li class="mb-1">{{ item.lesson }} <span class="text-secondary small">· {{ item.tests }} teste(s)</span></li>{% endfor %}</ul>
+    <div class="text-secondary">{{ lessons.reasoning }}</div>
+    <div class="form-hint mt-2">Escritas pelo Claude a cada resultado salvo numa thumb do canal; entram em todas as próximas thumbs, ao lado das notas.</div>
+  </div>
+</details>
+{% endif %}
 {% if channel.style %}
 <details class="card card-body mb-4">
   <summary class="text-secondary">{{ icon("photo", "icon me-1") }}Prévia da identidade salva</summary>

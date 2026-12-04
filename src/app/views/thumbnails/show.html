@@ -64,6 +64,26 @@
   </div>
   {% endfor %}
 </div>
+{% if thumbnail.account_id and version.variants | length > 1 %}
+{% set ab = thumbnail.analysis.get("ab_test") %}
+<details class="card card-body mb-3" {% if ab %}open{% endif %}>
+  <summary class="text-secondary">{{ icon("chart-line", "icon me-1") }}Teste A/B do YouTube{% if ab %} · resultado salvo{% endif %}</summary>
+  <form method="post" action="/thumbnails/{{ thumbnail.id }}/ab-test" class="mt-3">
+    <p class="text-secondary">Testou as variantes no "Testar e comparar" do YouTube Studio? Copie a parte do tempo de exibição de cada uma (as que não entraram no teste ficam vazias). O Claude compara os testes do canal e escreve lições que entram em todas as próximas thumbs dele.</p>
+    <div class="row g-3 mb-3">
+      {% for variant in version.variants %}
+      <div class="col-md-4">
+        <label class="form-label" for="share_{{ loop.index }}">Variante {{ loop.index }} (%)</label>
+        <input class="form-control" id="share_{{ loop.index }}" name="share_{{ loop.index }}" inputmode="decimal" value="{{ ab.shares.get(loop.index | string, '') if ab else '' }}">
+      </div>
+      {% endfor %}
+    </div>
+    <div class="d-flex justify-content-end">
+      <button class="btn btn-primary">{{ icon("check", "icon me-1") }}Salvar o resultado</button>
+    </div>
+  </form>
+</details>
+{% endif %}
 {% endif %}
 {% if thumbnail.analysis.get("summary") %}
 <details class="card card-body mb-3">

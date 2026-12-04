@@ -14,12 +14,12 @@ from app.services.acervo.upload_to_acervo import AcervoUpload
 from app.services.catalog import ListThumbnailFonts, ListThumbnailStyles
 from app.services.thumbnails import (CHANNEL_IMAGES, LOGO_POSITIONS, ChannelStyleForm, ChooseVariant,
                                      CreateThumbnail, DescribeChannelStyle, DescribeThumbnailProgress,
-                                     FindSourceVideos, GetThumbnail, ImageUpload, InvalidChannelStyle,
+                                     FindSourceVideos, GetThumbnail, ImageUpload, InvalidAbTest, InvalidChannelStyle,
                                      InvalidThumbnail, ListThumbnailChannels, ListThumbnails, OpenChannelImage,
                                      OpenThumbnailFrame, OpenThumbnailImage, RenderChannelPreview,
                                      RenderStylePreview,
                                      RequestStyleSuggestion, RequestVariantEdit, RequestVariantRevision,
-                                     RetryThumbnail, SaveChannelStyle, TakeEdit, ThumbnailRequest,
+                                     RecordAbTest, RetryThumbnail, SaveChannelStyle, TakeEdit, ThumbnailRequest,
                                      VariantEdit)
 
 router = APIRouter()
@@ -207,6 +207,25 @@ def choose(request: Request, thumbnail_id: int, session: DatabaseSession, varian
     except LookupError as error:
         raise HTTPException(404, str(error)) from error
     return redirect_with_flash(request, f"/thumbnails/{thumbnail_id}", f"Variante {variant} escolhida.")
+
+
+@gallery.post("/thumbnails/{thumbnail_id}/ab-test")
+async def ab_test(request: Request, thumbnail_id: int, session: DatabaseSession):
+    load_thumbnail(session, thumbnail_id)
+    form = await request.form()
+    shares = {}
+    for key, value in form.items():
+        if key.startswith("share_") and str(value).strip():
+            try:
+                shares[int(key.removeprefix("share_"))] = float(str(value).replace(",", "."))
+            except ValueError:
+                return redirect_with_flash(request, f"/thumbnails/{thumbnail_id}", "Porcentagem inválida.", "danger")
+    try:
+        RecordAbTest(session).execute(thumbnail_id, shares)
+    except InvalidAbTest as error:
+        return redirect_with_flash(request, f"/thumbnails/{thumbnail_id}", str(error).capitalize() + ".", "danger")
+    return redirect_with_flash(request, f"/thumbnails/{thumbnail_id}",
+                               "Resultado do teste A/B salvo. O Claude atualiza as lições do canal em seguida.")
 
 
 @gallery.post("/thumbnails/{thumbnail_id}/retry")

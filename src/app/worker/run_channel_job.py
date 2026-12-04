@@ -8,11 +8,12 @@ from app.lib.database import open_session
 from app.worker.hold_waiting_job import HoldWaitingJob
 from app.models import Account, Job, JobState
 from app.services.costs import RecordLlmCall
-from app.services.thumbnails import (CUTOUT_REFERENCE_STEP, SUGGEST_STYLE_STEP, SUGGESTION_KEY, CutoutReference,
-                                     CutoutState, SuggestChannelStyle, SuggestionState)
+from app.services.thumbnails import (CUTOUT_REFERENCE_STEP, LEARN_AB_STEP, SUGGEST_STYLE_STEP, SUGGESTION_KEY,
+                                     CutoutReference, CutoutState, LearnFromAbTests, SuggestChannelStyle,
+                                     SuggestionState)
 
 log = logging.getLogger(__name__)
-CHANNEL_STEPS = (CUTOUT_REFERENCE_STEP, SUGGEST_STYLE_STEP)
+CHANNEL_STEPS = (CUTOUT_REFERENCE_STEP, SUGGEST_STYLE_STEP, LEARN_AB_STEP)
 
 
 class RunChannelJob:
@@ -25,6 +26,8 @@ class RunChannelJob:
                 job = session.get(Job, job_id)
                 if job.step == SUGGEST_STYLE_STEP:
                     SuggestChannelStyle(session).execute(job.payload["account_id"])
+                elif job.step == LEARN_AB_STEP:
+                    LearnFromAbTests(session).execute(job.payload["account_id"])
                 else:
                     CutoutReference(session).execute(job.payload["account_id"])
                 job.state = JobState.DONE
@@ -50,7 +53,7 @@ class RunChannelJob:
                 return
             job.state = JobState.FAILED
             account = session.get(Account, job.payload["account_id"])
-            if account is None:
+            if account is None or job.step == LEARN_AB_STEP:
                 return
             if job.step == SUGGEST_STYLE_STEP:
                 failed = {"state": SuggestionState.FAILED, "error": text}

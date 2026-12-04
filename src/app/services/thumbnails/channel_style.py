@@ -64,6 +64,8 @@ class CutoutState:
 
 
 SUGGEST_STYLE_STEP = "suggest_thumbnail_style"
+LEARN_AB_STEP = "learn_thumbnail_ab"
+LESSONS_KEY = "lessons"
 SUGGESTION_KEY = "suggestion"
 
 

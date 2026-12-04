@@ -92,6 +92,10 @@ class BriefVideo:
                  f"REGRAS DO ESTILO:\n{style.guidance}"]
         if look.get("notes"):
             parts.append(f"NOTAS DO CANAL:\n{look['notes']}")
+        lessons = (look.get("lessons") or {}).get("items") or []
+        if lessons:
+            parts.append("LIÇÕES DOS TESTES A/B DO CANAL (o público dele preferiu):\n" + "\n".join(
+                f"- {item['lesson']} ({item['tests']} teste(s))" for item in lessons))
         if thumbnail.instructions:
             parts.append(f"INSTRUÇÕES DESTE PEDIDO:\n{thumbnail.instructions}")
         after = f"; depois delas, {', '.join(labels)}" if labels else ""

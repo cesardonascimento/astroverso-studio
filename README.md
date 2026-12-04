@@ -769,6 +769,11 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   Com um **banco de rostos** no estilo do canal (uma pasta do acervo com fotos posadas, uma expressão por foto), até
   6 fotos entram como opções extras em cada grupo da escolha, com as fichas do acervo dizendo a expressão; o Claude
   usa uma quando ela combina mais com a variante que os quadros do vídeo (`face` na tomada).
+- **Aprender com o teste A/B:** depois de testar as variantes no "Testar e comparar" do YouTube Studio, a página da
+  thumb recebe a parte do tempo de exibição de cada uma (digitada: a API do YouTube não expõe o resultado). Cada
+  resultado salvo põe na fila o `LearnFromAbTests`: o Claude compara vencedoras e perdedoras dos últimos 12 testes do
+  canal, com as imagens, e escreve até 8 lições (com quantos testes apoiam cada uma) na identidade do canal. As
+  lições entram no briefing de todas as próximas thumbs, ao lado das notas, e aparecem na página da identidade.
   Por fim, o juiz (`JudgeVariants`, etapa `judge`, prompt `content/thumbnails/judge.md`): o Claude vê cada variante
   no tamanho do celular (168 x 94) e grande, com os alertas das checagens, dá de 0 a 10 para legibilidade, ponto
   focal, contraste, emoção, curiosidade e honestidade da promessa, e recomenda a melhor. Uma variante com média abaixo

@@ -358,9 +358,13 @@ descrito e aprovado antes de implementar. Os detalhes estão em `docs/estudos/ha
 - **Decisão do usuário:** o studio tem prioridade sobre um jogo aberto. Sem VRAM livre, o job espera na fila e tenta
   de novo; nunca troca para um modelo pior nem força a carga. As gerações devem rodar à noite, com o PC ocioso.
 
-25. Thumbs fase 3: aprender com o teste A/B do YouTube.
+Todos os passos do roteiro foram implementados (04/12/2026); falta a revisão do usuário.
 
 ### A validar com uso real
+
+- Teste de voz: a escolha entre o Qwen3-TTS e a ElevenLabs é pelo ouvido do usuário (a chave e a voz da ElevenLabs
+  entram pelas Configurações). Depois, conversar sobre as ideias de voz que ele tem.
+- Banco de rostos e aprendizado com o teste A/B: testados só com o Claude falso.
 
 - Estudo de nicho (aba Categorias, modos "Escolher" e "Achar os melhores"), o critério "dinheiro primeiro" e o
   "Se paga em" dos caminhos só foram testados com o Claude falso: o primeiro estudo e a primeira análise de
