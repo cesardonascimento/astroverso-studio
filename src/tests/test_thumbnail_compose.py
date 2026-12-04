@@ -89,3 +89,24 @@ def test_highlight_survives_punctuation_after_the_star():
     style = next(style for style in ListThumbnailStyles().execute() if style.id == "rosto-texto")
     layer = BuildHeadline().execute(look_for(style), "vale *isso*?", Box(0, 0, 0.5, 1))
     assert (layer.words, layer.highlighted) == (["VALE", "ISSO?"], {1})
+
+
+def test_finish_goes_under_the_text_and_checks_flag_small_low_contrast_text():
+    from app.algorithms.thumbnails.shared.finish_layers import FinishLayers
+    from app.lib.thumbnail import CheckLegibility, FinishLayer, GradientLayer, LabelLayer
+
+    style = next(style for style in ListThumbnailStyles().execute() if style.id == "rosto-texto")
+    text = BuildHeadline().execute(look_for(style), "isso", Box(0, 0, 0.5, 0.5))
+    layers = FinishLayers().execute(look_for(style), [GradientLayer("#000000", "#111111"), text,
+                                                       LabelLayer("badge", "X", FONT, FULL)])
+    assert isinstance(layers[1], FinishLayer) and layers[2] is text
+    ComposeThumbnail().execute(Canvas(320, 180), layers)
+    canvas = Canvas(1280, 720)
+    tiny = TextLayer(words="UM TEXTO LONGO DEMAIS PARA CABER AQUI".split(), font=FONT, box=Box(0, 0, 0.9, 0.05),
+                     color="#222222", outline=0, max_lines=1)
+    checks = {check.name: check for check in CheckLegibility().execute(canvas, [GradientLayer("#000000", "#000000"),
+                                                                               tiny])}
+    assert not checks["tamanho do texto"].ok and not checks["contraste do texto"].ok
+    assert checks["fundo limpo"].ok and checks["área do texto"].ok
+    good = BuildHeadline().execute(look_for(style), "isso muda *tudo*", Box(0, 0, 0.5, 1))
+    assert all(check.ok for check in CheckLegibility().execute(canvas, [GradientLayer("#000000", "#222222"), good]))

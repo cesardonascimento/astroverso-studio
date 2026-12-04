@@ -1,10 +1,11 @@
-from PIL import Image, ImageDraw, ImageFilter, ImageOps
+from PIL import Image, ImageChops, ImageDraw, ImageEnhance, ImageFilter, ImageOps
 
 from app.lib.thumbnail.draw_label import DrawLabel
 from app.lib.thumbnail.fit_text import FitText
-from app.lib.thumbnail.layers import Box, Canvas, GradientLayer, LabelLayer, PictureLayer, ShapeLayer, TextLayer
+from app.lib.thumbnail.layers import (Box, Canvas, FinishLayer, GradientLayer, LabelLayer, PictureLayer, ShapeLayer,
+                                     TextLayer)
 
-Layer = PictureLayer | GradientLayer | TextLayer | ShapeLayer | LabelLayer
+Layer = PictureLayer | GradientLayer | TextLayer | ShapeLayer | LabelLayer | FinishLayer
 
 
 class ComposeThumbnail:
@@ -12,7 +13,7 @@ class ComposeThumbnail:
         image = Image.new("RGBA", (canvas.width, canvas.height), canvas.color)
         for layer in layers:
             painter = {PictureLayer: self._picture, GradientLayer: self._gradient, TextLayer: self._text,
-                       ShapeLayer: self._shape, LabelLayer: DrawLabel().execute}[type(layer)]
+                       ShapeLayer: self._shape, LabelLayer: DrawLabel().execute, FinishLayer: self._finish}[type(layer)]
             painter(image, layer)
         return image.convert("RGB")
 
@@ -37,9 +38,13 @@ class ComposeThumbnail:
         offset_x = {"left": 0, "center": (width - picture.width) // 2, "right": width - picture.width}
         offset_y = {"top": 0, "center": (height - picture.height) // 2, "bottom": height - picture.height}
         position = (left + offset_x[layer.horizontal], top + offset_y[layer.vertical])
+        if layer.shadow:
+            self._shadow(image, picture, position, layer.shadow * image.height)
         if layer.outline:
             image.alpha_composite(self._outline(picture, layer.outline * image.height, layer.outline_color),
                                   position)
+        if layer.rim:
+            picture = self._rim(picture, layer.rim * image.height, layer.rim_color)
         image.alpha_composite(picture, position)
 
     def _outline(self, picture: Image.Image, thickness: float, color: str) -> Image.Image:
@@ -48,6 +53,39 @@ class ComposeThumbnail:
         outline = Image.new("RGBA", picture.size, color)
         outline.putalpha(alpha)
         return outline
+
+    def _shadow(self, image: Image.Image, picture: Image.Image, position: tuple[int, int], size: float) -> None:
+        alpha = picture.getchannel("A").filter(ImageFilter.GaussianBlur(size))
+        shade = Image.new("RGBA", picture.size, (0, 0, 0, 0))
+        shade.putalpha(alpha.point(lambda value: value * 170 // 255))
+        offset = round(size * 0.6)
+        image.alpha_composite(shade, (position[0] + offset, position[1] + offset // 2))
+
+    def _rim(self, picture: Image.Image, size: float, color: str) -> Image.Image:
+        alpha = picture.getchannel("A")
+        inner = alpha.filter(ImageFilter.GaussianBlur(max(size, 1)))
+        edge = ImageChops.subtract(alpha, inner).point(lambda value: min(value * 3, 255))
+        light = Image.new("RGBA", picture.size, color)
+        light.putalpha(ImageChops.multiply(edge, alpha))
+        return Image.alpha_composite(picture, light)
+
+    def _finish(self, image: Image.Image, layer: FinishLayer) -> None:
+        result = image.convert("RGB")
+        if layer.contrast != 1:
+            result = ImageEnhance.Contrast(result).enhance(layer.contrast)
+        if layer.saturation != 1:
+            result = ImageEnhance.Color(result).enhance(layer.saturation)
+        if layer.sharpen:
+            result = result.filter(ImageFilter.UnsharpMask(radius=2, percent=round(layer.sharpen * 100), threshold=3))
+        if layer.vignette:
+            result = self._vignette(result, layer.vignette)
+        image.paste(result.convert("RGBA"))
+
+    def _vignette(self, image: Image.Image, strength: float) -> Image.Image:
+        size = 256
+        radial = Image.radial_gradient("L").resize((size, size))
+        mask = radial.point(lambda value: round(max(value - 110, 0) * strength * 255 / 145)).resize(image.size)
+        return Image.composite(Image.new("RGB", image.size, "#000000"), image, mask)
 
     def _gradient(self, image: Image.Image, layer: GradientLayer) -> None:
         left, top, width, height = self._pixels(image, layer.box)

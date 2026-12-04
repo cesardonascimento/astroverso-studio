@@ -713,7 +713,14 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   primeiro), para a próxima thumb já achar. Nos estilos com `object_cutout: true` (objeto herói), o Claude dá o nome
   do objeto em inglês (`object_en`) e o `CutOutObject` recorta com a ferramenta `segment`, gravando o PNG no acervo
   ao lado do original (`<nome>-recorte-<objeto>.png`) para não recortar de novo. Com a ferramenta fora do ar, a thumb
-  usa a imagem inteira. As etapas de
+  usa a imagem inteira.
+  O `RenderVariant` termina cada variante com um acabamento determinístico: a pessoa ganha contorno de luz e sombra
+  (`PictureLayer.rim` e `shadow`), e um `FinishLayer` (contraste, saturação, nitidez e vinheta, pelo `finish:` do
+  estilo: `vivid`, o padrão, `natural` ou `off`) entra por baixo do texto e dos gráficos, que ficam nítidos. Depois, o
+  `CheckLegibility` (`lib/thumbnail/`) mede, sem custo: o tamanho da letra a 168 px de largura (o celular), o
+  contraste do texto com o fundo, a área ocupada pelo texto, o tamanho da pessoa e o quanto o fundo é poluído. Os
+  alertas aparecem no card de cada variante. Os limites (9 px, 3:1, 45%, 12% e as bordas) são inferidos: o 3:1 vem do
+  contraste mínimo de texto grande do WCAG, e os outros são pontos de partida a ajustar com o uso. As etapas de
   revisão ficam em `revisions`, fora da sequência, e usam o `RebuildVariant` para montar só uma variante numa versão
   nova: a `edit` (`EditVariant`) aplica o texto e os quadros escolhidos à mão; a `revise` (`ReviseVariant`) pede o
   novo plano ao Claude.

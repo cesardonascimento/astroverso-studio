@@ -33,6 +33,10 @@ class PictureLayer:
     darken: float = 0
     outline: float = 0
     outline_color: str = "#FFFFFF"
+    rim: float = 0
+    rim_color: str = "#FFFFFF"
+    shadow: float = 0
+    role: str = ""
 
 
 @dataclass
@@ -81,3 +85,11 @@ class LabelLayer:
     tag_fill: str = "#FFFFFF"
     tag_color: str = "#000000"
     align: str = "center"
+
+
+@dataclass
+class FinishLayer:
+    contrast: float = 1.0
+    saturation: float = 1.0
+    vignette: float = 0
+    sharpen: float = 0
