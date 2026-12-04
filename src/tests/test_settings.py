@@ -63,3 +63,23 @@ def test_import_copies_only_missing_values_from_environment(session, monkeypatch
     assert ImportEnvironmentSettings(session).execute() == ["acervo_dir"]
     loaded = LoadStudioSettings(session).execute()
     assert (loaded.llm_model, loaded.acervo_dir, loaded.webdav_user) == ("claude-haiku-5-5", "Prontos", "")
+
+
+def test_central_shows_each_module_with_help_and_the_recommended_choice(client, monkeypatch):
+    from app.lib.tools import Tool, ToolStatus
+
+    whisper = ToolStatus(Tool("transcribe", "Transcrição", "http://transcribe:8000", True), online=True, ready=True,
+                         engine="faster-whisper", model="large-v3", device="cuda", precision="float16",
+                         reason="12000 MB de VRAM livres")
+    monkeypatch.setattr("app.controllers.settings.tool_statuses", lambda: [whisper])
+    page = client.get("/settings").text
+    assert "Central de modelos e parâmetros" in page
+    assert "faster-whisper · large-v3 em CUDA (float16) · 12000 MB de VRAM livres" in page
+    assert "claude-haiku-5-5 · recomendado" in page and "Metade do preço do Opus" in page
+    assert "Recomendado: 8." in page and 'data-bs-toggle="tooltip"' in page
+    assert page.index("Central de modelos") < page.index("Salvar configurações")
+
+
+def test_a_model_outside_the_catalog_is_refused(client):
+    response = client.post("/settings", data={"llm_model": "gpt-qualquer"})
+    assert response.status_code == 422 and "Gerações (corte e roteiro)" in response.text

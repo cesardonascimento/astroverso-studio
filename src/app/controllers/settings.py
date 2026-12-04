@@ -11,7 +11,7 @@ from app.lib.countries import ListCountries
 from app.services.media_providers import ListMediaProviders
 from app.services.tools import TOOLS_STATE
 from app.services.mirror import CheckMirrorConnection, DescribeMirror, MirrorNotConfigured, QueueMirrorRun
-from app.services.settings import (CATALOG, MODELS, DescribeSettings, InvalidSettings, LoadStudioSettings,
+from app.services.settings import (CATALOG, DescribeSettings, DescribeTool, InvalidSettings, LoadStudioSettings,
                                    SaveStudioSettings, StudioSettings, studio_settings)
 
 router = APIRouter()
@@ -23,11 +23,14 @@ def mask(secret: str) -> str:
 
 def page(request: Request, session: Session, values: StudioSettings, error: str | None = None,
          status_code: int = 200):
+    statuses = tool_statuses()
     return templates.TemplateResponse(request, "settings/index.html", {
         "providers": ListMediaProviders(session).execute(),
-        "catalog": CATALOG, "values": values.model_dump(), "mask": mask, "models": MODELS, "error": error,
-        "countries": ListCountries().execute(),
-        "machine": DescribeSettings().execute(tool_statuses(), TOOLS_STATE),
+        "catalog": CATALOG, "values": values.model_dump(), "mask": mask, "error": error,
+        "recommended": {key: field.default for key, field in StudioSettings.model_fields.items()},
+        "countries": ListCountries().execute(), "tools": {status.tool.name: DescribeTool().execute(status)
+                                                         for status in statuses},
+        "machine": DescribeSettings().execute(statuses, TOOLS_STATE),
         "mirror": DescribeMirror(session).execute()}, status_code=status_code)
 
 

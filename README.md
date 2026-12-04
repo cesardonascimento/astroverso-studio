@@ -225,10 +225,13 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
   roda na hora. Só envia o que é novo ou mudou (tamanho e ETag), cada arquivo com nome `.partial` até terminar, e
   retoma de onde parou se o servidor desligar no meio. O que sai do studio também sai da cópia (o histórico fica
   com o Nextcloud), mas nada é apagado se a listagem do S3 falhar; três falhas seguidas param a rodada.
-- **Configurações:** chaves de APIs e contas (Anthropic, YouTube, WebDAV), modelos e esforço do Claude, idioma,
-  país do criador e acervo, guardados no banco. Os segredos ficam cifrados com o
-  `SECRET_KEY` e aparecem mascarados; testa a chave da Anthropic e o WebDAV. Um bloco recolhido mostra o que vem do
-  `.env` desta máquina e uma linha por ferramenta, com o modelo escolhido ou por que ela está desligada.
+- **Configurações:** chaves de APIs e contas (Anthropic, YouTube, WebDAV), idioma, país do criador e acervo,
+  guardados no banco. Os segredos ficam cifrados com o `SECRET_KEY` e aparecem mascarados; testa a chave da Anthropic
+  e o WebDAV. Um bloco recolhido mostra o que vem do `.env` desta máquina e se cada feature está ativa.
+- **Central de modelos e parâmetros:** nas Configurações, um bloco recolhido por módulo (Claude, transcrição,
+  recorte, vídeo, download). Cada campo tem um tooltip, cada opção um texto que aparece ao escolher (preço e para que
+  serve) e o valor recomendado vem marcado. Os módulos de ferramenta mostram o que o Auto escolheu e por quê, e como
+  fixar a escolha pelo `.env`.
 - **Bancos de mídia:** nas Configurações, cadastro de APIs de busca de vídeos, imagens e áudios livres (Pexels,
   Pixabay...) só com dados: nome, chave (cifrada), onde a chave vai (cabeçalho ou URL) e, para cada tipo, a URL de
   busca e onde ficam o id, o link, a prévia (imagem e vídeo ou áudio leve), o título, o autor, o tamanho e a duração
@@ -475,7 +478,10 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
 
 - **`app/config.py`:** o único lugar que lê variáveis de ambiente, só com o que a máquina precisa para subir. Toda
   variável nova entra também no `.env.example`. Chaves e preferências vão para o catálogo de
-  `services/settings/catalog.py` e o `StudioSettings`, e são lidas com `studio_settings()` (cache de 30 s).
+  `services/settings/catalog.py` e o `StudioSettings`, e são lidas com `studio_settings()` (cache de 30 s). Um grupo
+  com `central=True` vai para a Central de modelos e parâmetros (com `tool=` mostra a escolha da ferramenta); um campo
+  com `choices` (`Choice(valor, ajuda)`) vira uma lista que só aceita as opções do catálogo, e o recomendado é o
+  padrão do `StudioSettings`.
 - **`app/models/`:** as tabelas (SQLAlchemy), só dados. `Generation` é um pedido; `Output` é o resultado dele para
   uma rede; `OutputVersion` guarda cada versão do roteiro com a estratégia usada e o vídeo; `Job` é a fila de
   etapas, com `payload` (JSONB) para o que a etapa precisar, como o link de um download; `Event` é o histórico mostrado na página; `LlmCall` é o custo

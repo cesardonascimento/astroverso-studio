@@ -1,7 +1,28 @@
 from dataclasses import dataclass
 
-MODELS = ("claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-fable-5-2")
-EFFORTS = ("low", "medium", "high", "xhigh", "max")
+
+@dataclass(frozen=True)
+class Choice:
+    value: str
+    help: str = ""
+
+
+MODEL_CHOICES = (
+    Choice("claude-opus-5-5", "Mais cuidadoso, para planos e julgamentos difíceis. US$ 4 / 20 por milhão de tokens "
+                              "(entrada / saída)."),
+    Choice("claude-sonnet-5-5", "Metade do preço do Opus (US$ 2 / 10). Bom para cortes, estudos e o juiz das thumbs."),
+    Choice("claude-haiku-5-5", "O mais barato (US$ 0,10 / 0,50). Para fichas e classificações simples."),
+    Choice("claude-fable-5-2", "O mais capaz e o mais caro (US$ 8 / 40). Só se o Opus não der conta."),
+)
+EFFORT_CHOICES = (
+    Choice("low", "Pensa pouco: rápido e barato. Para tarefas simples."),
+    Choice("medium", "Equilíbrio entre custo e cuidado."),
+    Choice("high", "Pensa mais antes de responder. Para planos e decisões."),
+    Choice("xhigh", "Ainda mais raciocínio: mais lento e mais caro."),
+    Choice("max", "O máximo de raciocínio. Só quando a qualidade pesa mais que o custo."),
+)
+MODELS = tuple(choice.value for choice in MODEL_CHOICES)
+EFFORTS = tuple(choice.value for choice in EFFORT_CHOICES)
 
 
 @dataclass(frozen=True)
@@ -10,8 +31,9 @@ class SettingField:
     label: str
     kind: str = "text"
     secret: bool = False
-    choices: tuple[str, ...] = ()
+    choices: tuple[Choice, ...] = ()
     hint: str = ""
+    help: str = ""
 
 
 @dataclass(frozen=True)
@@ -19,6 +41,22 @@ class SettingGroup:
     title: str
     hint: str
     fields: tuple[SettingField, ...]
+    central: bool = False
+    tool: str = ""
+
+
+def model_field(key: str, label: str, help: str) -> SettingField:
+    return SettingField(key, label, "select", choices=MODEL_CHOICES, help=help)
+
+
+def effort_field(key: str, label: str) -> SettingField:
+    return SettingField(key, label, "select", choices=EFFORT_CHOICES,
+                        help="Quanto o Claude pensa antes de responder. Mais esforço custa mais tokens de saída.")
+
+
+def searches_field(key: str, label: str) -> SettingField:
+    return SettingField(key, label, "number", help="Máximo de buscas na web por chamada: US$ 10 por mil buscas, mais "
+                                                   "os tokens das páginas lidas, que costumam ser o grosso do custo.")
 
 
 CATALOG = (
@@ -34,16 +72,6 @@ CATALOG = (
         SettingField("webdav_mirror_dir", "Pasta da cópia",
                      hint="Recebe os arquivos do S3. O que sai do studio também sai de lá."),
     )),
-    SettingGroup("IA", "Modelos do Claude, esforço e buscas na web de cada tarefa.", (
-        SettingField("llm_model", "Modelo das gerações", "model"),
-        SettingField("study_model", "Modelo dos estudos", "model"),
-        SettingField("study_effort", "Esforço dos estudos", "select", choices=EFFORTS),
-        SettingField("study_web_searches", "Buscas na web por estudo", "number"),
-        SettingField("growth_model", "Modelo dos planos", "model"),
-        SettingField("growth_effort", "Esforço dos planos", "select", choices=EFFORTS),
-        SettingField("growth_web_searches", "Buscas na web por plano", "number"),
-        SettingField("acervo_model", "Modelo das fichas do acervo", "model"),
-    )),
     SettingGroup("Conteúdo", "Idioma dos textos gerados e país onde o criador mora.", (
         SettingField("content_language", "Idioma dos textos", hint="Código do idioma, como pt-BR."),
         SettingField("creator_country", "País do criador", "country"),
@@ -51,6 +79,27 @@ CATALOG = (
     SettingGroup("Acervo", "A pasta do material reutilizável nas criações, dentro do S3.", (
         SettingField("acervo_dir", "Pasta do acervo"),
     )),
+    SettingGroup("Claude", "Modelo, esforço e buscas na web de cada tarefa. Os custos de cada chamada aparecem em Custos.", (
+        model_field("llm_model", "Gerações (corte e roteiro)", "Escolhe os trechos e escreve o roteiro de cada vídeo."),
+        model_field("acervo_model", "Fichas do acervo", "Descreve cada item do acervo para as buscas."),
+        model_field("study_model", "Estudos", "Pesquisa tendências, países, nichos e redes com busca na web."),
+        effort_field("study_effort", "Esforço dos estudos"),
+        searches_field("study_web_searches", "Buscas na web por estudo"),
+        model_field("growth_model", "Planos de crescimento",
+                    "Propõe caminhos e planos até a monetização: é onde a IA mais precisa pensar."),
+        effort_field("growth_effort", "Esforço dos planos"),
+        searches_field("growth_web_searches", "Buscas na web por plano"),
+    ), central=True),
+    SettingGroup("Transcrição", "Whisper na GPU, com o tempo de cada palavra. No Auto, a ferramenta escolhe o modelo e "
+                                "a precisão pela VRAM livre. Para fixar, use WHISPER_MODEL e WHISPER_COMPUTE_TYPE no "
+                                ".env e rode ./studio restart.", (), central=True, tool="transcribe"),
+    SettingGroup("Recorte de pessoas", "Tira o fundo dos quadros das thumbs. No Auto, escolhe o modelo e o dispositivo "
+                                       "pela VRAM e pela RAM. Para fixar, use CUTOUT_MODEL e CUTOUT_DEVICE no .env e "
+                                       "rode ./studio restart.", (), central=True, tool="cutout"),
+    SettingGroup("Vídeo (render)", "FFmpeg da ferramenta video: monta os cortes, queima as legendas e confere a "
+                                   "qualidade.", (), central=True, tool="video"),
+    SettingGroup("Download", "yt-dlp da ferramenta download, atualizado a cada ./studio update.", (),
+                 central=True, tool="download"),
 )
 
 

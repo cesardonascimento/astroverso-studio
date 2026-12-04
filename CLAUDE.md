@@ -315,7 +315,6 @@ descrito e aprovado antes de implementar. Os detalhes estão em `docs/estudos/ha
 - **Decisão do usuário:** o studio tem prioridade sobre um jogo aberto. Sem VRAM livre, o job espera na fila e tenta
   de novo; nunca troca para um modelo pior nem força a carga. As gerações devem rodar à noite, com o PC ocioso.
 
-7. Central de modelos e parâmetros (lê o catálogo de ferramentas).
 8. Cache de prompt no Claude.
 9. Modelos por tarefa (Sonnet no corte e no juiz, Haiku nas fichas, Opus no Crescimento).
 10. Batch API nos estudos e revisões de plano (confirmar antes a busca na web na Batch).

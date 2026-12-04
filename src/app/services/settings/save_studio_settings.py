@@ -25,6 +25,8 @@ class SaveStudioSettings:
             typed = form.get(field.key, "").strip()
             if field.key not in form or (field.secret and not typed):
                 continue
+            if field.choices and typed not in {choice.value for choice in field.choices}:
+                raise InvalidSettings(f"Valor inválido em: {field.label}.")
             values[field.key] = typed
         try:
             saved = StudioSettings(**values)

@@ -41,9 +41,8 @@
 
 {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
 <form method="post" action="/settings">
-  <datalist id="claude-models">{% for model in models %}<option value="{{ model }}">{% endfor %}</datalist>
   <div class="row row-cards">
-    {% for group in catalog %}
+    {% for group in catalog if not group.central %}
     <div class="col-lg-6">
       <div class="card h-100">
         <div class="card-header">
@@ -53,27 +52,7 @@
           </div>
         </div>
         <div class="card-body">
-          {% for field in group.fields %}
-          {% set value = values[field.key] %}
-          <div class="mb-3">
-            <label class="form-label" for="setting-{{ field.key }}">{{ field.label }}</label>
-            {% if field.secret %}
-            <input class="form-control" type="password" id="setting-{{ field.key }}" name="{{ field.key }}" autocomplete="new-password"
-                   placeholder="{{ mask(value) if value else 'não configurada' }}">
-            <div class="form-hint">{% if value %}Deixe vazio para manter a atual.{% endif %}{% if field.hint %} {{ field.hint }}{% endif %}</div>
-            {% elif field.kind == "select" %}
-            <select class="form-select" id="setting-{{ field.key }}" name="{{ field.key }}">
-              {% for choice in field.choices %}<option value="{{ choice }}"{% if choice == value %} selected{% endif %}>{{ choice }}</option>{% endfor %}
-            </select>
-            {% elif field.kind == "country" %}
-            {{ combobox(field.key, countries, [value] if value else [], "Escolher país…", key="code", label="name", single=true) }}
-            {% else %}
-            <input class="form-control" id="setting-{{ field.key }}" name="{{ field.key }}" value="{{ value }}"
-                   {% if field.kind == "number" %}type="number" min="0" max="50"{% endif %}{% if field.kind == "model" %}list="claude-models"{% endif %}>
-            {% if field.hint %}<div class="form-hint">{{ field.hint }}</div>{% endif %}
-            {% endif %}
-          </div>
-          {% endfor %}
+          {% for field in group.fields %}{% include "settings/_field.html" %}{% endfor %}
           {% if group.title == "Chaves e contas" %}
           <div class="d-flex align-items-center gap-3">
             <button type="button" class="btn btn-sm" hx-post="/settings/claude-test" hx-target="#claude-test">Testar a chave da Anthropic</button>
@@ -93,6 +72,40 @@
     </div>
     {% endfor %}
   </div>
+
+  <div class="card mt-4" id="central">
+    <div class="card-header">
+      <div>
+        <h3 class="card-title">{{ icon("adjustments", "icon me-2") }}Central de modelos e parâmetros</h3>
+        <div class="card-subtitle">Todos os modelos e parâmetros do studio, por módulo. O recomendado de cada campo sai dos estudos em <code>docs/estudos/</code>.</div>
+      </div>
+    </div>
+    <div class="list-group list-group-flush">
+      {% for group in catalog if group.central %}
+      <details class="list-group-item py-3">
+        <summary class="d-flex align-items-center gap-3">
+          <span class="fw-medium">{{ group.title }}</span>
+          {% if group.tool %}<span class="text-secondary small text-truncate">{{ tools.get(group.tool, "sem notícia da ferramenta") }}</span>{% endif %}
+        </summary>
+        <div class="pt-3 px-1">
+          <p class="text-secondary mb-4">{{ group.hint }}</p>
+          {% if group.tool %}
+          <dl class="row mb-{{ '4' if group.fields else '0' }}">
+            <dt class="col-sm-4 fw-normal text-secondary">Escolha atual</dt>
+            <dd class="col-sm-8 text-break">{{ tools.get(group.tool, "sem notícia da ferramenta") }}</dd>
+          </dl>
+          {% endif %}
+          {% if group.fields %}
+          <div class="row">
+            {% for field in group.fields %}<div class="col-lg-6">{% include "settings/_field.html" %}</div>{% endfor %}
+          </div>
+          {% endif %}
+        </div>
+      </details>
+      {% endfor %}
+    </div>
+  </div>
+
   <div class="d-flex justify-content-end mt-4">
     <button class="btn btn-primary">Salvar configurações</button>
   </div>

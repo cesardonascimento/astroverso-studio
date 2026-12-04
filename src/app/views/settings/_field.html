@@ -1,0 +1,26 @@
+{% set value = values[field.key] %}
+{% set best = recommended.get(field.key) %}
+<div class="mb-4">
+  <label class="form-label" for="setting-{{ field.key }}">{{ field.label }}{% if field.help %}
+    <span class="ms-1 text-secondary" data-bs-toggle="tooltip" title="{{ field.help }}" tabindex="0" aria-label="{{ field.help }}">{{ icon("info-circle", "icon icon-sm") }}</span>{% endif %}</label>
+  {% if field.secret %}
+  <input class="form-control" type="password" id="setting-{{ field.key }}" name="{{ field.key }}" autocomplete="new-password"
+         placeholder="{{ mask(value) if value else 'não configurada' }}">
+  <div class="form-hint">{% if value %}Deixe vazio para manter a atual.{% endif %}{% if field.hint %} {{ field.hint }}{% endif %}</div>
+  {% elif field.kind == "select" %}
+  {% set helps = {} %}{% for choice in field.choices %}{% set _ = helps.update({choice.value: choice.help}) %}{% endfor %}
+  <div x-data='{ value: {{ value | tojson }}, helps: {{ helps | tojson }} }'>
+    <select class="form-select" id="setting-{{ field.key }}" name="{{ field.key }}" x-model="value">
+      {% if value not in helps %}<option value="{{ value }}" selected>{{ value }} (não está mais no catálogo)</option>{% endif %}
+      {% for choice in field.choices %}<option value="{{ choice.value }}"{% if choice.value == value %} selected{% endif %}>{{ choice.value }}{% if choice.value == best %} · recomendado{% endif %}</option>{% endfor %}
+    </select>
+    <div class="form-hint mt-2" x-text="helps[value] || ''">{{ helps.get(value, "") }}</div>
+  </div>
+  {% elif field.kind == "country" %}
+  {{ combobox(field.key, countries, [value] if value else [], "Escolher país…", key="code", label="name", single=true) }}
+  {% else %}
+  <input class="form-control" id="setting-{{ field.key }}" name="{{ field.key }}" value="{{ value }}"
+         {% if field.kind == "number" %}type="number" min="0" max="50"{% endif %}>
+  {% if field.hint or (field.kind == "number" and best is not none) %}<div class="form-hint">{{ field.hint }}{% if field.kind == "number" and best is not none %}{% if field.hint %} {% endif %}Recomendado: {{ best }}.{% endif %}</div>{% endif %}
+  {% endif %}
+</div>

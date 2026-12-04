@@ -25,7 +25,6 @@ class DescribeSettings:
             SettingRow("GPU", self._gpu(tools)),
             SettingRow("Memória livre", f"{memory} MB" if memory is not None else "desconhecida"),
             SettingRow("Núcleos de CPU", str(DetectCores().execute())),
-            *[SettingRow(status.tool.label, self._tool(status)) for status in tools],
             *[SettingRow(feature.title, self._feature(feature, state)) for feature in FEATURES.values()],
             SettingRow("Cookies do YouTube", config.youtube_cookies_file or "nenhum"),
             SettingRow("Backups do banco", self._backups(config.backup_dir, config.tz)),
@@ -40,14 +39,6 @@ class DescribeSettings:
             return "nenhuma"
         capability = f" · compute capability {gpu.capability}" if gpu.capability else ""
         return f"{gpu.name} · {gpu.total_mb} MB de VRAM ({gpu.free_mb} MB livres){capability}"
-
-    def _tool(self, status: ToolStatus) -> str:
-        if not status.online:
-            return f"fora do ar: {status.reason}"
-        if not status.ready:
-            return f"desligada: {status.reason}"
-        precision = f" ({status.precision})" if status.precision else ""
-        return f"{status.engine} · {status.model} em {status.device.upper()}{precision} · {status.reason}"
 
     def _feature(self, feature, state: ToolsState) -> str:
         if state.checking:

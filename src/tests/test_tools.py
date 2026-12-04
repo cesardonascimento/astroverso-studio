@@ -43,7 +43,7 @@ def test_taking_the_gpu_releases_only_the_other_gpu_tools():
     assert released == ["imagegen"]
 
 
-def test_settings_list_one_row_per_tool_and_the_gpu():
+def test_settings_describe_each_tool_the_gpu_and_the_features():
     statuses = [ToolStatus(TRANSCRIBE, online=True, ready=False, engine="faster-whisper",
                            reason="nenhuma GPU NVIDIA visível no container"),
                 ToolStatus(CUTOUT, online=True, ready=True, engine="rembg", model="birefnet-portrait", device="cuda",
@@ -51,9 +51,11 @@ def test_settings_list_one_row_per_tool_and_the_gpu():
                 ToolStatus(DOWNLOAD, online=False, reason="não respondeu em http://download:8000")]
     state = ToolsState(checking=False, statuses={status.tool.name: status for status in statuses})
     rows = {row.label: row.value for row in DescribeSettings().execute(statuses, state)}
-    assert rows["Transcrição"] == "desligada: nenhuma GPU NVIDIA visível no container"
-    assert rows["Recorte de pessoas"] == "rembg · birefnet-portrait em CUDA · 9000 MB de VRAM livres"
-    assert rows["Download"].startswith("fora do ar")
+    from app.services.settings import DescribeTool
+    lines = [DescribeTool().execute(status) for status in statuses]
+    assert lines[0] == "desligada: nenhuma GPU NVIDIA visível no container"
+    assert lines[1] == "rembg · birefnet-portrait em CUDA · 9000 MB de VRAM livres"
+    assert lines[2].startswith("fora do ar") and "Transcrição" not in rows
     assert rows["GPU"] == "nenhuma"
     assert rows["Gerações"].startswith("desligada: falta") and "Transcrição (nenhuma GPU" in rows["Gerações"]
     assert rows["Thumbs"].startswith("desligada: falta") and "Transcrição" in rows["Thumbs"]
