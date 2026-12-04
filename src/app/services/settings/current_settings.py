@@ -27,6 +27,7 @@ class StudioSettings(BaseModel):
     creator_country: str = "BR"
     acervo_dir: str = "Acervo"
     acervo_model: str = "claude-haiku-5-5"
+    research_batch: str = "studies"
 
 
 _cache: dict[str, tuple[float, StudioSettings]] = {}

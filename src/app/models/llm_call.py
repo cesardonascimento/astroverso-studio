@@ -27,6 +27,7 @@ class LlmCall(Base):
     output_tokens: Mapped[int] = mapped_column(default=0)
     cache_write_tokens: Mapped[int] = mapped_column(default=0, server_default="0")
     cache_read_tokens: Mapped[int] = mapped_column(default=0, server_default="0")
+    batch: Mapped[bool] = mapped_column(default=False, server_default="false")
     cost_usd: Mapped[Decimal] = mapped_column(Numeric(10, 5), default=0)
     web_searches: Mapped[int] = mapped_column(default=0, server_default="0")
     web_fetches: Mapped[int] = mapped_column(default=0, server_default="0")

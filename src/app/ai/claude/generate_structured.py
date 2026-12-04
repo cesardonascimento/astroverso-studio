@@ -30,12 +30,13 @@ class ClaudeUsage:
     long_output_tokens: int = 0
     cache_write_tokens: int = 0
     cache_read_tokens: int = 0
+    batch: bool = False
 
     @property
     def cost_usd(self) -> float:
         return cost_usd(self.model, self.input_tokens, self.output_tokens, self.web_searches,
                         self.long_input_tokens, self.long_output_tokens, self.cache_write_tokens,
-                        self.cache_read_tokens)
+                        self.cache_read_tokens, self.batch)
 
 
 @dataclass
@@ -73,6 +74,10 @@ PERMANENT_ERRORS = (anthropic.AuthenticationError, anthropic.PermissionDeniedErr
                     anthropic.NotFoundError, ClaudeRefusal)
 
 
+class BatchFailed(RuntimeError):
+    pass
+
+
 class ClaudeCallFailed(RuntimeError):
     def __init__(self, message: str, usage: ClaudeUsage, permanent: bool = False):
         super().__init__(message)
@@ -81,15 +86,19 @@ class ClaudeCallFailed(RuntimeError):
 
 
 class GenerateStructured(Generic[T]):
-    def __init__(self, api_key: str, model: str, effort: str = "high", max_tokens: int = 32000):
+    def __init__(self, api_key: str, model: str, effort: str = "high", max_tokens: int = 32000, batch: bool = False,
+                 poll_seconds: float = 30, max_wait_seconds: float = 25 * 3600):
         self.client = anthropic.Anthropic(api_key=api_key, max_retries=4)
         self.model = model
         self.effort = effort
         self.max_tokens = max_tokens
+        self.batch = batch
+        self.poll_seconds = poll_seconds
+        self.max_wait_seconds = max_wait_seconds
 
     def execute(self, system: str, user: str, output: type[T], web_search: WebSearch | None = None,
                 images: list[ImageInput] | None = None) -> StructuredResult[T]:
-        usage = ClaudeUsage(model=self.model)
+        usage = ClaudeUsage(model=self.model, batch=self.batch)
         sources: dict[str, WebSource] = {}
         started = time.monotonic()
         try:
@@ -99,7 +108,7 @@ class GenerateStructured(Generic[T]):
                 self._count(response, usage, sources)
                 if response.stop_reason != "pause_turn":
                     break
-                messages.append({"role": "assistant", "content": response.content})
+                messages.append({"role": "assistant", "content": self._replayable(response.content)})
             value = self._parse(response, output)
         except Exception as error:
             usage.duration_ms = int((time.monotonic() - started) * 1000)
@@ -109,18 +118,43 @@ class GenerateStructured(Generic[T]):
         return StructuredResult(value=value, usage=usage, sources=list(sources.values()))
 
     def _request(self, system: str, messages: list, output: type[T], web_search: WebSearch | None):
-        extra = {"tools": self._web_tools(web_search)} if web_search else {}
+        params = {"model": self.model, "max_tokens": self.max_tokens, "messages": messages,
+                  "system": [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
+                  "output_config": {"effort": self.effort,
+                                    "format": {"type": "json_schema", "schema": BuildStrictSchema().execute(output)}}}
+        if web_search:
+            params["tools"] = self._web_tools(web_search)
+        if self.batch:
+            return self._run_batch(params)
+        extra = {}
         if self.model.startswith(MODELS_WITH_FALLBACK):
             extra["extra_headers"] = {"anthropic-beta": "server-side-fallback-2026-07-01"}
             extra["extra_body"] = {"fallbacks": "default"}
-        with self.client.messages.stream(
-            model=self.model, max_tokens=self.max_tokens, messages=messages,
-            system=[{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
-            output_config={"effort": self.effort,
-                           "format": {"type": "json_schema", "schema": BuildStrictSchema().execute(output)}},
-            **extra,
-        ) as stream:
+        with self.client.messages.stream(**params, **extra) as stream:
             return stream.get_final_message()
+
+    def _run_batch(self, params: dict):
+        batch = self.client.messages.batches.create(requests=[{"custom_id": "studio", "params": params}])
+        waited = 0.0
+        while batch.processing_status != "ended":
+            if waited >= self.max_wait_seconds:
+                self.client.messages.batches.cancel(batch.id)
+                raise BatchFailed(f"a Batch {batch.id} não terminou em {self.max_wait_seconds / 3600:.0f} h")
+            time.sleep(self.poll_seconds)
+            waited += self.poll_seconds
+            batch = self.client.messages.batches.retrieve(batch.id)
+        entry = next(iter(self.client.messages.batches.results(batch.id)), None)
+        if entry is None:
+            raise BatchFailed(f"a Batch {batch.id} terminou sem resultado")
+        if entry.result.type != "succeeded":
+            detail = getattr(getattr(entry.result, "error", None), "error", None)
+            raise BatchFailed(f"a Batch {batch.id} terminou como {entry.result.type}: {detail}")
+        return entry.result.message
+
+    def _replayable(self, content: list) -> list:
+        if not self.batch:
+            return content
+        return [block.model_dump(mode="json", exclude_none=True) for block in content]
 
     def _content(self, user: str, images: list[ImageInput]) -> str | list[dict]:
         if not images:

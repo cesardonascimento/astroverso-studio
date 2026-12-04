@@ -231,6 +231,9 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
 - **Modelos por tarefa:** cada tarefa do Claude tem o seu modelo, com os recomendados do estudo de custos
   (`docs/estudos/hardware-e-custos.md`): Sonnet nos cortes, nas thumbs e nos estudos, Haiku nas fichas do acervo e
   Opus nos planos de crescimento.
+- **Batch API:** estudos e revisões de plano vão pela Batch API, pela metade do preço dos tokens (costuma levar
+  menos de 1 hora, até 24). Na Central dá para desligar ou mandar toda pesquisa (análises e planos novos do
+  Crescimento) pela Batch. Esses jobs rodam numa fila própria do worker, sem travar as gerações.
 - **Central de modelos e parâmetros:** nas Configurações, um bloco recolhido por módulo (Claude, transcrição,
   recorte, vídeo, download). Cada campo tem um tooltip, cada opção um texto que aparece ao escolher (preço e para que
   serve) e o valor recomendado vem marcado. Os módulos de ferramenta mostram o que o Auto escolheu e por quê, e como
@@ -565,7 +568,9 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
     `cache_control` (cache de 5 minutos): chamadas seguidas da mesma etapa (estudos, fichas do acervo, análises das
     thumbs) e as continuações de uma busca na web leem o prefixo do cache, a 5% da entrada no Opus e no Sonnet e a
     10% no Haiku; gravar custa 1,25x. Os tokens gravados e lidos entram no custo e ficam em `llm_calls`. O que muda
-    a cada chamada vai na mensagem do usuário, nunca no sistema, para não quebrar o cache.
+    a cada chamada vai na mensagem do usuário, nunca no sistema, para não quebrar o cache. Com `batch=True`, manda
+    o pedido pela Batch API e espera o fim (consulta a cada 30 s, cancela depois de 25 h); o custo dos tokens cai
+    pela metade e a chamada fica marcada em `llm_calls.batch`.
   - **`ai/transcribe`:** cliente da ferramenta `transcribe`. `TranscribeAudio` pede a vez da GPU, manda o áudio e
     devolve o modelo usado e as palavras com os tempos; com a ferramenta fora do ar ou sem GPU, lança
     `TranscriptionUnavailable`.
@@ -680,7 +685,9 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   pessoa da thumb de referência (`cutout_reference`) e pesquisam o estilo sugerido (`suggest_thumbnail_style`); um com `thumbnail_id` é uma etapa de thumb
   (`worker/run_thumbnail_job.py`), que põe a seguinte na fila, com as mesmas tentativas. A cópia do S3 roda numa
   thread à parte (`worker/mirror_loop.py`), fora da fila de jobs, para uma cópia longa não segurar as gerações: a
-  cada 30 s, confere se há rodada pedida ou vencida.
+  cada 30 s, confere se há rodada pedida ou vencida. Duas threads pegam jobs: a fila `main` (tudo que usa
+  ferramenta) e a `research` (estudos, Crescimento e planos, que só falam com o Claude e podem esperar a Batch API);
+  na subida, `ReleaseInterruptedJobs` devolve à fila o que ficou RUNNING.
 
 ### Como criar um algoritmo
 

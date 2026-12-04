@@ -144,13 +144,13 @@ def research(monkeypatch):
     monkeypatch.setattr("app.services.studies.collect_trend_signals.search_trends", lambda: FakeTrends())
     monkeypatch.setattr("app.services.studies.collect_trend_signals.news_headlines", lambda: FakeHeadlines())
     fake = FakeResearch()
-    monkeypatch.setattr("app.services.studies.call_research.study_generator", lambda model, effort: fake)
+    monkeypatch.setattr("app.services.studies.call_research.study_generator", lambda model, effort, batch=False: fake)
     return fake
 
 
 def run_queue(session, database_url, tmp_path):
     while True:
-        job = ClaimJob(session).execute()
+        job = ClaimJob(session, "research").execute()
         session.commit()
         if job is None:
             return
@@ -243,7 +243,7 @@ def test_only_one_study_per_view_at_a_time(session, research):
 
 
 def test_failed_study_keeps_the_error_and_the_cost(client, session, database_url, monkeypatch, tmp_path):
-    monkeypatch.setattr("app.services.studies.call_research.study_generator", lambda model, effort: FailingResearch())
+    monkeypatch.setattr("app.services.studies.call_research.study_generator", lambda model, effort, batch=False: FailingResearch())
     client.post("/studies/networks", data=ALL)
     run_queue(session, database_url, tmp_path)
 

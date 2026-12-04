@@ -81,13 +81,13 @@ class FakeClaude:
 @pytest.fixture
 def claude(monkeypatch):
     fake = FakeClaude()
-    monkeypatch.setattr("app.services.growth.call_growth_research.study_generator", lambda model, effort: fake)
+    monkeypatch.setattr("app.services.growth.call_growth_research.study_generator", lambda model, effort, batch=False: fake)
     return fake
 
 
 def run_queue(session, database_url, tmp_path):
     while True:
-        job = ClaimJob(session).execute()
+        job = ClaimJob(session, "research").execute()
         session.commit()
         if job is None:
             return

@@ -284,6 +284,14 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
 - O cache de prompt do Claude é por prefixo: qualquer byte diferente no prompt de sistema (data, id, número do
   pedido) faz cada chamada gravar de novo, a 1,25x. O que varia vai na mensagem do usuário. Confira em `llm_calls`
   se `cache_read_tokens` sobe nas chamadas seguidas da mesma etapa.
+- O worker tem duas filas (`ClaimJob(session, lane)`): `main` (gerações, thumbs, acervo, tudo que usa ferramenta) e
+  `research` (estudos, Crescimento e planos, só Claude). Um job de pesquisa pela Batch API pode esperar horas sem
+  travar a GPU; por isso a fila `research` tem lease de 26 h. Na subida, todo job RUNNING volta para a fila
+  (`ReleaseInterruptedJobs`): com uma instância só, nenhum pode estar rodando de verdade. Uma Batch em andamento
+  num reinício é perdida e pedida de novo.
+- A Batch API não aceita `stream`, `speed`, `fallbacks` nem `max_tokens: 0`; na Batch, o `GenerateStructured` manda
+  o pedido sem o desvio de recusa. Uma continuação (`pause_turn`) vai como dicionário (`model_dump`), não como os
+  objetos do SDK.
 - Os testes do app rodam na rede do compose e alcançariam as ferramentas de verdade: o `conftest` troca a lista de
   estados das Configurações por uma vazia, e os testes das ferramentas usam transportes HTTP falsos.
 - Placas novas (Blackwell, compute capability 12.0) não têm código pronto em parte das bibliotecas CUDA: a CUDA
@@ -318,7 +326,6 @@ descrito e aprovado antes de implementar. Os detalhes estão em `docs/estudos/ha
 - **Decisão do usuário:** o studio tem prioridade sobre um jogo aberto. Sem VRAM livre, o job espera na fila e tenta
   de novo; nunca troca para um modelo pior nem força a carga. As gerações devem rodar à noite, com o PC ocioso.
 
-10. Batch API nos estudos e revisões de plano (confirmar antes a busca na web na Batch).
 11. Teto mensal de gasto.
 12. NVENC no render (na ferramenta `video`), `libx264` como opção.
 13. Job pesado seguro com a GPU ocupada: confere a VRAM antes de carregar; sem espaço, espera e tenta de novo; um

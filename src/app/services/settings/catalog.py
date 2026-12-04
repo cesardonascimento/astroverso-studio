@@ -91,6 +91,14 @@ CATALOG = (
                     "Propõe caminhos e planos até a monetização: é onde a IA mais precisa pensar."),
         effort_field("growth_effort", "Esforço dos planos"),
         searches_field("growth_web_searches", "Buscas na web por plano"),
+        SettingField("research_batch", "Batch API", "select", choices=(
+            Choice("off", "Desligada: tudo na hora, pelo preço cheio."),
+            Choice("studies", "Estudos e revisões de plano pela Batch: metade do preço dos tokens. Costuma levar menos "
+                              "de 1 hora, mas pode levar até 24. As análises do Crescimento continuam na hora."),
+            Choice("all", "Toda pesquisa pela Batch, incluindo as análises e os planos novos do Crescimento: o "
+                          "máximo de economia, com espera em tudo."),
+        ), help="A Batch API processa os pedidos sem pressa pela metade do preço dos tokens (as buscas na web "
+                "custam o mesmo). Os jobs da Batch rodam numa fila própria, sem travar a GPU."),
     ), central=True),
     SettingGroup("Transcrição", "Whisper na GPU, com o tempo de cada palavra. No Auto, a ferramenta escolhe o modelo e "
                                 "a precisão pela VRAM livre. Para fixar, use WHISPER_MODEL e WHISPER_COMPUTE_TYPE no "

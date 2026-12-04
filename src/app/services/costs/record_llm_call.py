@@ -21,7 +21,7 @@ class RecordLlmCall:
                        thumbnail_id=thumbnail.id if thumbnail else None,
                        step=step, model=usage.model, input_tokens=usage.input_tokens,
                        output_tokens=usage.output_tokens, cache_write_tokens=usage.cache_write_tokens,
-                       cache_read_tokens=usage.cache_read_tokens, web_searches=usage.web_searches,
+                       cache_read_tokens=usage.cache_read_tokens, batch=usage.batch, web_searches=usage.web_searches,
                        web_fetches=usage.web_fetches,
                        cost_usd=Decimal(str(usage.cost_usd)), duration_ms=usage.duration_ms, ok=usage.error is None,
                        error=usage.error)

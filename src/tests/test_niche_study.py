@@ -64,7 +64,7 @@ class FakeVideoSearch:
 def niche(monkeypatch):
     fake = FakeNicheResearch()
     news = FakeNewsSearch()
-    monkeypatch.setattr("app.services.studies.call_research.study_generator", lambda model, effort: fake)
+    monkeypatch.setattr("app.services.studies.call_research.study_generator", lambda model, effort, batch=False: fake)
     monkeypatch.setattr("app.services.studies.collect_niche_signals.news_search", lambda: news)
     monkeypatch.setattr("app.services.studies.collect_niche_signals.video_search", lambda: FakeVideoSearch())
     fake.news = news

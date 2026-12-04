@@ -89,8 +89,8 @@ def thumbnail_generator() -> GenerateStructured:
     return GenerateStructured(config.anthropic_api_key, config.thumbnail_model)
 
 
-def study_generator(model: str, effort: str) -> GenerateStructured:
-    return GenerateStructured(studio_settings().anthropic_api_key, model, effort)
+def study_generator(model: str, effort: str, batch: bool = False) -> GenerateStructured:
+    return GenerateStructured(studio_settings().anthropic_api_key, model, effort, batch=batch)
 
 
 def webdav_connection() -> WebdavConnection | None:

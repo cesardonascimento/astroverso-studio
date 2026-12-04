@@ -20,7 +20,7 @@ from app.lib.database.migrate import MigrateDatabase
 from app.lib.s3 import EnsureBucket
 from app.services.settings import ImportEnvironmentSettings
 from app.services.tools import TOOLS_STATE, CheckToolsOnStartup
-from app.worker import MirrorLoop, WorkerLoop
+from app.worker import MirrorLoop, ReleaseInterruptedJobs, WorkerLoop
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -31,6 +31,9 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     MigrateDatabase(APP_DIR.parent / "alembic.ini").execute(config.database_url)
     with open_session(config.database_url) as session:
         imported = ImportEnvironmentSettings(session).execute()
+        released = ReleaseInterruptedJobs(session).execute()
+    if released:
+        logging.info("Jobs interrompidos pelo reinício voltaram para a fila: %s", released)
     if imported:
         logging.info("Configurações copiadas do .env para o banco: %s", ", ".join(imported))
     EnsureBucket(storage_client()).execute(config.s3_bucket)
@@ -38,8 +41,9 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     tools_check = CheckToolsOnStartup(TOOLS_STATE, tool_statuses)
     threading.Thread(target=tools_check.execute, daemon=True, name="tools").start()
     stop = threading.Event()
-    worker = WorkerLoop(config.database_url, WORK_DIR, stop)
-    threading.Thread(target=worker.execute, daemon=True, name="worker").start()
+    for lane in ("main", "research"):
+        worker = WorkerLoop(config.database_url, WORK_DIR, stop, lane)
+        threading.Thread(target=worker.execute, daemon=True, name=f"worker-{lane}").start()
     mirror = MirrorLoop(config.database_url, WORK_DIR, stop)
     threading.Thread(target=mirror.execute, daemon=True, name="mirror").start()
     yield
