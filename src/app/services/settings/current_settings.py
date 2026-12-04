@@ -13,6 +13,7 @@ class StudioSettings(BaseModel):
     youtube_api_key: str = ""
     elevenlabs_api_key: str = ""
     elevenlabs_voice_id: str = ""
+    gemini_api_key: str = ""
     webdav_url: str = ""
     webdav_user: str = ""
     webdav_password: str = ""
@@ -35,6 +36,8 @@ class StudioSettings(BaseModel):
     thumbnail_judge: str = "on"
     thumbnail_harmonize: str = "on"
     thumbnail_generate: str = "on"
+    image_api: str = "off"
+    image_api_model: str = "gemini-nano-banana-2.1"
     creation_window_start: int = Field(1, ge=0, le=23)
     creation_window_end: int = Field(7, ge=0, le=23)
     monthly_budget_usd: float = Field(30, ge=0, le=100000)

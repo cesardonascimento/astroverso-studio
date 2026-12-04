@@ -4,6 +4,7 @@ from botocore.client import BaseClient
 
 from app.ai.claude import GenerateStructured
 from app.ai.cutout import RemoveBackground
+from app.ai.image_api import IMAGE_APIS, ImageApi
 from app.ai.imagegen import EditImage, GenerateImage, UpscaleImage
 from app.ai.tts import ElevenLabsVoice, LocalVoice
 from app.ai.segment import SegmentObjects
@@ -109,6 +110,16 @@ def local_voice() -> LocalVoice:
 
 def elevenlabs_voice() -> ElevenLabsVoice:
     return ElevenLabsVoice(studio_settings().elevenlabs_api_key)
+
+
+def image_api() -> ImageApi | None:
+    config = studio_settings()
+    option = IMAGE_APIS.get(config.image_api)
+    keys = {"nano-banana": config.gemini_api_key}
+    if option is None or not keys.get(config.image_api):
+        return None
+    model = config.image_api_model if config.image_api_model in option.models else next(iter(option.models))
+    return option.build(keys[config.image_api], model)
 
 
 def spending_guard() -> None:

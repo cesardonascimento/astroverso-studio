@@ -446,6 +446,47 @@ def test_the_video_frame_of_the_object_becomes_the_material(session, database_ur
     assert thumbnail.version.variants[0]["background"] == subjects[0] and searched == ["nota", "nota"]
 
 
+def test_missing_material_comes_from_the_image_api_and_is_charged(session, database_url, tmp_path, claude_calls,
+                                                                  s3_acervo, monkeypatch):
+    from decimal import Decimal
+
+    from app.ai.image_api import ImageApiResult
+
+    analysis = {**ANALYSIS, "variants": [{**variant, "background_query": "praia deserta",
+                                          "image_prompt": "Photo of an empty beach"}
+                                         for variant in ANALYSIS["variants"]]}
+    claude_calls.analysis["value"] = analysis
+    prompts = []
+
+    class FakeApi:
+        model = "gemini-nano-banana-2.1"
+
+        def execute(self, request):
+            prompts.append(request.prompt)
+            return ImageApiResult(Image.new("RGB", (64, 36), "#3366FF"), self.model, Decimal("0.0504"))
+
+    class NoMaterial:
+        def __init__(self, *args):
+            pass
+
+        def execute(self, *args, **kwargs):
+            return None
+
+    monkeypatch.setattr("app.algorithms.thumbnails.quadros.build_material.ResolveMaterial", NoMaterial)
+    monkeypatch.setattr("app.algorithms.thumbnails.quadros.build_material.image_api", lambda: FakeApi())
+    monkeypatch.setattr("app.algorithms.thumbnails.shared.material_painters.spending_guard", lambda: None)
+    thumbnail = CreateThumbnail(session).execute(youtube_request())
+    session.commit()
+    run_thumbnail_jobs(session, database_url, tmp_path / "work", thumbnail.id)
+    thumbnail = session.get(Thumbnail, thumbnail.id)
+    assert thumbnail.state == ThumbnailState.READY, thumbnail.last_error
+    assert len(prompts) == 1 and "No people" in prompts[0]
+    background = thumbnail.version.variants[0]["background"]
+    assert background.startswith("gerado/praia-deserta/praia-deserta-gemini-nano-banana-2.1-")
+    calls = session.query(LlmCall).filter_by(thumbnail_id=thumbnail.id, step="image_api").all()
+    assert [call.cost_usd for call in calls] == [Decimal("0.0504")]
+
+
 def test_a_face_from_the_channel_bank_can_be_picked(client, session, database_url, claude_calls, s3_acervo, tmp_path,
                                                     monkeypatch):
     from app.algorithms.thumbnails.shared.steps import pick_takes

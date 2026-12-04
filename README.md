@@ -178,6 +178,10 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
   de outro momento digitado em `m:ss`), sem chamar a IA: na fila, recorta o que mudou e monta só aquela variante numa
   versão nova. **Pedir ao Claude** recebe um pedido livre ("mais dramático", "use o momento da risada"): o Claude
   revê o vídeo, a variante atual e o pedido e refaz o texto e os momentos, que seguem o mesmo caminho da edição.
+- **Imagem por API:** quando o vídeo, o acervo e os bancos não têm o material de uma thumb, um modelo pago na nuvem
+  gera a imagem (hoje o Nano Banana, do Google; a estrutura aceita outros). Liga em **Gerar imagens por API**, na
+  Central, com a chave da API do Gemini em Chaves e contas. Cada imagem 2K custa de US$ 0,05 (Nano Banana 2.1) a
+  US$ 0,13 (Pro) e entra nos custos do mês e no teto.
 - **Recorte de pessoas:** tira o fundo de um quadro e deixa só a pessoa, com modelos abertos de uso comercial livre
   (BiRefNet, IS-Net, U²-Net, pelo `rembg`), na máquina, sem custo, no serviço `cutout`. O modelo e a GPU ou CPU são
   escolhidos pelo hardware de cada host (`CUTOUT_MODEL=auto`), e a tela de Configurações mostra a escolha. As imagens entram
@@ -423,7 +427,7 @@ Para mudar o S3 de pasta, pare tudo, copie a pasta inteira (`cp -a`), troque o `
 ### `.env`
 
 Só o que a máquina precisa para subir: login, banco, S3, pastas e os modelos de IA (que dependem do hardware).
-Chaves de APIs e preferências ficam nas Configurações. Numa instalação que ainda tem essas chaves no `.env`, o app
+Chaves de APIs e preferências ficam nas Configurações (a do Gemini, para o Nano Banana, sai do Google AI Studio). Numa instalação que ainda tem essas chaves no `.env`, o app
 copia para o banco na subida o que ainda não estiver lá; depois disso, as linhas podem sair do `.env`.
 
 | Variável | O que é |
@@ -639,6 +643,14 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   - **`ai/tts`:** `LocalVoice` (cliente da ferramenta `tts`, pede a vez da GPU) e `ElevenLabsVoice` (API da
     ElevenLabs, devolve o áudio, os caracteres e o custo). Sem a voz disponível, lançam `VoiceUnavailable`.
   - **`ai/imagegen`:** clientes da ferramenta `imagegen`: `EditImage`, `GenerateImage` e `UpscaleImage`, que pedem a vez da GPU.
+  - **`ai/image_api`:** geração de imagens por APIs pagas, trocáveis. Todo cliente segue o contrato `ImageApi`
+    (`execute(ImageApiRequest)` com prompt, imagens de referência, proporção e tamanho, devolvendo `ImageApiResult`
+    com a imagem, o modelo e o custo) e entra no `IMAGE_APIS` (`catalog.py`), com o rótulo, os modelos e como
+    montar o cliente; o `image_api()` de `dependencies.py` monta o escolhido nas Configurações com a chave dele. Hoje
+    há um item, o Nano Banana (`GeminiImages`), pela API Interactions do Gemini (`gemini-nano-banana-2.1` por
+    padrão). Preço por imagem 2K: 2.1 US$ 0,0504, 2 US$ 0,101, Pro US$ 0,134
+    ([preços do Gemini](https://ai.google.dev/gemini-api/docs/pricing), dezembro de 2026). Uma API nova é um
+    cliente com o mesmo contrato, uma linha no catálogo e a chave nas Configurações.
     Com a ferramenta desligada ou fora do ar, lançam `ImagegenUnavailable`.
   - **`ai/segment`:** cliente da ferramenta `segment`. `SegmentObjects` pede a vez da GPU e devolve o objeto
     recortado, ou `None` quando a ferramenta não conseguiu recortar.
@@ -754,10 +766,13 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   (`services/acervo/`) junta candidatas: até 3 do acervo (busca em português) e até 8 por banco de mídia ativo, com a
   busca em inglês que o Claude escreveu (`bank_query`), horizontais primeiro. O `PickMaterial` manda as miniaturas
   numeradas ao Claude, que escolhe a que mostra mesmo a cena ou recusa todas (bancos devolvem uma mesa de som para
-  "console portátil"). Só a escolhida é baixada inteira e entra no acervo, para a próxima thumb já achar. Sem nada nos dois, e com **Gerar o material que faltar** ligado na
-  Central, o `GenerateMaterial` gera a imagem com o Z-Image-Turbo pelo `image_prompt` que o Claude escreveu junto
-  com o briefing (em inglês, sempre sem pessoas, texto nem logos) e grava no acervo em `gerado/<busca>/`, com o
-  prompt na descrição e a etiqueta "gerado por IA"; a próxima thumb com a mesma busca já acha. Nos estilos com `object_cutout: true` (objeto herói), o Claude dá o nome
+  "console portátil"). Só a escolhida é baixada inteira e entra no acervo, para a próxima thumb já achar. Sem nada
+  aprovado, o `GenerateMaterial` gera a imagem pelo `image_prompt` que o Claude escreveu junto com o briefing (em
+  inglês, sempre sem pessoas, texto nem logos), com um pintor (`shared/material_painters.py`): o `ApiPainter`, quando
+  **Gerar imagens por API** está ligado na Central (confere o teto, grava o custo em `llm_calls` com o passo
+  `image_api` e soma na thumb), ou o `LocalPainter` (Z-Image-Turbo), com **Gerar o material que faltar** ligado.
+  Grava no acervo em `gerado/<busca>/<busca>-<modelo>-<semente>.png`, com o modelo e o prompt na descrição e a
+  etiqueta "gerado por IA"; a próxima thumb com a mesma busca e o mesmo modelo já acha. Nos estilos com `object_cutout: true` (objeto herói), o Claude dá o nome
   do objeto em inglês (`object_en`) e o `CutOutObject` recorta com a ferramenta `segment`, gravando o PNG no acervo
   ao lado do original (`<nome>-recorte-<objeto>.png`) para não recortar de novo. Com a ferramenta fora do ar, a thumb
   usa a imagem inteira.

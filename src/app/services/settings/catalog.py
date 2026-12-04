@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from app.ai.image_api import IMAGE_APIS
+
 
 @dataclass(frozen=True)
 class Choice:
@@ -67,6 +69,9 @@ CATALOG = (
                           "caracteres, somado aos custos do mês)."),
         SettingField("elevenlabs_voice_id", "Voz da ElevenLabs",
                      hint="O ID da voz (Voice ID) na biblioteca da sua conta da ElevenLabs."),
+        SettingField("gemini_api_key", "Chave da API do Gemini", secret=True,
+                     hint="Opcional. Usada pelo Nano Banana na geração de imagens por API (crie no Google AI Studio; "
+                          "o custo de cada imagem entra nos custos do mês)."),
         SettingField("youtube_api_key", "Chave da API do YouTube", secret=True,
                      hint="Opcional: vídeos em alta nos estudos."),
     )),
@@ -150,6 +155,19 @@ CATALOG = (
             Choice("off", "Sem imagem achada, a thumb usa um quadro do próprio vídeo."),
         ), help="Nunca gera pessoas: a pessoa vem sempre do vídeo."),
     ), central=True, tool="imagegen"),
+    SettingGroup("Imagem por API", "Geração de imagens por um modelo pago na nuvem, para o material das thumbs que o "
+                                   "vídeo, o acervo e os bancos não têm. Cada imagem entra nos custos do mês e no teto.",
+                 (
+        SettingField("image_api", "Gerar imagens por API", "select", choices=(
+            Choice("off", "Desligado: o material que faltar vem do Z-Image-Turbo local (se ligado acima) ou de um "
+                          "quadro do vídeo."),
+            *(Choice(key, f"{option.label}: gera o material que faltar no lugar do modelo local.")
+              for key, option in IMAGE_APIS.items()),
+        ), help="Precisa da chave da API correspondente em Chaves e contas."),
+        SettingField("image_api_model", "Modelo da API de imagem", "select", choices=tuple(
+            Choice(model, label) for option in IMAGE_APIS.values() for model, label in option.models.items()),
+            help="Preços oficiais por imagem; a thumb usa imagens 2K."),
+    ), central=True),
     SettingGroup("Vídeo (render)", "FFmpeg da ferramenta video: monta os cortes, queima as legendas e confere a "
                                    "qualidade.", (
         SettingField("render_encoder", "Codificador do render", "select", choices=(

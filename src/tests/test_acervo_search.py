@@ -247,18 +247,20 @@ def test_missing_material_is_generated_once_into_the_acervo(session, acervo, tmp
     from app.services.acervo.generate_material import AI_TAG, GenerateMaterial
 
     class Generator:
+        key = "z-image"
+        label = "Z-Image-Turbo"
         prompts = []
 
-        def execute(self, prompt, width=1344, height=768, seed=0):
+        def execute(self, prompt, seed):
             self.prompts.append(prompt)
             return Image.new("RGB", (64, 36), "#AA5500")
 
     generator = Generator()
     made = GenerateMaterial(session, generator).execute("mesa de madeira", "Photo of a wooden table", tmp_path / "a")
-    assert made.path.startswith("gerado/mesa-de-madeira/") and made.origin == AI_TAG
+    assert made.path.startswith("gerado/mesa-de-madeira/mesa-de-madeira-z-image-") and made.origin == AI_TAG
     assert "No people" in generator.prompts[0]
     item = session.scalars(select(MediaItem).where(MediaItem.path == made.path)).one()
-    assert AI_TAG in item.tags and "Photo of a wooden table" in item.description
+    assert AI_TAG in item.tags and "Photo of a wooden table" in item.description and "Z-Image" in item.description
     again = GenerateMaterial(session, generator).execute("mesa de madeira", "Photo of a wooden table", tmp_path / "b")
     assert again.path == made.path and again.image.size == (64, 36) and len(generator.prompts) == 1
     assert GenerateMaterial(session, generator).execute("mesa", "", tmp_path / "c") is None
