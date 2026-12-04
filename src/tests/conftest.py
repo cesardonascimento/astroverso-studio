@@ -15,6 +15,18 @@ def tools_offline(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def tools_ready(monkeypatch):
+    from app.dependencies import tools
+    from app.lib.tools import ToolStatus
+    from app.services.tools import TOOLS_STATE
+
+    statuses = {tool.name: ToolStatus(tool, online=True, ready=True) for tool in tools()}
+    monkeypatch.setattr(TOOLS_STATE, "checking", False)
+    monkeypatch.setattr(TOOLS_STATE, "statuses", statuses)
+    return TOOLS_STATE
+
+
+@pytest.fixture(autouse=True)
 def studio_config(monkeypatch):
     current = settings_for_tests()
     monkeypatch.setattr(current_settings, "_read", lambda: current)

@@ -5,6 +5,7 @@ from app.config import BACKUPS_DIR, settings
 from app.lib.backups import FindLatestBackup
 from app.lib.hardware import DetectCores, DetectMemory
 from app.lib.tools import ToolStatus
+from app.services.tools import FEATURES, FindMissingTools, ToolsState
 
 
 @dataclass
@@ -14,7 +15,7 @@ class SettingRow:
 
 
 class DescribeSettings:
-    def execute(self, tools: list[ToolStatus]) -> list[SettingRow]:
+    def execute(self, tools: list[ToolStatus], state: ToolsState) -> list[SettingRow]:
         config = settings()
         memory = DetectMemory().execute()
         return [
@@ -25,6 +26,7 @@ class DescribeSettings:
             SettingRow("Memória livre", f"{memory} MB" if memory is not None else "desconhecida"),
             SettingRow("Núcleos de CPU", str(DetectCores().execute())),
             *[SettingRow(status.tool.label, self._tool(status)) for status in tools],
+            *[SettingRow(feature.title, self._feature(feature, state)) for feature in FEATURES.values()],
             SettingRow("Cookies do YouTube", config.youtube_cookies_file or "nenhum"),
             SettingRow("Backups do banco", self._backups(config.backup_dir, config.tz)),
         ]
@@ -46,6 +48,14 @@ class DescribeSettings:
             return f"desligada: {status.reason}"
         precision = f" ({status.precision})" if status.precision else ""
         return f"{status.engine} · {status.model} em {status.device.upper()}{precision} · {status.reason}"
+
+    def _feature(self, feature, state: ToolsState) -> str:
+        if state.checking:
+            return "verificando as ferramentas"
+        missing = FindMissingTools(state).execute(feature)
+        if not missing:
+            return "ativa"
+        return "desligada: falta " + ", ".join(f"{item.label} ({item.reason})" for item in missing)
 
     def _backups(self, folder: str, tz: str) -> str:
         latest = FindLatestBackup().execute(BACKUPS_DIR)

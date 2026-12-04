@@ -101,7 +101,8 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
   `compose.gpu.yaml`.
 - **Sem GPU, sem fallback:** o que roda com modelo local na GPU não ganha um caminho alternativo (CPU ou API) só para
   funcionar em máquinas sem placa. Sem GPU, a feature (ou o pedaço dela) fica desligada e a tela diz por quê. A exceção
-  é a CPU que já dá um resultado bom (como o recorte).
+  é a CPU que já dá um resultado bom (como o recorte). Cada feature declara as ferramentas de que precisa em
+  `services/tools/features.py`; o app confere na subida e só de novo num `./studio restart`.
 - **A melhor ferramenta para cada tarefa:** modelo local na GPU, CPU ou API de terceiros. Uma API barata pode ser o
   caminho principal quando entrega mais que o modelo local; o custo de cada chamada entra nos custos, como o do Claude.
   A escolha de cada tarefa está em `docs/estudos/hardware-e-custos.md`.
@@ -307,7 +308,6 @@ descrito e aprovado antes de implementar. Os detalhes estão em `docs/estudos/ha
 - **Decisão do usuário:** o studio tem prioridade sobre um jogo aberto. Sem VRAM livre, o job espera na fila e tenta
   de novo; nunca troca para um modelo pior nem força a carga. As gerações devem rodar à noite, com o PC ocioso.
 
-4. Features exigem ferramentas (desenho abaixo).
 5. Ferramenta `video` (FFmpeg estático com NVENC; a GPU sai do app de vez). O app perde cerca de 450 MB.
 6. Ferramenta `download` (yt-dlp + Deno, com um FFmpeg estático próprio para juntar vídeo e áudio).
 7. Central de modelos e parâmetros (lê o catálogo de ferramentas).
@@ -333,22 +333,6 @@ descrito e aprovado antes de implementar. Os detalhes estão em `docs/estudos/ha
 23. Banco de rostos do canal.
 24. Teste de voz: ferramenta `tts` com Qwen3-TTS × ElevenLabs Flash (conversar com o usuário antes).
 25. Thumbs fase 3: aprender com o teste A/B do YouTube.
-
-### Desenho do passo 4: features exigem ferramentas
-
-O que só usa o Claude (Estudos, Categorias, nicho, Crescimento, Contas, Acervo, Estratégias, Configurações e a
-identidade das thumbs do canal) fica sempre ativo. **Gerações** exigem `transcribe` (e `video` depois do passo 5) e
-**Thumbs** exigem `transcribe` e `cutout`:
-
-- Na subida, uma thread confere o `/health` das ferramentas do catálogo, com tentativas por até ~30 s (a ferramenta
-  pode subir depois do app), e guarda o resultado até reiniciar. Enquanto confere, as páginas dizem "verificando as
-  ferramentas…". Reavaliar: `./studio restart`.
-- Dependência `RequireTools` nas rotas de Gerações (`generations.py`, `new_generation.py`, `outputs.py`) e de Thumbs
-  (as `/thumbnails...` de `thumbnails.py`; as de `/accounts/{id}/thumbnails` são a identidade e ficam ativas). Sem a
-  ferramenta, um tratador renderiza `tools_required.html` com o layout, título e breadcrumb da feature, o que falta e
-  por quê (o `reason` do `/health`) e como ligar (driver da NVIDIA + `./studio install`). POSTs caem na mesma página e
-  não criam nada. O menu continua com os itens. As Configurações ganham a linha das features ativas ou desligadas.
-- `conftest` diz que as ferramentas estão prontas; um teste novo confere o aviso e que o envio não cria nada.
 
 ### A validar com uso real
 

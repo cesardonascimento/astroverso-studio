@@ -1,0 +1,29 @@
+{% extends "layout.html" %}
+{% from "macros.html" import icon, breadcrumb %}
+{% block title %}{{ feature.title }}{% endblock %}
+{% block breadcrumb %}{{ breadcrumb([(feature.title, "")]) }}{% endblock %}
+{% block heading %}{{ feature.title }}{% endblock %}
+{% block subtitle %}{{ feature.description }}{% endblock %}
+{% block content %}
+<div class="card">
+  <div class="card-body p-4">
+    {% if checking %}
+    <h3 class="card-title mb-3">{{ icon("clock", "icon me-2") }}Verificando as ferramentas…</h3>
+    <p class="text-secondary mb-0">O studio acabou de subir e está conferindo as ferramentas desta máquina. Recarregue a
+      página em alguns segundos.</p>
+    {% else %}
+    <h3 class="card-title mb-3">{{ icon("alert-triangle", "icon me-2 text-warning") }}{{ feature.title }} está desligado nesta máquina</h3>
+    <p class="text-secondary mb-3">Falta o que esta parte do studio precisa para funcionar:</p>
+    <ul class="mb-4">
+      {% for item in missing %}
+      <li class="mb-2"><strong>{{ item.label }}</strong>: {{ item.reason }}</li>
+      {% endfor %}
+    </ul>
+    <h4 class="mb-2">Como ligar</h4>
+    <p class="text-secondary mb-0">A transcrição precisa de uma GPU NVIDIA: instale o driver da NVIDIA (no WSL2, o do
+      Windows) e rode <code>./studio install</code> de novo. Se a ferramenta só estava fora do ar, um
+      <code>./studio restart</code> confere tudo outra vez. As Configurações mostram o estado de cada ferramenta.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

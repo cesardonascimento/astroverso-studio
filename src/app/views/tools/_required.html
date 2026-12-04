@@ -1,0 +1,8 @@
+{% from "macros.html" import icon %}
+<div class="alert alert-warning" role="alert">
+  {% if checking %}
+  <div>Verificando as ferramentas… recarregue em alguns segundos.</div>
+  {% else %}
+  <div>{{ feature.title }} está desligado: {% for item in missing %}{{ item.label }} ({{ item.reason }}){% if not loop.last %}, {% endif %}{% endfor %}.</div>
+  {% endif %}
+</div>

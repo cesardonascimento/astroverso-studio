@@ -2,6 +2,7 @@ import httpx
 
 from app.lib.tools import CheckTool, TakeGpu, Tool, ToolStatus
 from app.services.settings import DescribeSettings
+from app.services.tools import ToolsState
 
 TRANSCRIBE = Tool("transcribe", "Transcrição", "http://transcribe:8000", uses_gpu=True)
 CUTOUT = Tool("cutout", "Recorte de pessoas", "http://cutout:8000", uses_gpu=True)
@@ -46,8 +47,53 @@ def test_settings_list_one_row_per_tool_and_the_gpu():
                 ToolStatus(CUTOUT, online=True, ready=True, engine="rembg", model="birefnet-portrait", device="cuda",
                            reason="9000 MB de VRAM livres"),
                 ToolStatus(DOWNLOAD, online=False, reason="não respondeu em http://download:8000")]
-    rows = {row.label: row.value for row in DescribeSettings().execute(statuses)}
+    state = ToolsState(checking=False, statuses={status.tool.name: status for status in statuses})
+    rows = {row.label: row.value for row in DescribeSettings().execute(statuses, state)}
     assert rows["Transcrição"] == "desligada: nenhuma GPU NVIDIA visível no container"
     assert rows["Recorte de pessoas"] == "rembg · birefnet-portrait em CUDA · 9000 MB de VRAM livres"
     assert rows["Download"].startswith("fora do ar")
     assert rows["GPU"] == "nenhuma"
+    assert rows["Gerações"].startswith("desligada: falta Transcrição (nenhuma GPU")
+    assert rows["Thumbs"].startswith("desligada: falta Transcrição")
+
+
+def test_startup_check_retries_until_every_tool_answers():
+    from app.services.tools import CheckToolsOnStartup
+
+    answers = [[ToolStatus(TRANSCRIBE, online=False, reason="não respondeu")],
+               [ToolStatus(TRANSCRIBE, online=True, ready=True)]]
+    state = ToolsState()
+    CheckToolsOnStartup(state, lambda: answers.pop(0), attempts=5, wait_seconds=0).execute()
+    assert not state.checking and state.statuses["transcribe"].ready and answers == []
+
+
+def test_feature_pages_explain_what_is_missing_and_create_nothing(client, session, tools_ready):
+    from app.lib.tools import ToolStatus as Status
+    from app.models import Generation, Thumbnail
+
+    tools_ready.statuses["transcribe"] = Status(TRANSCRIBE, online=True, ready=False,
+                                                reason="nenhuma GPU NVIDIA visível no container")
+    page = client.get("/generations")
+    assert page.status_code == 503 and "Gerações está desligado" in page.text
+    assert "nenhuma GPU NVIDIA visível no container" in page.text and "./studio install" in page.text
+    assert 'href="/"' in page.text
+    assert client.get("/thumbnails/new").status_code == 503
+    client.post("/generations", data={"url": "https://www.youtube.com/watch?v=abc"})
+    client.post("/thumbnails", data={"source_kind": "youtube", "url": "https://www.youtube.com/watch?v=abc"})
+    assert session.query(Generation).count() == 0 and session.query(Thumbnail).count() == 0
+    fragment = client.get("/thumbnails/1/progress", headers={"HX-Request": "true"})
+    assert fragment.status_code == 503 and "<html" not in fragment.text and "Thumbs está desligado" in fragment.text
+
+
+def test_while_checking_the_page_asks_to_wait(client, tools_ready):
+    tools_ready.checking = True
+    page = client.get("/generations")
+    assert page.status_code == 503 and "Verificando as ferramentas" in page.text
+
+
+def test_identity_of_the_channel_thumbnails_stays_on(client, tools_ready):
+    tools_ready.statuses.clear()
+    response = client.post("/accounts", data={"network": "youtube", "name": "Canal", "markets": ["BR"]},
+                           follow_redirects=False)
+    account_id = int(response.headers["location"].rsplit("/", 1)[1])
+    assert client.get(f"/accounts/{account_id}/thumbnails").status_code == 200

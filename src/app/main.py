@@ -3,7 +3,7 @@ import threading
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
@@ -12,11 +12,14 @@ from app.controllers import (acervo, accounts, auth, categories, costs, dashboar
                              media_providers, new_generation, outputs, plans, settings as settings_page, strategies,
                              studies, thumbnails)
 from app.controllers.require_login import RequireLogin
-from app.dependencies import storage_client
+from app.controllers.require_tools import ToolsRequired
+from app.controllers.templates import templates
+from app.dependencies import storage_client, tool_statuses
 from app.lib.database import open_session
 from app.lib.database.migrate import MigrateDatabase
 from app.lib.s3 import EnsureBucket
 from app.services.settings import ImportEnvironmentSettings
+from app.services.tools import TOOLS_STATE, CheckToolsOnStartup
 from app.worker import MirrorLoop, WorkerLoop
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
@@ -31,6 +34,8 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     if imported:
         logging.info("Configurações copiadas do .env para o banco: %s", ", ".join(imported))
     EnsureBucket(storage_client()).execute(config.s3_bucket)
+    tools_check = CheckToolsOnStartup(TOOLS_STATE, tool_statuses)
+    threading.Thread(target=tools_check.execute, daemon=True, name="tools").start()
     stop = threading.Event()
     worker = WorkerLoop(config.database_url, WORK_DIR, stop)
     threading.Thread(target=worker.execute, daemon=True, name="worker").start()
@@ -54,6 +59,7 @@ app.include_router(strategies.router)
 app.include_router(acervo.router)
 app.include_router(accounts.router)
 app.include_router(thumbnails.router)
+app.include_router(thumbnails.gallery)
 app.include_router(plans.router)
 app.include_router(costs.router)
 app.include_router(categories.router)
@@ -61,6 +67,13 @@ app.include_router(studies.router)
 app.include_router(growth.router)
 app.include_router(media_providers.router)
 app.include_router(settings_page.router)
+
+
+@app.exception_handler(ToolsRequired)
+def tools_required(request: Request, error: ToolsRequired):
+    name = "tools/_required.html" if request.headers.get("HX-Request") else "tools/required.html"
+    return templates.TemplateResponse(request, name, {"feature": error.feature, "missing": error.missing,
+                                                      "checking": error.checking}, status_code=503)
 
 
 @app.get("/health")

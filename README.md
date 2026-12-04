@@ -5,8 +5,11 @@
 Estúdio de vídeos com IA, num app web próprio. Você escolhe um algoritmo de geração, as redes de destino e a
 estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe o vídeo pronto.
 
-- **Guarda-chuva:** três peças num repositório: o app (`studio`), o banco (Postgres) e o armazenamento de vídeos (S3).
-  Sobem juntas, numa máquina só.
+- **Guarda-chuva:** num repositório, o app (`studio`), o banco (Postgres), o armazenamento de vídeos (S3), o backup e
+  as ferramentas (transcrição, recorte...), cada uma no seu container. Sobem juntas, numa máquina só.
+- **Features que dependem de ferramentas:** Gerações precisam da transcrição, e Thumbs, da transcrição e do recorte.
+  Na subida, o app confere as ferramentas; se falta alguma (sem GPU, a transcrição não existe), a página da feature
+  diz o que falta, por quê e como ligar, e nada é criado. O resto do studio funciona sempre.
 - **Algoritmos, redes e estratégias:** cada pedido usa um algoritmo de geração e uma ou mais redes de destino (TikTok,
   YouTube, Instagram, Facebook e Kwai). Cada rede tem formato, duração e estratégias próprias (viral, emotivo, motivador, informativo...), escritas em `.md`. Na
   estratégia **Auto**, a IA escolhe a que mais combina com o vídeo. Cada versão do roteiro guarda o texto da
@@ -543,7 +546,9 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
 
 - **`app/controllers/`:** rotas por área. Recebem a requisição, chamam um service e renderizam uma view. Sem regra de
   negócio. `require_login.py` protege tudo, menos `/login`, `/static` e `/health` (pedidos do htmx recebem
-  `HX-Redirect`).
+  `HX-Redirect`). `require_tools.py` liga uma feature às ferramentas de que ela precisa (`require_tools("generations")`
+  nas `dependencies` do router); sem elas, o tratador do `main.py` mostra `tools/required.html` (ou só um aviso, nos
+  pedidos do htmx) com status 503.
 - **`app/views/`:** templates Jinja2. `layout.html` tem o menu do topo (os itens ficam na lista `links` no começo do
   arquivo; Nova geração abre pelo botão da página de Gerações; `/` é o Dashboard) e o menu do usuário no avatar;
   `macros.html` tem `icon()` (põe a classe direto no SVG, como o Tabler espera) e `state_badge()`; `icons/` guarda só
@@ -554,6 +559,9 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
 - **`app/dependencies.py`:** monta as peças de `lib/` e `ai/` com as configurações (cliente do S3, Claude, as ferramentas e o catálogo `tools()`,
   YouTube). Nos testes, é aqui que se troca uma peça por uma falsa.
 - **`app/services/<domínio>/`:** as regras do studio, uma classe por feature com um método `execute`.
+  - **`services/tools`:** `FEATURES` diz de quais ferramentas cada feature precisa; `CheckToolsOnStartup` confere o
+    `/health` delas na subida (com tentativas por até ~30 s) e guarda em `TOOLS_STATE` até reiniciar;
+    `FindMissingTools` diz o que falta para uma feature.
   - **`catalog`:** lê redes, estratégias e presets de legenda de `content/`.
   - **`settings`:** o catálogo das Configurações, lê (com cache) e grava no banco, cifrando os segredos, e copia do
     `.env` o que ainda não está lá.

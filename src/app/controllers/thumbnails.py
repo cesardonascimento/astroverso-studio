@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.controllers.database import DatabaseSession
 from app.controllers.flash import redirect_with_flash
+from app.controllers.require_tools import require_tools
 from app.controllers.templates import templates
 from app.models import Account, Thumbnail, ThumbnailState
 from app.services.accounts import GetAccount
@@ -22,6 +23,7 @@ from app.services.thumbnails import (CHANNEL_IMAGES, LOGO_POSITIONS, ChannelStyl
                                      VariantEdit)
 
 router = APIRouter()
+gallery = APIRouter(dependencies=[require_tools("thumbnails")])
 
 
 def load(session: Session, account_id: int) -> Account:
@@ -125,18 +127,18 @@ def thumbnail_form(request: Request, session: Session, form: ThumbnailRequest, e
         "styles": ListThumbnailStyles().execute()}, status_code=status_code)
 
 
-@router.get("/thumbnails", response_class=HTMLResponse)
+@gallery.get("/thumbnails", response_class=HTMLResponse)
 def index(request: Request, session: DatabaseSession):
     return templates.TemplateResponse(request, "thumbnails/index.html",
                                       {"thumbnails": ListThumbnails(session).execute()})
 
 
-@router.get("/thumbnails/new", response_class=HTMLResponse)
+@gallery.get("/thumbnails/new", response_class=HTMLResponse)
 def new(request: Request, session: DatabaseSession, account_id: int | None = None):
     return thumbnail_form(request, session, ThumbnailRequest(account_id=account_id))
 
 
-@router.get("/thumbnails/styles/{style_id}/preview.jpg")
+@gallery.get("/thumbnails/styles/{style_id}/preview.jpg")
 def style_preview(style_id: str):
     try:
         image = RenderStylePreview().execute({"style": style_id})
@@ -145,13 +147,13 @@ def style_preview(style_id: str):
     return Response(image, media_type="image/jpeg", headers={"Cache-Control": "private, max-age=3600"})
 
 
-@router.get("/thumbnails/sources", response_class=HTMLResponse)
+@gallery.get("/thumbnails/sources", response_class=HTMLResponse)
 def sources(request: Request, session: DatabaseSession, q: str = "", selected: int | None = None):
     return templates.TemplateResponse(request, "thumbnails/_sources.html", {
         "videos": FindSourceVideos(session).execute(q), "selected": selected})
 
 
-@router.post("/thumbnails")
+@gallery.post("/thumbnails")
 def create(request: Request, session: DatabaseSession, source_kind: str = Form("acervo"),
            media_item_id: int | None = Form(None), url: str = Form(""), video: UploadFile | None = None,
            account_id: int | None = Form(None), style: str = Form(""), title: str = Form(""),
@@ -166,14 +168,14 @@ def create(request: Request, session: DatabaseSession, source_kind: str = Form("
     return redirect_with_flash(request, f"/thumbnails/{thumbnail.id}", "Thumb na fila.")
 
 
-@router.get("/thumbnails/{thumbnail_id}", response_class=HTMLResponse)
+@gallery.get("/thumbnails/{thumbnail_id}", response_class=HTMLResponse)
 def show(request: Request, thumbnail_id: int, session: DatabaseSession):
     thumbnail = load_thumbnail(session, thumbnail_id)
     return templates.TemplateResponse(request, "thumbnails/show.html", {
         "thumbnail": thumbnail, "steps": DescribeThumbnailProgress().execute(thumbnail)})
 
 
-@router.get("/thumbnails/{thumbnail_id}/progress", response_class=HTMLResponse)
+@gallery.get("/thumbnails/{thumbnail_id}/progress", response_class=HTMLResponse)
 def progress(request: Request, thumbnail_id: int, session: DatabaseSession):
     thumbnail = load_thumbnail(session, thumbnail_id)
     return templates.TemplateResponse(request, "thumbnails/_progress.html", {
@@ -181,7 +183,7 @@ def progress(request: Request, thumbnail_id: int, session: DatabaseSession):
         headers={"HX-Refresh": "true"} if thumbnail.state != ThumbnailState.PREPARING else None)
 
 
-@router.get("/thumbnails/{thumbnail_id}/v{version}/{variant}.jpg")
+@gallery.get("/thumbnails/{thumbnail_id}/v{version}/{variant}.jpg")
 def variant_image(thumbnail_id: int, version: int, variant: int, session: DatabaseSession, mini: bool = False,
                   download: bool = False):
     thumbnail = load_thumbnail(session, thumbnail_id)
@@ -196,7 +198,7 @@ def variant_image(thumbnail_id: int, version: int, variant: int, session: Databa
     return StreamingResponse(stream.chunks, media_type="image/jpeg", headers=headers)
 
 
-@router.post("/thumbnails/{thumbnail_id}/choose")
+@gallery.post("/thumbnails/{thumbnail_id}/choose")
 def choose(request: Request, thumbnail_id: int, session: DatabaseSession, variant: int = Form(...)):
     load_thumbnail(session, thumbnail_id)
     try:
@@ -206,7 +208,7 @@ def choose(request: Request, thumbnail_id: int, session: DatabaseSession, varian
     return redirect_with_flash(request, f"/thumbnails/{thumbnail_id}", f"Variante {variant} escolhida.")
 
 
-@router.post("/thumbnails/{thumbnail_id}/retry")
+@gallery.post("/thumbnails/{thumbnail_id}/retry")
 def retry(request: Request, thumbnail_id: int, session: DatabaseSession):
     load_thumbnail(session, thumbnail_id)
     try:
@@ -229,12 +231,12 @@ def variant_editor(request: Request, thumbnail: Thumbnail, number: int, edit: Va
         status_code=status_code)
 
 
-@router.get("/thumbnails/{thumbnail_id}/variants/{number}/edit", response_class=HTMLResponse)
+@gallery.get("/thumbnails/{thumbnail_id}/variants/{number}/edit", response_class=HTMLResponse)
 def edit_variant(request: Request, thumbnail_id: int, number: int, session: DatabaseSession):
     return variant_editor(request, load_thumbnail(session, thumbnail_id), number)
 
 
-@router.post("/thumbnails/{thumbnail_id}/variants/{number}/edit")
+@gallery.post("/thumbnails/{thumbnail_id}/variants/{number}/edit")
 async def save_variant(request: Request, thumbnail_id: int, number: int, session: DatabaseSession):
     thumbnail = load_thumbnail(session, thumbnail_id)
     form = await request.form()
@@ -251,7 +253,7 @@ async def save_variant(request: Request, thumbnail_id: int, number: int, session
     return redirect_with_flash(request, f"/thumbnails/{thumbnail_id}", f"Edição da variante {number} na fila.")
 
 
-@router.post("/thumbnails/{thumbnail_id}/variants/{number}/revise")
+@gallery.post("/thumbnails/{thumbnail_id}/variants/{number}/revise")
 def revise_variant(request: Request, thumbnail_id: int, number: int, session: DatabaseSession,
                    revision: str = Form("")):
     thumbnail = load_thumbnail(session, thumbnail_id)
@@ -264,7 +266,7 @@ def revise_variant(request: Request, thumbnail_id: int, number: int, session: Da
     return redirect_with_flash(request, f"/thumbnails/{thumbnail_id}", f"Pedido da variante {number} na fila.")
 
 
-@router.get("/thumbnails/{thumbnail_id}/takes/{name}")
+@gallery.get("/thumbnails/{thumbnail_id}/takes/{name}")
 def take_frame(thumbnail_id: int, name: str):
     try:
         stream = OpenThumbnailFrame().execute(thumbnail_id, name)

@@ -6,6 +6,7 @@ from app.algorithms import get_algorithm
 from app.controllers.database import DatabaseSession
 from app.controllers.flash import redirect_with_flash
 from app.controllers.parameter_form import parameter_form
+from app.controllers.require_tools import require_tools
 from app.controllers.templates import templates
 from app.models import Generation, GenerationState
 from app.services.catalog import ListSubtitlePresets
@@ -14,7 +15,7 @@ from app.services.generations import (CancelGeneration, DeleteOriginal, Describe
                                       UpdateParameters)
 from app.services.outputs import ActionNotAllowed
 
-router = APIRouter()
+router = APIRouter(dependencies=[require_tools("generations")])
 
 
 def load(session: Session, generation_id: int) -> Generation:

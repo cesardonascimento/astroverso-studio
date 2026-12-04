@@ -9,6 +9,7 @@ from app.controllers.templates import templates
 from app.dependencies import tool_statuses
 from app.lib.countries import ListCountries
 from app.services.media_providers import ListMediaProviders
+from app.services.tools import TOOLS_STATE
 from app.services.mirror import CheckMirrorConnection, DescribeMirror, MirrorNotConfigured, QueueMirrorRun
 from app.services.settings import (CATALOG, MODELS, DescribeSettings, InvalidSettings, LoadStudioSettings,
                                    SaveStudioSettings, StudioSettings, studio_settings)
@@ -26,7 +27,7 @@ def page(request: Request, session: Session, values: StudioSettings, error: str 
         "providers": ListMediaProviders(session).execute(),
         "catalog": CATALOG, "values": values.model_dump(), "mask": mask, "models": MODELS, "error": error,
         "countries": ListCountries().execute(),
-        "machine": DescribeSettings().execute(tool_statuses()),
+        "machine": DescribeSettings().execute(tool_statuses(), TOOLS_STATE),
         "mirror": DescribeMirror(session).execute()}, status_code=status_code)
 
 

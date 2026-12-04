@@ -4,11 +4,12 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from app.algorithms import ALGORITHMS
 from app.controllers.database import DatabaseSession
 from app.controllers.parameter_form import parameter_form
+from app.controllers.require_tools import require_tools
 from app.controllers.templates import templates
 from app.services.catalog import ListNetworks, ListSubtitlePresets
 from app.services.generations import BuildTargets, CreateGeneration, InvalidRequest
 
-router = APIRouter()
+router = APIRouter(dependencies=[require_tools("generations")])
 
 
 def render_form(request: Request, error: str | None = None, values: dict | None = None, status_code: int = 200):
