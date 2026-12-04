@@ -5,6 +5,7 @@ from typing import Callable
 import httpx
 
 from app.lib.media import Word
+from app.lib.tools import GpuBusy
 
 TRANSCRIBE_TIMEOUT = httpx.Timeout(1800, connect=5)
 
@@ -35,6 +36,8 @@ class TranscribeAudio:
                                        data={"language": language or ""})
         except httpx.TransportError as error:
             raise TranscriptionUnavailable(f"a ferramenta de transcrição não respondeu ({error})") from error
+        if response.status_code == 409:
+            raise GpuBusy(response.json().get("detail", "GPU ocupada"))
         if response.status_code == 503:
             raise TranscriptionUnavailable(f"a transcrição está desligada: {response.json().get('detail')}")
         response.raise_for_status()

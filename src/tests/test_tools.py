@@ -157,3 +157,24 @@ def test_nvenc_is_used_only_when_the_video_tool_has_it():
     assert ResolveEncoder(with_nvenc).execute("h264_nvenc") == "h264_nvenc"
     assert ResolveEncoder(without).execute("h264_nvenc") == "libx264"
     assert ResolveEncoder(with_nvenc).execute("libx264") == "libx264"
+
+
+def test_a_busy_gpu_makes_the_job_wait_without_losing_an_attempt(session):
+    import pytest
+
+    from app.ai.cutout import RemoveBackground
+    from app.ai.transcribe import TranscribeAudio
+    from app.lib.tools import GpuBusy
+    from app.models import Job, JobState
+    from app.worker.hold_waiting_job import HoldWaitingJob
+
+    busy = httpx.MockTransport(lambda request: httpx.Response(409, json={"detail": "GPU ocupada: 800 MB livres"}))
+    with pytest.raises(GpuBusy, match="800 MB"):
+        TranscribeAudio("http://transcribe:8000", transport=busy).execute(Path("/dev/null"), "pt")
+    from PIL import Image
+    with pytest.raises(GpuBusy):
+        RemoveBackground("http://cutout:8000", transport=busy).execute(Image.new("RGB", (4, 4)))
+    job = Job(step="transcribe", attempts=2)
+    session.add(job)
+    session.flush()
+    assert HoldWaitingJob().execute(job, GpuBusy("GPU ocupada")) and job.attempts == 1 and job.state == JobState.QUEUED

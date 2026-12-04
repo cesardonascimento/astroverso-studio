@@ -294,12 +294,17 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
   objetos do SDK.
 - O teto mensal é conferido antes de cada chamada ao Claude (o `guard` do `GenerateStructured`, montado em
   `dependencies.py`). Um `GenerateStructured` novo precisa receber `guard=spending_guard`, senão escapa do teto. O
-  job barrado volta para a fila em 30 minutos sem gastar tentativa (`HoldForBudget`, em todos os `run_*_job.py`).
+  job barrado volta para a fila em 30 minutos sem gastar tentativa (`HoldWaitingJob`, em todos os `run_*_job.py`).
 - O NVENC precisa de `NVIDIA_DRIVER_CAPABILITIES` com `video` (no `compose.gpu.yaml`, só no serviço `video`): só com
   `compute,utility`, o `h264_nvenc` não acha a `libnvidia-encode`. O `/health` da ferramenta testa um encode curto e
   diz `device: nvenc` ou `cpu`; o render usa o NVENC só quando ele respondeu na subida (`ResolveEncoder`). O
   codificador é um circuito à parte na placa e ocupa pouca VRAM, por isso a ferramenta `video` não pede a vez da
   GPU.
+- As ferramentas de GPU escolhem o modelo pela VRAM **total** da placa, não pela livre: medir a livre com um jogo
+  aberto escolheria um modelo pior, e a escolha fica em cache. Antes de carregar, o `KeepModel` confere a VRAM livre
+  (`ensure_room`); sem espaço, ou num OOM da CUDA, a ferramenta responde 409 e solta o modelo. O app transforma o 409
+  em `GpuBusy`, e o job volta para a fila em 5 minutos sem gastar tentativa (`HoldWaitingJob`). Nunca troca de
+  modelo nem força a carga (decisão do usuário).
 - Os testes do app rodam na rede do compose e alcançariam as ferramentas de verdade: o `conftest` troca a lista de
   estados das Configurações por uma vazia, e os testes das ferramentas usam transportes HTTP falsos.
 - Placas novas (Blackwell, compute capability 12.0) não têm código pronto em parte das bibliotecas CUDA: a CUDA
@@ -334,8 +339,6 @@ descrito e aprovado antes de implementar. Os detalhes estão em `docs/estudos/ha
 - **Decisão do usuário:** o studio tem prioridade sobre um jogo aberto. Sem VRAM livre, o job espera na fila e tenta
   de novo; nunca troca para um modelo pior nem força a carga. As gerações devem rodar à noite, com o PC ocioso.
 
-13. Job pesado seguro com a GPU ocupada: confere a VRAM antes de carregar; sem espaço, espera e tenta de novo; um
-    OOM da CUDA vira nova tentativa (na vez da GPU do catálogo).
 14. Fila que agrupa pela ferramenta da GPU: cada etapa declara a ferramenta; o worker prefere os jobs da ferramenta já
     carregada (todas as transcrições, depois todos os recortes...), sem deixar um job esperando demais.
 15. Fila de criação: pedidos (à mão ou de automações) entram "na fila" sem gastar nada, com estimativa de custo;

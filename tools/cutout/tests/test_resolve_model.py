@@ -22,5 +22,5 @@ def test_cutout_model_follows_the_hardware(model, device, vram, ram, expected):
 
 
 def test_reason_says_why():
-    assert ResolveCutoutModel().execute("auto", "auto", 12000, 4000).reason == "12000 MB de VRAM livres"
+    assert ResolveCutoutModel().execute("auto", "auto", 12000, 4000).reason == "12000 MB de VRAM na placa"
     assert "sem GPU NVIDIA" in ResolveCutoutModel().execute("auto", "auto", None, 16000).reason

@@ -4,6 +4,18 @@ from dataclasses import dataclass, field
 from typing import Any, Callable
 
 
+OUT_OF_MEMORY = ("out of memory", "failed to allocate memory", "cudaerrormemoryallocation", "cuda_error_out_of_memory")
+
+
+class GpuBusy(RuntimeError):
+    pass
+
+
+def is_out_of_memory(error: Exception) -> bool:
+    text = str(error).lower()
+    return any(sign in text for sign in OUT_OF_MEMORY)
+
+
 @dataclass
 class ModelSlot:
     lock: threading.Lock = field(default_factory=threading.Lock)
@@ -21,22 +33,31 @@ class ModelSlot:
 
 
 class KeepModel:
-    def __init__(self, slot: ModelSlot, load: Callable[[tuple], Any], idle_seconds: float):
+    def __init__(self, slot: ModelSlot, load: Callable[[tuple], Any], idle_seconds: float,
+                 ensure_room: Callable[[tuple], None] | None = None):
         self.slot = slot
         self._load = load
         self._idle_seconds = idle_seconds
+        self._ensure_room = ensure_room
 
     def execute(self, key: tuple, work: Callable[[Any], Any]) -> Any:
         slot = self.slot
         with slot.lock:
             if slot.timer is not None:
                 slot.timer.cancel()
-            if slot.model is None or slot.key != key:
-                slot.empty()
-                slot.model = self._load(key)
-                slot.key = key
             try:
+                if slot.model is None or slot.key != key:
+                    slot.empty()
+                    if self._ensure_room:
+                        self._ensure_room(key)
+                    slot.model = self._load(key)
+                    slot.key = key
                 return work(slot.model)
+            except Exception as error:
+                if not is_out_of_memory(error):
+                    raise
+                slot.empty()
+                raise GpuBusy(f"a GPU ficou sem memória ({str(error)[:200]})") from error
             finally:
                 slot.timer = threading.Timer(self._idle_seconds, self._release_when_idle)
                 slot.timer.daemon = True

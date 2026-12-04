@@ -5,6 +5,8 @@ from typing import Callable
 import httpx
 from PIL import Image
 
+from app.lib.tools import GpuBusy
+
 CUTOUT_TIMEOUT = httpx.Timeout(600, connect=5)
 MARGIN = 0.02
 
@@ -41,6 +43,8 @@ class RemoveBackground:
                 response = client.post("/cutout", files={"image": ("frame.png", buffer.getvalue(), "image/png")})
         except httpx.TransportError as error:
             raise CutoutUnavailable(f"a ferramenta de recorte não respondeu ({error})") from error
+        if response.status_code == 409:
+            raise GpuBusy(response.json().get("detail", "GPU ocupada"))
         response.raise_for_status()
         return Image.open(io.BytesIO(response.content)).convert("RGBA")
 

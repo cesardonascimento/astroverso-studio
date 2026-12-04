@@ -31,3 +31,34 @@ def test_free_model_empties_the_slot_and_the_next_call_loads_again():
     assert FreeModel(slot).execute() is False
     keeper.execute(("modelo", "cuda"), lambda model: model)
     assert len(loads) == 2
+
+
+def test_without_room_on_the_gpu_nothing_is_loaded_and_the_caller_hears_busy():
+    import pytest
+
+    from transcribe_service.keep_model import GpuBusy
+
+    slot = ModelSlot()
+    loads = []
+
+    def no_room(key):
+        raise GpuBusy("GPU ocupada: 800 MB livres")
+
+    with pytest.raises(GpuBusy):
+        KeepModel(slot, lambda key: loads.append(key), 60, no_room).execute(("m",), lambda model: None)
+    assert loads == [] and slot.model is None
+
+
+def test_a_cuda_out_of_memory_frees_the_model_and_becomes_busy():
+    import pytest
+
+    from transcribe_service.keep_model import GpuBusy
+
+    slot = ModelSlot()
+
+    def explode(model):
+        raise RuntimeError("CUDA failed with error out of memory")
+
+    with pytest.raises(GpuBusy, match="sem memória"):
+        KeepModel(slot, lambda key: object(), 60).execute(("m",), explode)
+    assert slot.model is None

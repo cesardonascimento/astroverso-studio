@@ -107,7 +107,7 @@ def test_the_monthly_cap_pauses_paid_calls_and_the_job_waits_without_losing_an_a
     from app.ai.claude import ClaudeUsage, SpendingPaused
     from app.models import Job, JobState
     from app.services.costs import CheckSpending, DescribeBudget, RecordLlmCall
-    from app.worker.hold_for_budget import HoldForBudget
+    from app.worker.hold_waiting_job import HoldWaitingJob
 
     RecordLlmCall(session).execute(None, "teste", ClaudeUsage(model="claude-opus-5-5", input_tokens=2_000_000))
     session.commit()
@@ -125,5 +125,5 @@ def test_the_monthly_cap_pauses_paid_calls_and_the_job_waits_without_losing_an_a
     job = Job(step="plan", attempts=1)
     session.add(job)
     session.flush()
-    assert HoldForBudget().execute(job, SpendingPaused("teto")) and job.attempts == 0
-    assert job.state == JobState.QUEUED and not HoldForBudget().execute(job, RuntimeError("outro"))
+    assert HoldWaitingJob().execute(job, SpendingPaused("teto")) and job.attempts == 0
+    assert job.state == JobState.QUEUED and not HoldWaitingJob().execute(job, RuntimeError("outro"))

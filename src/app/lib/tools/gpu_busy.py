@@ -1,0 +1,2 @@
+class GpuBusy(RuntimeError):
+    pass

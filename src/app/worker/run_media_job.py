@@ -6,7 +6,7 @@ from sqlalchemy import func
 
 from app.ai.claude import ClaudeCallFailed
 from app.lib.database import open_session
-from app.worker.hold_for_budget import HoldForBudget
+from app.worker.hold_waiting_job import HoldWaitingJob
 from app.models import Job, JobState, MediaItem, MediaState
 from app.services.acervo import IMPORT_STEP, MOMENTS_STEP, DescribeMediaItem, ImportMediaFile, MarkMoments
 from app.services.costs import RecordLlmCall
@@ -43,7 +43,7 @@ class RunMediaJob:
     def _register_failure(self, job_id: int, error: Exception) -> None:
         with open_session(self.database_url) as session:
             job = session.get(Job, job_id)
-            if HoldForBudget().execute(job, error):
+            if HoldWaitingJob().execute(job, error):
                 return
             item = session.get(MediaItem, job.media_item_id)
             if isinstance(error, ClaudeCallFailed):

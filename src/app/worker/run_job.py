@@ -8,7 +8,7 @@ from app.ai.claude import ClaudeCallFailed
 from app.algorithms import get_algorithm
 from app.algorithms.base import StepContext, StepFailed
 from app.lib.database import open_session
-from app.worker.hold_for_budget import HoldForBudget
+from app.worker.hold_waiting_job import HoldWaitingJob
 from app.models import Generation, GenerationState, Job, JobState, Output, OutputState
 from app.services.costs import RecordLlmCall
 from app.services.events import RecordEvent
@@ -77,7 +77,7 @@ class RunJob:
     def _register_failure(self, job_id: int, error: Exception) -> None:
         with open_session(self.database_url) as session:
             job = session.get(Job, job_id)
-            if HoldForBudget().execute(job, error):
+            if HoldWaitingJob().execute(job, error):
                 return
             generation = session.get(Generation, job.generation_id)
             output = session.get(Output, job.output_id) if job.output_id else None

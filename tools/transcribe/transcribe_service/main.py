@@ -7,7 +7,7 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 
 from transcribe_service.config import service_config
 from transcribe_service.detect_gpu import DetectGpu
-from transcribe_service.keep_model import FreeModel, KeepModel, ModelSlot
+from transcribe_service.keep_model import FreeModel, GpuBusy, KeepModel, ModelSlot
 from transcribe_service.resolve_model import NoUsableGpu, ResolveWhisperModel, WhisperChoice
 from transcribe_service.transcribe import Transcribe, load_whisper
 
@@ -22,9 +22,16 @@ def whisper_choice() -> WhisperChoice:
     return ResolveWhisperModel().execute(config.model, config.compute_type, DetectGpu().execute())
 
 
+def ensure_room(key: tuple) -> None:
+    gpu = DetectGpu().execute()
+    needed = whisper_choice().needed_mb
+    if gpu is not None and gpu.free_mb < needed:
+        raise GpuBusy(f"GPU ocupada: {gpu.free_mb} MB livres, o {key[0]} pede {needed} MB")
+
+
 @lru_cache
 def transcriber() -> Transcribe:
-    return Transcribe(KeepModel(SLOT, load_whisper, service_config().idle_seconds))
+    return Transcribe(KeepModel(SLOT, load_whisper, service_config().idle_seconds, ensure_room))
 
 
 def usable_choice() -> WhisperChoice:
@@ -61,7 +68,10 @@ def transcribe(audio: UploadFile = File(...), language: str = Form("")) -> dict:
         path = Path(folder) / (audio.filename or "audio")
         with path.open("wb") as target:
             shutil.copyfileobj(audio.file, target)
-        words = transcriber().execute(path, language or None, choice)
+        try:
+            words = transcriber().execute(path, language or None, choice)
+        except GpuBusy as error:
+            raise HTTPException(409, str(error)) from error
     return {"model": choice.model, "words": words}
 
 

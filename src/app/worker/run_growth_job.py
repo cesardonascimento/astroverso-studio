@@ -6,7 +6,7 @@ from sqlalchemy import func
 
 from app.ai.claude import ClaudeCallFailed
 from app.lib.database import open_session
-from app.worker.hold_for_budget import HoldForBudget
+from app.worker.hold_waiting_job import HoldWaitingJob
 from app.models import GrowthAnalysis, GrowthState, Job, JobState
 from app.services.costs import RecordLlmCall
 from app.services.growth import REVISE_PATH_STEP, ReviseGrowthPath, RunGrowthAnalysis
@@ -45,7 +45,7 @@ class RunGrowthJob:
         with open_session(self.database_url) as session:
             job = session.get(Job, job_id)
             analysis = session.get(GrowthAnalysis, job.growth_analysis_id)
-            if HoldForBudget().execute(job, error):
+            if HoldWaitingJob().execute(job, error):
                 if not revising:
                     analysis.state = GrowthState.QUEUED
                 return

@@ -238,6 +238,9 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
   gasto contra o teto, amarelo a partir de 80% e vermelho em 100%. No teto, as chamadas pagas param e os jobs
   esperam na fila, tentando de novo a cada 30 minutos, até subir o teto ou virar o mês; download, transcrição e
   render continuam.
+- **GPU ocupada (um jogo aberto, por exemplo):** antes de carregar um modelo, a ferramenta confere a VRAM livre;
+  sem espaço, ou se a CUDA ficar sem memória, o job volta para a fila e tenta de novo em 5 minutos, sem gastar
+  tentativa e sem trocar para um modelo pior. O modelo de cada ferramenta é escolhido pelo tamanho da placa.
 - **Central de modelos e parâmetros:** nas Configurações, um bloco recolhido por módulo (Claude, transcrição,
   recorte, vídeo, download). Cada campo tem um tooltip, cada opção um texto que aparece ao escolher (preço e para que
   serve) e o valor recomendado vem marcado. Os módulos de ferramenta mostram o que o Auto escolheu e por quê, e como
@@ -344,15 +347,16 @@ docker run --rm --gpus all docker.io/library/ubuntu nvidia-smi   # deve listar a
 
 Depois, `STUDIO_GPU=nvidia` no `.env` e `./studio start` sobe o app e a ferramenta `transcribe` com a GPU.
 
-Com `WHISPER_MODEL=auto` (o padrão), o serviço escolhe o modelo e a precisão pela VRAM livre que enxerga, no primeiro
-pedido, e mantém a escolha até reiniciar:
+Com `WHISPER_MODEL=auto` (o padrão), o serviço escolhe o modelo e a precisão pela VRAM total da placa, no primeiro
+pedido, e mantém a escolha até reiniciar. Antes de carregar, confere se a VRAM livre cabe o modelo; se não couber
+(um jogo aberto), o job espera na fila:
 
 | Hardware | Escolha | Base |
 |---|---|---|
-| GPU com compute capability ≥ 7.0 e ≥ 5500 MB de VRAM livres | `large-v3` em `float16` | 4525 MB no benchmark do faster-whisper (large-v2, mesmo tamanho, RTX 3070 Ti), mais folga |
-| GPU com ≥ 3500 MB livres | `large-v3` em `int8_float16` | 2926 MB no mesmo benchmark em `int8` |
-| GPU com ≥ 2000 MB livres | `medium` em `int8_float16` | inferido (sem número publicado) |
-| Menos de 2000 MB livres ou compute capability abaixo de 7.0 | desligado | — |
+| GPU com compute capability ≥ 7.0 e ≥ 5500 MB de VRAM | `large-v3` em `float16` | 4525 MB no benchmark do faster-whisper (large-v2, mesmo tamanho, RTX 3070 Ti), mais folga |
+| GPU com ≥ 3500 MB | `large-v3` em `int8_float16` | 2926 MB no mesmo benchmark em `int8` |
+| GPU com ≥ 2000 MB | `medium` em `int8_float16` | inferido (sem número publicado) |
+| Menos de 2000 MB ou compute capability abaixo de 7.0 | desligado | — |
 
 O `float16` e o `int8_float16` pedem compute capability ≥ 7.0 (documentação de quantização do CTranslate2). Fontes:
 [README do faster-whisper](https://github.com/SYSTRAN/faster-whisper) e
@@ -360,7 +364,7 @@ O `float16` e o `int8_float16` pedem compute capability ≥ 7.0 (documentação 
 na VRAM entre os pedidos e é solto depois de 10 minutos parado. A página **Configurações** mostra a GPU e a escolha
 do Whisper com o motivo.
 
-O recorte de pessoas (ferramenta `cutout`) sobe sempre: usa a GPU quando ela existe e escolhe o modelo pela VRAM livre;
+O recorte de pessoas (ferramenta `cutout`) sobe sempre: usa a GPU quando ela existe e escolhe o modelo pela VRAM total da placa (e espera na fila se a livre não couber);
 sem GPU, pela RAM livre (o BiRefNet na CPU chega a cerca de 7 GB de pico e 20 s por quadro; com pouca RAM, entram
 modelos menores). Na GPU, o `birefnet-portrait` ocupou cerca de 9,2 GB numa RTX 5070 (o `onnxruntime` reserva o que
 consegue) e recorta um quadro 1080p em cerca de 1 s.

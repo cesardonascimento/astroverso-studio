@@ -9,7 +9,7 @@ from app.ai.claude import ClaudeCallFailed
 from app.algorithms.base import StepFailed
 from app.algorithms.thumbnails import ThumbnailContext, get_thumbnail_algorithm
 from app.lib.database import open_session
-from app.worker.hold_for_budget import HoldForBudget
+from app.worker.hold_waiting_job import HoldWaitingJob
 from app.models import Job, JobState, Thumbnail, ThumbnailState
 from app.services.costs import RecordLlmCall
 from app.services.jobs import EnqueueJob
@@ -53,7 +53,7 @@ class RunThumbnailJob:
     def _register_failure(self, job_id: int, error: Exception) -> None:
         with open_session(self.database_url) as session:
             job = session.get(Job, job_id)
-            if HoldForBudget().execute(job, error):
+            if HoldWaitingJob().execute(job, error):
                 return
             thumbnail = session.get(Thumbnail, job.thumbnail_id)
             if isinstance(error, ClaudeCallFailed):
