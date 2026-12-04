@@ -27,6 +27,9 @@ referência que mostra o visual que o canal quer (a última imagem).
    - **reason:** por que essa variante deve funcionar.
    - **background_query:** quando o pedido diz BUSCA NO ACERVO: sim, 2 ou 3 palavras para buscar no acervo uma
      imagem do objeto, cenário ou lugar do assunto. Senão, deixe vazio.
+   - **scene:** o briefing de cena, como um diretor de arte: em uma ou duas frases, a cena ideal da thumb (cenário,
+     objeto herói, acessórios, luz e cor), que o studio monta com o acervo, os bancos de imagens ou, no futuro, gera.
+     A pessoa vem do vídeo e não entra na descrição. Só o que o vídeo mostra ou promete de verdade.
    - **label:** o gráfico curto que o estilo pede (selo, rótulo em fita, contador ou faixa de telejornal), seguindo a
      regra de RÓTULO do pedido. Só o que for verdade no vídeo; vazio quando o estilo não pede ou nada cabe.
 3. Se houver thumb de referência, siga o visual dela (tom, tipo de texto, expressão), sem copiar o conteúdo.

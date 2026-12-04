@@ -694,7 +694,10 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   se o texto é obrigatório, opcional (pelo menos uma das 3 variantes sai sem texto) ou nenhum (`text:`), se a
   composição busca uma imagem no acervo (`background: acervo`) e que gráfico leva (`label:`: selo, rótulo em fita,
   contador ou faixa de telejornal), que o Claude preenche por variante. O kit de gráficos fica em
-  `lib/thumbnail/draw_label.py` (`LabelLayer`, inclusive o VS do confronto). As etapas de
+  `lib/thumbnail/draw_label.py` (`LabelLayer`, inclusive o VS do confronto). Cada variante traz um briefing de cena
+  (`scene`: cenário, objeto, luz e cor), e o `ResolveMaterial` (`services/acervo/`) busca a imagem pedida em degraus:
+  o acervo e, sem nada lá, os bancos de mídia ativos, trazendo a imagem escolhida para o acervo (horizontais
+  primeiro), para a próxima thumb já achar. As etapas de
   revisão ficam em `revisions`, fora da sequência, e usam o `RebuildVariant` para montar só uma variante numa versão
   nova: a `edit` (`EditVariant`) aplica o texto e os quadros escolhidos à mão; a `revise` (`ReviseVariant`) pede o
   novo plano ao Claude.

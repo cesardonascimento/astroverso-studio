@@ -144,3 +144,25 @@ def test_provider_tab_without_providers_and_bad_imports(client, session, provide
                                                  "download_url": "file:///etc/passwd", "query": "x"}).text
     assert "link de download inválido" in answer
     assert session.scalars(select(MediaItem)).all() == []
+
+
+def test_thumb_material_comes_from_the_acervo_then_from_the_banks(session, acervo, provider, tmp_path, monkeypatch):
+    from PIL import Image
+
+    from app.services.acervo.resolve_material import ResolveMaterial
+
+    picture = tmp_path / "foto.jpg"
+    Image.new("RGB", (64, 36), "#3366FF").save(picture)
+    download = FakeDownload(picture)
+    monkeypatch.setattr("app.services.acervo.import_media_file.download_media", lambda: download)
+    resolver = ResolveMaterial(session, tmp_path / "work")
+    assert resolver.execute("", tmp_path / "a") is None
+    found = resolver.execute("praia tropical", tmp_path / "b")
+    assert found.origin == "Banco Livre" and found.image.size == (64, 36)
+    assert found.path.startswith("Banco Livre/praia tropical/") and len(download.urls) == 1
+    again = resolver.execute("praia tropical", tmp_path / "c")
+    assert again.path == found.path and len(download.urls) == 1
+    item = session.scalars(select(MediaItem).where(MediaItem.path == found.path)).one()
+    item.state, item.title = MediaState.DONE, "Praia tropical ao pôr do sol"
+    session.flush()
+    assert resolver.execute("praia", tmp_path / "d").origin == "acervo" and len(download.urls) == 1

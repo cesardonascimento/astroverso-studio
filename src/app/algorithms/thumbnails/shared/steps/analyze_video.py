@@ -18,6 +18,7 @@ class VariantPlan(BaseModel):
     reason: str
     background_query: str
     label: str = ""
+    scene: str = ""
 
 
 class VideoAnalysis(BaseModel):

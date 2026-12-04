@@ -24,6 +24,8 @@ Refaça a variante atendendo ao pedido e mantendo o que ele não pede para mudar
 - **reason:** o que mudou e por que deve funcionar melhor.
 - **background_query:** quando o pedido diz BUSCA NO ACERVO: sim, 2 ou 3 palavras para buscar no acervo uma imagem
   do objeto, cenário ou lugar do assunto. Senão, deixe vazio.
+- **scene:** o briefing de cena em uma ou duas frases (cenário, objeto herói, acessórios, luz e cor), sem a pessoa.
+  Se o pedido não fala da cena, repita a atual ou descreva a da variante atual.
 - **label:** o gráfico curto do estilo (selo, rótulo em fita, contador ou faixa), pela regra de RÓTULO. Se o pedido não
   fala dele, repita o rótulo atual.
 
