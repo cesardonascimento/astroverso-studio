@@ -10,6 +10,7 @@ from app.models import VersionKind
 class ComposeVariants(ThumbnailStep):
     name = "compose"
     label = "Composição"
+    tool = "segment"
 
     def execute(self, context: ThumbnailContext) -> str:
         thumbnail = context.thumbnail
@@ -22,8 +23,9 @@ class ComposeVariants(ThumbnailStep):
             label = plan.get("label", "")
             material, background = BuildQuadrosMaterial(context).execute(index, plan["text"], takes,
                                                                           plan.get("background_query", ""), fallback,
-                                                                          label)
-            variant = {"text": plan["text"], "label": label, "takes": takes, "background": background}
+                                                                          label, plan.get("object_en", ""))
+            variant = {"text": plan["text"], "label": label, "object_en": plan.get("object_en", ""), "takes": takes,
+                       "background": background}
             variants.append(RenderVariant().execute(thumbnail, number, index, look, QuadrosLayout(), material,
                                                     variant))
         SaveVersion(context.session).execute(thumbnail, variants, VersionKind.INITIAL)

@@ -26,7 +26,7 @@ compose() {
 }
 
 built_services() {
-  services="studio backup cutout video download"
+  services="studio backup cutout segment video download"
   if has_gpu; then
     services="$services transcribe"
   fi

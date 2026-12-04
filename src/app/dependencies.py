@@ -4,6 +4,7 @@ from botocore.client import BaseClient
 
 from app.ai.claude import GenerateStructured
 from app.ai.cutout import RemoveBackground
+from app.ai.segment import SegmentObjects
 from app.ai.transcribe import TranscribeAudio
 from app.config import settings
 from app.lib.database import open_session
@@ -57,6 +58,7 @@ def tools() -> list[Tool]:
     config = settings()
     return [Tool("transcribe", "Transcrição", config.transcribe_url, uses_gpu=True),
             Tool("cutout", "Recorte de pessoas", config.cutout_url, uses_gpu=True),
+            Tool("segment", "Recorte de objetos", config.segment_url, uses_gpu=True),
             Tool("video", "Vídeo (FFmpeg)", config.video_url, uses_gpu=False),
             Tool("download", "Download (yt-dlp)", config.download_url, uses_gpu=False)]
 
@@ -79,6 +81,10 @@ def transcribe_audio() -> TranscribeAudio:
 
 def remove_background() -> RemoveBackground:
     return RemoveBackground(settings().cutout_url, take_gpu_for("cutout"))
+
+
+def segment_objects() -> SegmentObjects:
+    return SegmentObjects(settings().segment_url, take_gpu_for("segment"))
 
 
 def spending_guard() -> None:

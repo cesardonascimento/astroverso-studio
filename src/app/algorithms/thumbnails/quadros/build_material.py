@@ -1,6 +1,9 @@
 from app.algorithms.thumbnails.base import ThumbnailContext, ThumbnailMaterial
 from app.algorithms.thumbnails.shared.files import read_image, thumbnail_dir
+from app.dependencies import segment_objects
+from app.services.acervo.cut_out_object import CutOutObject
 from app.services.acervo.resolve_material import ResolveMaterial
+from app.services.tools import tool_ready
 
 
 class BuildQuadrosMaterial:
@@ -8,11 +11,15 @@ class BuildQuadrosMaterial:
         self.context = context
 
     def execute(self, index: int, text: str, takes: list[dict], query: str,
-                fallback_background_key: str | None = None, label: str = "") -> tuple[ThumbnailMaterial, str]:
+                fallback_background_key: str | None = None, label: str = "",
+                object_query: str = "") -> tuple[ThumbnailMaterial, str]:
         frames = [read_image(take["frame_key"]) for take in takes]
         people = [read_image(take["person_key"]) for take in takes if take.get("person_key")]
         folder = thumbnail_dir(self.context.workspace, self.context.thumbnail.id) / f"fundo-{index}"
         subject = ResolveMaterial(self.context.session, self.context.workspace).execute(query, folder)
+        if subject is not None and object_query.strip() and tool_ready("segment"):
+            subject = CutOutObject(self.context.session, segment_objects()).execute(subject, object_query,
+                                                                                   folder / "recorte") or subject
         if subject is not None:
             background, background_path, background_source = subject.image, subject.path, subject.path
         elif fallback_background_key:

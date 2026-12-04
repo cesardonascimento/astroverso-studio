@@ -5,7 +5,7 @@ from app.config import Settings
 
 REPO = Path(__file__).resolve().parents[2]
 COMPOSE_ONLY = {"STUDIO_PORT", "STUDIO_GPU", "S3_PORT", "S3_DATA_DIR", "WHISPER_MODEL", "WHISPER_COMPUTE_TYPE",
-                "CUTOUT_MODEL", "CUTOUT_DEVICE"}
+                "CUTOUT_MODEL", "CUTOUT_DEVICE", "SEGMENT_DEVICE"}
 SET_BY_STUDIO_SCRIPT = {"YTDLP_REFRESH"}
 
 

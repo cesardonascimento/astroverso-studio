@@ -1,0 +1,22 @@
+FROM docker.io/library/python:3.12-slim AS base
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    HF_HOME=/models/huggingface \
+    CUDA_CACHE_PATH=/models/cuda-cache \
+    CUDA_CACHE_MAXSIZE=4294967296
+
+WORKDIR /service
+COPY requirements.txt .
+RUN pip install -r requirements.txt \
+ && python -c "import torch, transformers; print(torch.__version__, torch.version.cuda, transformers.__version__)"
+
+FROM base AS test
+COPY requirements-dev.txt .
+RUN pip install -r requirements-dev.txt
+
+FROM base
+COPY segment_service ./segment_service
+EXPOSE 8000
+CMD ["uvicorn", "segment_service.main:app", "--host", "0.0.0.0", "--port", "8000"]

@@ -8,6 +8,15 @@ services:
               count: all
               capabilities: [gpu]
 
+  segment:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
   video:
     environment:
       NVIDIA_DRIVER_CAPABILITIES: compute,video,utility

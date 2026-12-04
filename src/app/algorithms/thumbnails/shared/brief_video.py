@@ -87,6 +87,7 @@ class BriefVideo:
                  f"LIMITE DE PALAVRAS DO TEXTO: {style.layout.get('max_words', 4)}",
                  f"TEXTO: {TEXT_MODES[text_mode(style)]}",
                  f"RÓTULO (label): {label_rule(style)}",
+                 f"RECORTE DO OBJETO (object_en): {'sim' if style.layout.get('object_cutout') else 'não, deixe vazio'}",
                  f"BUSCA NO ACERVO (background_query): {'sim' if style.layout.get('background') == 'acervo' else 'não, deixe vazio'}",
                  f"REGRAS DO ESTILO:\n{style.guidance}"]
         if look.get("notes"):

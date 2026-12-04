@@ -7,6 +7,7 @@ composition: objeto-heroi
 evidence: pesquisado
 text: optional
 label: badge
+object_cutout: true
 person_scale: 0.95
 person_outline: 10
 background: acervo

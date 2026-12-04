@@ -60,7 +60,7 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
   onnxruntime), uso da GPU, ritmo próprio de atualização (yt-dlp) ou risco de travar ou vazar memória. O resto é um
   cliente em `lib/`.
 - **Ferramenta é uma capacidade, sem lógica do studio:** leva o nome da capacidade (`transcribe`, `cutout`, `video`,
-  `download`, `imagegen`), não da biblioteca, e pode hospedar vários modelos da mesma pilha. Não acessa o banco nem o
+  `download`, `segment`, `imagegen`), não da biblioteca, e pode hospedar vários modelos da mesma pilha. Não acessa o banco nem o
   S3, só o volume de trabalho. A lógica de uso (que quadros recortar, que máscara descartar) fica no app. Cada uma
   tem o seu `Containerfile` e os seus testes; uma nova parte de uma cópia do esqueleto de outra (`KeepModel`,
   `/health`, `/release`), sem código compartilhado entre elas.
@@ -346,7 +346,6 @@ descrito e aprovado antes de implementar. Os detalhes estão em `docs/estudos/ha
 - **Decisão do usuário:** o studio tem prioridade sobre um jogo aberto. Sem VRAM livre, o job espera na fila e tenta
   de novo; nunca troca para um modelo pior nem força a carga. As gerações devem rodar à noite, com o PC ocioso.
 
-18. Recorte de objetos (Florence-2 + SAM 2), numa ferramenta.
 19. Acabamento determinístico e checagens de legibilidade.
 20. Juiz Claude com uma rodada de correção.
 21. Thumbs fase 2: ferramenta `imagegen` (Qwen-Image-Edit-2511 em NVFP4, Real-ESRGAN, GFPGAN).

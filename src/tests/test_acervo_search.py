@@ -1,7 +1,9 @@
+import io
 import json
 import shutil
 
 import pytest
+from PIL import Image
 from sqlalchemy import select
 
 from app.lib.media_providers import SearchProvider
@@ -147,7 +149,6 @@ def test_provider_tab_without_providers_and_bad_imports(client, session, provide
 
 
 def test_thumb_material_comes_from_the_acervo_then_from_the_banks(session, acervo, provider, tmp_path, monkeypatch):
-    from PIL import Image
 
     from app.services.acervo.resolve_material import ResolveMaterial
 
@@ -166,3 +167,53 @@ def test_thumb_material_comes_from_the_acervo_then_from_the_banks(session, acerv
     item.state, item.title = MediaState.DONE, "Praia tropical ao pôr do sol"
     session.flush()
     assert resolver.execute("praia", tmp_path / "d").origin == "acervo" and len(download.urls) == 1
+
+
+class FakeSegmenter:
+    def __init__(self, found=True):
+        self.found = found
+        self.queries = []
+
+    def execute(self, image, query):
+        self.queries.append(query)
+        return Image.new("RGBA", (10, 8), (255, 0, 0, 255)) if self.found else None
+
+
+def test_object_cutouts_are_kept_in_the_acervo_next_to_the_original(session, acervo, tmp_path):
+    from app.services.acervo.cut_out_object import CutOutObject
+    from app.services.acervo.resolve_material import ResolvedMaterial
+
+    photo = ResolvedMaterial(Image.new("RGB", (64, 36), "#3366FF"), "fotos/mesa.jpg", "acervo")
+    segmenter = FakeSegmenter()
+    cut = CutOutObject(session, segmenter).execute(photo, "red phone", tmp_path / "a")
+    assert cut.path == "fotos/mesa-recorte-red-phone.png" and cut.image.size == (10, 8)
+    item = session.scalars(select(MediaItem).where(MediaItem.path == cut.path)).one()
+    assert item.state == MediaState.DONE and "recorte" in item.tags
+    again = CutOutObject(session, segmenter).execute(photo, "red phone", tmp_path / "b")
+    assert again.image.size == (10, 8) and segmenter.queries == ["red phone"]
+    transparent = ResolvedMaterial(Image.new("RGBA", (5, 5), (0, 0, 0, 0)), "fotos/x.png", "acervo")
+    assert CutOutObject(session, segmenter).execute(transparent, "x", tmp_path / "c") is transparent
+    assert CutOutObject(session, FakeSegmenter(found=False)).execute(photo, "dog", tmp_path / "d") is None
+
+
+def test_segment_client_maps_the_tool_answers():
+    import httpx
+
+    from app.ai.segment import SegmentObjects
+    from app.lib.tools import GpuBusy
+
+    def tool(status):
+        def handler(request):
+            assert request.url.path == "/segment" and b"red ball" in request.content
+            if status == 200:
+                buffer = io.BytesIO()
+                Image.new("RGBA", (4, 3)).save(buffer, "PNG")
+                return httpx.Response(200, content=buffer.getvalue())
+            return httpx.Response(status, json={"detail": "GPU ocupada"})
+        return SegmentObjects("http://segment", transport=httpx.MockTransport(handler))
+
+    picture = Image.new("RGB", (8, 8))
+    assert tool(200).execute(picture, "red ball").size == (4, 3)
+    assert tool(404).execute(picture, "red ball") is None
+    with pytest.raises(GpuBusy):
+        tool(409).execute(picture, "red ball")

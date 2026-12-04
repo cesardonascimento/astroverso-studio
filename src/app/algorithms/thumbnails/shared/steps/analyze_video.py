@@ -19,6 +19,7 @@ class VariantPlan(BaseModel):
     background_query: str
     label: str = ""
     scene: str = ""
+    object_en: str = ""
 
 
 class VideoAnalysis(BaseModel):
@@ -47,6 +48,7 @@ class AnalyzeVideo(ThumbnailStep):
         if not variants:
             raise StepFailed("o Claude não propôs nenhuma variante")
         for variant in variants:
+            variant.object_en = variant.object_en if style.layout.get("object_cutout") else ""
             variant.moments = fit_moments(variant.moments, moments_needed(style.composition), duration)
         thumbnail.analysis = {**analysis.model_dump(), "variants": [variant.model_dump() for variant in variants]}
         return analysis.hook

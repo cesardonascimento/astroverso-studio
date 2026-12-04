@@ -26,6 +26,7 @@ Refaça a variante atendendo ao pedido e mantendo o que ele não pede para mudar
   do objeto, cenário ou lugar do assunto. Senão, deixe vazio.
 - **scene:** o briefing de cena em uma ou duas frases (cenário, objeto herói, acessórios, luz e cor), sem a pessoa.
   Se o pedido não fala da cena, repita a atual ou descreva a da variante atual.
+- **object_en:** quando o pedido diz RECORTE DO OBJETO: sim, o objeto herói em inglês (1 a 3 palavras). Senão, vazio.
 - **label:** o gráfico curto do estilo (selo, rótulo em fita, contador ou faixa), pela regra de RÓTULO. Se o pedido não
   fala dele, repita o rótulo atual.
 

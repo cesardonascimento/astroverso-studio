@@ -71,6 +71,17 @@ services:
     volumes:
       - cutout_models:/models
 
+  segment:
+    container_name: astroverso-studio-segment
+    image: astroverso-studio-segment
+    build: ./tools/segment
+    restart: unless-stopped
+    environment:
+      SEGMENT_DEVICE: ${SEGMENT_DEVICE:-auto}
+      TZ: ${TZ}
+    volumes:
+      - segment_models:/models
+
   video:
     container_name: astroverso-studio-video
     image: astroverso-studio-video
@@ -98,3 +109,4 @@ volumes:
   db_data:
   work_data:
   cutout_models:
+  segment_models:

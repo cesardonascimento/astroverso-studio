@@ -375,6 +375,12 @@ sem GPU, pela RAM livre (o BiRefNet na CPU chega a cerca de 7 GB de pico e 20 s 
 modelos menores). Na GPU, o `birefnet-portrait` ocupou cerca de 9,2 GB numa RTX 5070 (o `onnxruntime` reserva o que
 consegue) e recorta um quadro 1080p em cerca de 1 s.
 
+O recorte de objetos (ferramenta `segment`) também sobe sempre: o Florence-2 acha o objeto pelo nome (em inglês) e o
+SAM 2.1 recorta a máscara dentro da caixa. Com 4 GB ou mais de VRAM, usa o Florence-2-large com o
+`sam2.1-hiera-large` (pico medido de 2,8 GB numa RTX 5070, em bfloat16; a reserva de 4 GB é folga, inferida); com
+menos, ou sem GPU, o Florence-2-base com o `sam2.1-hiera-small` na CPU. Os modelos (MIT e Apache 2.0) são baixados do
+Hugging Face na primeira vez e ficam no volume `segment_models`.
+
 **Um modelo por vez na GPU:** a fila do app roda um job por vez e, antes de chamar uma ferramenta de GPU, pede às
 outras que soltem o modelo (`POST /release`). Assim cada modelo tem a VRAM inteira, e só o que está trabalhando ocupa a
 placa.
@@ -413,6 +419,8 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
 | `CUTOUT_URL` | Endereço da ferramenta `cutout` (padrão `http://cutout:8000`, na rede do compose) |
 | `CUTOUT_MODEL` | Modelo de recorte de pessoas do serviço: `auto` (pelo hardware) ou um modelo do `rembg` (`birefnet-portrait`, `birefnet-general-lite`, `isnet-general-use`, `u2net_human_seg`...) |
 | `CUTOUT_DEVICE` | `auto` (GPU se houver), `cuda` ou `cpu` |
+| `SEGMENT_URL` | Endereço da ferramenta `segment` (padrão `http://segment:8000`) |
+| `SEGMENT_DEVICE` | Recorte de objetos: `auto` (GPU se houver), `cuda` ou `cpu` |
 | `WHISPER_COMPUTE_TYPE` | `auto` (pela tabela acima) ou um tipo do faster-whisper |
 | `YOUTUBE_COOKIES_FILE` | Cookies do navegador, se o YouTube pedir login. Vazio na maioria dos casos |
 
@@ -421,7 +429,7 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
 ### Peças
 
 - **`compose.yaml`:** `db` (Postgres), `s3` (versitygw no modo `posix`), o app (`studio`), o `backup` e as
-  ferramentas que rodam também sem GPU (`cutout`, `video` e `download`).
+  ferramentas que rodam também sem GPU (`cutout`, `segment`, `video` e `download`).
 - **`compose.gpu.yaml`:** dá a GPU às ferramentas e sobe as que só existem com GPU (hoje a `transcribe`), no
   formato do Docker (`deploy.resources`, driver `nvidia`). O `podman-compose` converte para CDI
   (`nvidia.com/gpu=all`). O app não usa a GPU.
@@ -447,6 +455,9 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   - **`tools/cutout/`:** `rembg` com o `onnxruntime-gpu`. `POST /cutout` recebe uma imagem e devolve o PNG com fundo
     transparente, no tamanho original. A tabela de escolha (`resolve_model.py`) tem o pico de memória de cada modelo
     na GPU e na CPU.
+  - **`tools/segment/`:** torch e transformers, com o Florence-2 e o SAM 2.1 carregados juntos. `POST /segment`
+    recebe uma imagem e o nome do objeto (`query`, em inglês) e devolve o PNG transparente cortado nas bordas do
+    objeto (com a caixa em `X-Box`), ou 404 quando não acha.
   - **Uma ferramenta nova:** uma pasta copiada do esqueleto de outra, o serviço no `compose.yaml` (ou no
     `compose.gpu.yaml`, se só existir com GPU), uma linha em `tools()` no `dependencies.py` e o cliente em
     `app/ai/` ou `app/lib/`.
@@ -592,6 +603,8 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
     `TranscriptionUnavailable`.
   - **`ai/cutout`:** cliente da ferramenta `cutout`. `RemoveBackground` pede a vez da GPU, manda a imagem e devolve a
     pessoa cortada nas bordas com a fração da imagem que ela ocupa.
+  - **`ai/segment`:** cliente da ferramenta `segment`. `SegmentObjects` pede a vez da GPU e devolve o objeto
+    recortado, ou `None` quando ele não está na imagem.
 
 - **`app/controllers/`:** rotas por área. Recebem a requisição, chamam um service e renderizam uma view. Sem regra de
   negócio. `require_login.py` protege tudo, menos `/login`, `/static` e `/health` (pedidos do htmx recebem
@@ -697,7 +710,10 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   `lib/thumbnail/draw_label.py` (`LabelLayer`, inclusive o VS do confronto). Cada variante traz um briefing de cena
   (`scene`: cenário, objeto, luz e cor), e o `ResolveMaterial` (`services/acervo/`) busca a imagem pedida em degraus:
   o acervo e, sem nada lá, os bancos de mídia ativos, trazendo a imagem escolhida para o acervo (horizontais
-  primeiro), para a próxima thumb já achar. As etapas de
+  primeiro), para a próxima thumb já achar. Nos estilos com `object_cutout: true` (objeto herói), o Claude dá o nome
+  do objeto em inglês (`object_en`) e o `CutOutObject` recorta com a ferramenta `segment`, gravando o PNG no acervo
+  ao lado do original (`<nome>-recorte-<objeto>.png`) para não recortar de novo. Com a ferramenta fora do ar, a thumb
+  usa a imagem inteira. As etapas de
   revisão ficam em `revisions`, fora da sequência, e usam o `RebuildVariant` para montar só uma variante numa versão
   nova: a `edit` (`EditVariant`) aplica o texto e os quadros escolhidos à mão; a `revise` (`ReviseVariant`) pede o
   novo plano ao Claude.
