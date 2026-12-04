@@ -312,6 +312,9 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
   seguintes nascem `QUEUED`. Um pedido criado por código (automação, testes) usa `hold=False` por padrão e já sai
   urgente; os formulários pedem `hold=True`, a menos que o usuário clique em Urgente. O `urgent` passa de um job para
   o seguinte (`AdvanceFlow`, `RunThumbnailJob`). A pausa vale para as duas filas do worker.
+- O Florence-2 (ferramenta `segment`) sempre aponta uma caixa, mesmo para um objeto que não está na imagem: pedir
+  "elephant" numa foto de celular devolve o celular. O 404 só sai quando a máscara fica minúscula. Por isso o recorte
+  só roda na imagem que o acervo achou pela busca do mesmo objeto, e quem confere o resultado é o juiz da thumb.
 - Os testes do app rodam na rede do compose e alcançariam as ferramentas de verdade: o `conftest` troca a lista de
   estados das Configurações por uma vazia, e os testes das ferramentas usam transportes HTTP falsos.
 - Placas novas (Blackwell, compute capability 12.0) não têm código pronto em parte das bibliotecas CUDA: a CUDA

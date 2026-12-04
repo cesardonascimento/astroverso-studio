@@ -457,7 +457,7 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
     na GPU e na CPU.
   - **`tools/segment/`:** torch e transformers, com o Florence-2 e o SAM 2.1 carregados juntos. `POST /segment`
     recebe uma imagem e o nome do objeto (`query`, em inglês) e devolve o PNG transparente cortado nas bordas do
-    objeto (com a caixa em `X-Box`), ou 404 quando não acha.
+    objeto (com a caixa em `X-Box`), ou 404 quando a máscara sai pequena demais.
   - **Uma ferramenta nova:** uma pasta copiada do esqueleto de outra, o serviço no `compose.yaml` (ou no
     `compose.gpu.yaml`, se só existir com GPU), uma linha em `tools()` no `dependencies.py` e o cliente em
     `app/ai/` ou `app/lib/`.
@@ -604,7 +604,7 @@ copia para o banco na subida o que ainda não estiver lá; depois disso, as linh
   - **`ai/cutout`:** cliente da ferramenta `cutout`. `RemoveBackground` pede a vez da GPU, manda a imagem e devolve a
     pessoa cortada nas bordas com a fração da imagem que ela ocupa.
   - **`ai/segment`:** cliente da ferramenta `segment`. `SegmentObjects` pede a vez da GPU e devolve o objeto
-    recortado, ou `None` quando ele não está na imagem.
+    recortado, ou `None` quando a ferramenta não conseguiu recortar.
 
 - **`app/controllers/`:** rotas por área. Recebem a requisição, chamam um service e renderizam uma view. Sem regra de
   negócio. `require_login.py` protege tudo, menos `/login`, `/static` e `/health` (pedidos do htmx recebem
