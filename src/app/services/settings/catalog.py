@@ -100,6 +100,19 @@ CATALOG = (
         ), help="A Batch API processa os pedidos sem pressa pela metade do preço dos tokens (as buscas na web "
                 "custam o mesmo). Os jobs da Batch rodam numa fila própria, sem travar a GPU."),
     ), central=True),
+    SettingGroup("Fila de criação", "Os pedidos novos entram na fila de criação sem gastar nada e esperam a janela "
+                                    "automática, o botão Processar agora ou o Urgente. Sem horário fixo: o studio "
+                                    "confere a janela ao ligar e a cada rodada do worker; desligado na janela, os "
+                                    "pedidos esperam a próxima.", (
+        SettingField("creation_window", "Janela automática", "select", choices=(
+            Choice("on", "Processa a fila sozinho dentro da janela, com o PC ocioso (à noite, por exemplo)."),
+            Choice("off", "Só processa quando você clicar em Processar agora ou Urgente."),
+        ), help="Quando a fila de criação começa sozinha."),
+        SettingField("creation_window_start", "Começa às (hora)", "hour",
+                     help="Hora local em que a janela abre. Se for maior que o fim, a janela atravessa a meia-noite."),
+        SettingField("creation_window_end", "Termina às (hora)", "hour",
+                     help="Hora local em que a janela fecha. Um job já começado termina mesmo depois dela."),
+    ), central=True),
     SettingGroup("Teto mensal", "Limite de gasto do mês com o Claude e as APIs pagas. A 80% o selo de custo no topo "
                                 "fica amarelo; a 100% as chamadas pagas param e os jobs esperam na fila (tentam de "
                                 "novo a cada 30 minutos) até você subir o teto ou o mês virar. O resto (download, "

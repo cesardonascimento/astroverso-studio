@@ -40,7 +40,7 @@ class CreateThumbnail:
     def __init__(self, session: Session):
         self.session = session
 
-    def execute(self, request: ThumbnailRequest) -> Thumbnail:
+    def execute(self, request: ThumbnailRequest, hold: bool = False) -> Thumbnail:
         account = self._account(request.account_id)
         look = self._look(account, request.style)
         source = self._source(request)
@@ -53,7 +53,7 @@ class CreateThumbnail:
         self.session.flush()
         thumbnail.look = self._copy_images(thumbnail.id, look, request.reference)
         first = get_thumbnail_algorithm(thumbnail.algorithm).steps[0]
-        EnqueueJob(self.session).execute(None, first.name, thumbnail_id=thumbnail.id)
+        EnqueueJob(self.session).execute(None, first.name, thumbnail_id=thumbnail.id, hold=hold, urgent=not hold)
         return thumbnail
 
     def _account(self, account_id: int | None) -> Account | None:

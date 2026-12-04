@@ -13,6 +13,7 @@ class JobState:
     DONE = "DONE"
     FAILED = "FAILED"
     CANCELLED = "CANCELLED"
+    HELD = "HELD"
 
 
 class Job(Timestamps, Base):
@@ -39,3 +40,4 @@ class Job(Timestamps, Base):
     run_after: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_error: Mapped[str | None] = mapped_column(Text)
+    urgent: Mapped[bool] = mapped_column(default=False, server_default="false")

@@ -157,15 +157,16 @@ def sources(request: Request, session: DatabaseSession, q: str = "", selected: i
 def create(request: Request, session: DatabaseSession, source_kind: str = Form("acervo"),
            media_item_id: int | None = Form(None), url: str = Form(""), video: UploadFile | None = None,
            account_id: int | None = Form(None), style: str = Form(""), title: str = Form(""),
-           instructions: str = Form(""), reference: UploadFile | None = None):
+           instructions: str = Form(""), reference: UploadFile | None = None, urgent: str = Form("")):
     upload = AcervoUpload(video.filename, video.file, video.content_type or "") if video and video.filename else None
     form = ThumbnailRequest(source_kind, media_item_id, url, upload, account_id, style, title, instructions,
                             image_upload(reference))
     try:
-        thumbnail = CreateThumbnail(session).execute(form)
+        thumbnail = CreateThumbnail(session).execute(form, hold=urgent != "1")
     except InvalidThumbnail as error:
         return thumbnail_form(request, session, form, str(error), 422)
-    return redirect_with_flash(request, f"/thumbnails/{thumbnail.id}", "Thumb na fila.")
+    message = "Thumb em produção." if urgent == "1" else "Thumb na fila de criação."
+    return redirect_with_flash(request, f"/thumbnails/{thumbnail.id}", message)
 
 
 @gallery.get("/thumbnails/{thumbnail_id}", response_class=HTMLResponse)

@@ -34,8 +34,9 @@ async def create(request: Request, session: DatabaseSession):
     algorithm = (data.get("algorithm") or [""])[0]
     inputs = {key.removeprefix("input."): values[0] for key, values in data.items() if key.startswith("input.")}
     try:
-        generation = CreateGeneration(session).execute(algorithm, inputs,
-                                                       BuildTargets().execute(data), parameter_form(form))
+        hold = form.get("urgent") != "1"
+        generation = CreateGeneration(session).execute(algorithm, inputs, BuildTargets().execute(data),
+                                                       parameter_form(form), hold)
     except (InvalidRequest, LookupError) as error:
         session.rollback()
         return render_form(request, str(error), {key: values[0] for key, values in data.items()}, 422)

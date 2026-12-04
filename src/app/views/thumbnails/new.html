@@ -80,7 +80,8 @@
   </div>
   <div class="mt-4 d-flex justify-content-end gap-2">
     <a class="btn" href="/thumbnails">Voltar</a>
-    <button class="btn btn-primary">{{ icon("sparkles", "icon me-1") }}Criar thumb</button>
+    <button class="btn btn-primary order-last">{{ icon("clock", "icon me-1") }}Pôr na fila</button>
+    <button class="btn" name="urgent" value="1" title="Pula a fila de criação e começa agora, na frente dos outros">Urgente</button>
   </div>
 </form>
 {% endblock %}

@@ -30,7 +30,7 @@ class ClaimJob:
             select(Job)
             .where(in_lane, or_(and_(Job.state == JobState.QUEUED, Job.run_after <= now),
                                 and_(Job.state == JobState.RUNNING, Job.locked_until < now)))
-            .order_by(overdue, same_tool, Job.id).limit(1).with_for_update(skip_locked=True)).first()
+            .order_by(Job.urgent.desc(), overdue, same_tool, Job.id).limit(1).with_for_update(skip_locked=True)).first()
         if job is None:
             return None
         job.state = JobState.RUNNING

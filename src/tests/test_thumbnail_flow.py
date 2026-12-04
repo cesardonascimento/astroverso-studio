@@ -218,7 +218,7 @@ def test_uploaded_video_goes_to_the_acervo_and_feeds_the_thumbnail(client, sessi
     monkeypatch.setattr("app.algorithms.thumbnails.shared.steps.transcribe_video.transcribe_audio",
                         lambda: type("FakeWhisper", (), {"execute": lambda self, audio, language: Transcript("large-v3", [])})())
     video = make_source(tmp_path / "meu video.mp4", seconds=12)
-    response = client.post("/thumbnails", data={"source_kind": "upload", "style": "rosto-texto"},
+    response = client.post("/thumbnails", data={"source_kind": "upload", "style": "rosto-texto", "urgent": "1"},
                            files={"video": ("meu video.mp4", video.read_bytes(), "video/mp4")},
                            follow_redirects=False)
     assert response.status_code == 303

@@ -8,7 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.config import APP_DIR, WORK_DIR, settings
-from app.controllers import (acervo, accounts, auth, categories, costs, dashboard, generations, growth,
+from app.controllers import (acervo, accounts, auth, categories, costs, creation_queue, dashboard, generations, growth,
                              media_providers, new_generation, outputs, plans, settings as settings_page, strategies,
                              studies, thumbnails)
 from app.controllers.require_login import RequireLogin
@@ -64,6 +64,7 @@ app.include_router(strategies.router)
 app.include_router(acervo.router)
 app.include_router(accounts.router)
 app.include_router(thumbnails.router)
+app.include_router(creation_queue.router)
 app.include_router(thumbnails.gallery)
 app.include_router(plans.router)
 app.include_router(costs.router)

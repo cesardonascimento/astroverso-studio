@@ -14,28 +14,26 @@ class AdvanceFlow:
     def execute(self, algorithm: Algorithm, job: Job, generation: Generation, output: Output | None) -> None:
         following = algorithm.step_after(job.step)
         if following is not None:
-            EnqueueJob(self.session).execute(generation.id, following.name, job.output_id)
+            EnqueueJob(self.session).execute(generation.id, following.name, job.output_id, urgent=job.urgent)
         elif output is None:
-            self._start_planning(algorithm, generation)
+            self._start_planning(algorithm, generation, job.urgent)
         elif job.step == algorithm.planning.name:
-            self._after_planning(algorithm, generation, output)
+            self._after_planning(algorithm, generation, output, job.urgent)
         else:
             output.state = OutputState.DONE
 
-    def _start_planning(self, algorithm: Algorithm, generation: Generation) -> None:
+    def _start_planning(self, algorithm: Algorithm, generation: Generation, urgent: bool) -> None:
         generation.state = GenerationState.READY
         for output in generation.outputs:
             if output.state == OutputState.WAITING:
                 output.state = OutputState.PLANNING
-                EnqueueJob(self.session).execute(generation.id, algorithm.planning.name,
-                                                 output.id)
+                EnqueueJob(self.session).execute(generation.id, algorithm.planning.name, output.id, urgent=urgent)
 
-    def _after_planning(self, algorithm: Algorithm, generation: Generation, output: Output) -> None:
+    def _after_planning(self, algorithm: Algorithm, generation: Generation, output: Output, urgent: bool) -> None:
         revision = output.versions[-1].kind == VersionKind.REVISION
         if revision or output.options.get("auto_approve"):
             output.state = OutputState.RENDERING
             output.approved_at = datetime.now(timezone.utc)
-            EnqueueJob(self.session).execute(generation.id, algorithm.rendering[0].name,
-                                             output.id)
+            EnqueueJob(self.session).execute(generation.id, algorithm.rendering[0].name, output.id, urgent=urgent)
         else:
             output.state = OutputState.AWAITING_APPROVAL

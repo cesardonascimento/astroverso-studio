@@ -20,8 +20,8 @@
   {{ combobox(field.key, countries, [value] if value else [], "Escolher país…", key="code", label="name", single=true) }}
   {% else %}
   <input class="form-control" id="setting-{{ field.key }}" name="{{ field.key }}" value="{{ value }}"
-         {% if field.kind == "number" %}type="number" min="0" max="50"{% elif field.kind == "money" %}type="number" min="0" step="0.01"{% endif %}>
-  {% set numeric = field.kind in ("number", "money") and best is not none %}
+         {% if field.kind == "number" %}type="number" min="0" max="50"{% elif field.kind == "money" %}type="number" min="0" step="0.01"{% elif field.kind == "hour" %}type="number" min="0" max="23"{% endif %}>
+  {% set numeric = field.kind in ("number", "money", "hour") and best is not none %}
   {% if field.hint or numeric %}<div class="form-hint">{{ field.hint }}{% if numeric %}{% if field.hint %} {% endif %}Recomendado: {{ best | int if field.kind == "money" else best }}.{% endif %}</div>{% endif %}
   {% endif %}
 </div>

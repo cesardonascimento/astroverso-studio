@@ -1,0 +1,73 @@
+{% extends "layout.html" %}
+{% from "macros.html" import icon, breadcrumb %}
+{% block title %}Fila de criação{% endblock %}
+{% block breadcrumb %}{{ breadcrumb([("Fila de criação", "")]) }}{% endblock %}
+{% block heading %}Fila de criação{% endblock %}
+{% block subtitle %}Pedidos de vídeos e thumbs que esperam para começar, sem gastar nada até lá.{% endblock %}
+{% block actions %}
+<form method="post" action="/queue/pause" class="d-inline">
+  <input type="hidden" name="paused" value="{{ '0' if paused else '1' }}">
+  <button class="btn">{{ icon("player-play" if paused else "clock", "icon me-1") }}{{ "Retomar" if paused else "Pausar" }}</button>
+</form>
+{% endblock %}
+{% block content %}
+{% if paused %}
+<div class="alert alert-warning mb-4">O processamento está pausado: nenhum job novo começa (nem os já liberados) até você retomar.</div>
+{% endif %}
+
+<div class="card mb-4">
+  <div class="card-body d-flex flex-wrap align-items-center gap-3 py-3">
+    <div class="flex-fill text-secondary">
+      {% if window %}Janela automática das {{ window_start }}h às {{ window_end }}h: os pedidos começam sozinhos nesse horário, se o studio estiver ligado.
+      {% else %}Janela automática desligada: os pedidos só começam pelos botões.{% endif %}
+      <a href="/settings#central">Mudar na Central</a>.
+    </div>
+    {% if items %}
+    <form method="post" action="/queue/process">
+      <button class="btn btn-primary">{{ icon("player-play", "icon me-1") }}Processar agora ({{ items | length }})</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+{% if awaiting %}
+<div class="card mb-4">
+  <div class="card-body d-flex flex-wrap align-items-center gap-3 py-3">
+    <div class="flex-fill">{{ awaiting }} roteiro(s) esperando aprovação. <a href="/generations?state=approval">Ver um por um</a>.</div>
+    <form method="post" action="/queue/approve-all">
+      <button class="btn">{{ icon("check", "icon me-1") }}Aprovar todos</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+
+<div class="card">
+  {% if items %}
+  {% set total = items | selectattr("estimate") | map(attribute="estimate") | sum %}
+  <div class="card-header">
+    <h3 class="card-title">Na fila</h3>
+    {% if total %}<div class="card-actions text-secondary">custo estimado: ~US$ {{ "%.2f" | format(total) }} no Claude</div>{% endif %}
+  </div>
+  <div class="list-group list-group-flush">
+    {% for item in items %}
+    <div class="list-group-item py-3">
+      <div class="d-flex flex-wrap align-items-center gap-3">
+        <div class="flex-fill text-truncate">
+          <a href="{{ item.link }}" class="fw-medium">{{ item.title }}</a>
+          <div class="text-secondary small mt-1">{{ item.kind }} · pedido em {{ item.created_at | local_time }}
+            · {% if item.estimate %}~US$ {{ "%.2f" | format(item.estimate) }}{% else %}sem histórico para estimar{% endif %}</div>
+        </div>
+        <form method="post" action="/queue/process" class="d-flex gap-2">
+          <input type="hidden" name="job_id" value="{{ item.job_id }}">
+          <button class="btn btn-sm" name="urgent" value="1" title="Começa agora, na frente dos outros jobs">Urgente</button>
+          <button class="btn btn-sm">Processar</button>
+        </form>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="card-body text-secondary">Nenhum pedido esperando. Os pedidos novos de vídeos e thumbs aparecem aqui.</div>
+  {% endif %}
+</div>
+{% endblock %}

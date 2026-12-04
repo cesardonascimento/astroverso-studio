@@ -231,6 +231,11 @@ estratégia de cada uma; a IA produz o roteiro, você aprova ou edita, e recebe 
 - **Modelos por tarefa:** cada tarefa do Claude tem o seu modelo, com os recomendados do estudo de custos
   (`docs/estudos/hardware-e-custos.md`): Sonnet nos cortes, nas thumbs e nos estudos, Haiku nas fichas do acervo e
   Opus nos planos de crescimento.
+- **Fila de criação:** pedidos de vídeos e thumbs (à mão ou de automações) entram na fila sem gastar nada, com o
+  custo estimado pela média das gerações e thumbs dos últimos 60 dias. Começam pela janela automática da Central
+  (padrão das 1h às 7h, conferida ao ligar e a cada rodada, sem horário fixo), por **Processar agora** ou por
+  **Urgente**, que passa na frente de tudo. A página **Fila** tem pausar e retomar e aprova de uma vez os roteiros
+  que esperam aprovação.
 - **Batch API:** estudos e revisões de plano vão pela Batch API, pela metade do preço dos tokens (costuma levar
   menos de 1 hora, até 24). Na Central dá para desligar ou mandar toda pesquisa (análises e planos novos do
   Crescimento) pela Batch. Esses jobs rodam numa fila própria do worker, sem travar as gerações.

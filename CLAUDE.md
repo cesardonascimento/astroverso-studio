@@ -308,6 +308,10 @@ original feito com apoio de IA. Além da pipeline, o studio é uma suíte para l
 - Uma etapa que usa uma ferramenta de GPU declara `tool = "<capacidade>"` na classe (`Step`, `ThumbnailStep`); um
   passo fora dos algoritmos declara a sua ao lado da constante do passo e entra no `worker/gpu_steps.py`. Sem a
   declaração, o worker não agrupa a etapa com as outras da mesma ferramenta.
+- Fila de criação: um pedido novo nasce com o primeiro job em `HELD`, que o `ClaimJob` ignora. Só os passos
+  seguintes nascem `QUEUED`. Um pedido criado por código (automação, testes) usa `hold=False` por padrão e já sai
+  urgente; os formulários pedem `hold=True`, a menos que o usuário clique em Urgente. O `urgent` passa de um job para
+  o seguinte (`AdvanceFlow`, `RunThumbnailJob`). A pausa vale para as duas filas do worker.
 - Os testes do app rodam na rede do compose e alcançariam as ferramentas de verdade: o `conftest` troca a lista de
   estados das Configurações por uma vazia, e os testes das ferramentas usam transportes HTTP falsos.
 - Placas novas (Blackwell, compute capability 12.0) não têm código pronto em parte das bibliotecas CUDA: a CUDA
@@ -342,9 +346,6 @@ descrito e aprovado antes de implementar. Os detalhes estão em `docs/estudos/ha
 - **Decisão do usuário:** o studio tem prioridade sobre um jogo aberto. Sem VRAM livre, o job espera na fila e tenta
   de novo; nunca troca para um modelo pior nem força a carga. As gerações devem rodar à noite, com o PC ocioso.
 
-15. Fila de criação: pedidos (à mão ou de automações) entram "na fila" sem gastar nada, com estimativa de custo;
-    começam por "Processar agora", por uma janela automática (sem horário fixo: confere ao ligar e a cada rodada) ou
-    por "Urgente"; botão de pausar e retomar; a aprovação de roteiro em lote no meio.
 16. Thumbs fase 1: kit de gráficos e 4 estilos novos, com variantes sem texto.
 17. Briefing de cena e resolvedor de materiais (acervo, depois bancos).
 18. Recorte de objetos (Florence-2 + SAM 2), numa ferramenta.

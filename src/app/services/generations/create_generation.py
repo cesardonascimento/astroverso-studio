@@ -23,7 +23,7 @@ class CreateGeneration:
         self.session = session
 
     def execute(self, algorithm_id: str, inputs: dict, targets: list[Target],
-                parameters: dict[str, str] | None = None) -> Generation:
+                parameters: dict[str, str] | None = None, hold: bool = False) -> Generation:
 
         algorithm = get_algorithm(algorithm_id)
         clean_inputs = {key: str(value).strip() for key, value in inputs.items() if str(value or "").strip()}
@@ -40,8 +40,9 @@ class CreateGeneration:
                                              options=target.options))
         self.session.add(generation)
         self.session.flush()
-        RecordEvent(self.session).execute(generation.id, "pedido", "geração criada")
-        EnqueueJob(self.session).execute(generation.id, algorithm.preparation[0].name)
+        RecordEvent(self.session).execute(generation.id, "pedido",
+                                          "geração criada na fila de criação" if hold else "geração criada")
+        EnqueueJob(self.session).execute(generation.id, algorithm.preparation[0].name, hold=hold, urgent=not hold)
         return generation
 
     def _validate(self, target: Target) -> None:
