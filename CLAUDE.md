@@ -380,3 +380,6 @@ Todos os passos do roteiro foram implementados (04/12/2026); falta a revisão do
   nas páginas oficiais). Ideia: uma conta de nicho de achadinhos e um algoritmo de vídeo de produto com conteúdo
   original. Fazer como uma pesquisa formal, com fontes.
 - **Tela para mover uma subcategoria de grupo ou renomear categorias** (hoje só pela migração ou pelo banco).
+- **Revisão antes de publicar:** um módulo em que o Claude confere roteiro, thumb e música contra as regras de cada
+  rede (conteúdo não autêntico ou repetitivo, direitos autorais, rótulo de IA, pessoas e marcas, temas sensíveis) e
+  aponta os riscos. Junto, um registro da licença e da origem de cada item do acervo.
